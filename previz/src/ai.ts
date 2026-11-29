@@ -132,12 +132,12 @@ export function toProject(raw: Raw, cur: Project): Project {
     const lookFig = fig(c.look) || (c.look === undefined || c.look === null ? anchor : null)
     // a close shot of someone who stays put looks at the face, not the chest (a lock aims at the upper chest)
     const closeUp = ['medium_close', 'close', 'extreme_close'].includes(String(c.size)) && !!lookFig && lookFig === anchor && !lookFig.path
-    const face = (f: Figure): Vec3 => {
+    const faceOf = (f: Figure): Vec3 => {
       const st = figAt(f, t)
       return [r2(st.x), r2(f.height * POSE_HEIGHT[st.pose] * 0.92), r2(st.z)]
     }
     const target: Vec3 = closeUp
-      ? face(lookFig as Figure)
+      ? faceOf(lookFig as Figure)
       : lookFig
       ? (aimAt(lookFig, t).toArray().map(r2) as Vec3)
       : Array.isArray(c.look)
