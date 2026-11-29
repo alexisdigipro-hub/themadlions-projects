@@ -87,12 +87,12 @@ export const SCENES: ReadyScene[] = [
     scene: {
       duration: 12, handheld: 15,
       figures: [
-        { label: 'A', x: 0, z: 0, facing: 0, pose: 'stand', height: 1.8 },
-        { label: 'B', x: -2.2, z: -2, facing: 15, pose: 'stand', height: 1.78 },
-        { label: 'C', x: 2.2, z: -2, facing: -15, pose: 'stand', height: 1.75 },
+        { label: 'A', x: 0, z: 0, facing: 0, pose: 'stand', height: 1.8, hold: 'mic' },
+        { label: 'B', x: -2.2, z: -2, facing: 15, pose: 'stand', height: 1.78, hold: 'guitar' },
+        { label: 'C', x: 2.2, z: -2, facing: -15, pose: 'stand', height: 1.75, hold: 'guitar' },
         { label: 'D', x: 0, z: -3.2, facing: 0, pose: 'sit', height: 1.8 },
       ],
-      props: [{ kind: 'mic', x: 0, z: 0.35, rot: 0 }, { kind: 'box', x: -3.4, z: -2.6, rot: 0 }, { kind: 'box', x: 3.4, z: -2.6, rot: 0 }, ...wallBack(-5.5)],
+      props: [{ kind: 'box', x: -3.4, z: -2.6, rot: 0 }, { kind: 'box', x: 3.4, z: -2.6, rot: 0 }, ...wallBack(-5.5)],
       camera: [
         { t: 0, around: 'A', azimuth: -80, size: 'full', height: 0.6, look: 'A', lens: 24, ease: 'in' },
         { t: 3, around: 'A', azimuth: -40, size: 'medium_wide', height: 0.7, look: 'A', lens: 24, ease: 'linear' },
@@ -106,7 +106,7 @@ export const SCENES: ReadyScene[] = [
     id: 'solo', gr: 'Performance σόλο', note: 'orbit 360 που ανεβαίνει',
     scene: {
       duration: 12, handheld: 0,
-      figures: [{ label: 'A', x: 0, z: 0, facing: 0, pose: 'stand', height: 1.78 }],
+      figures: [{ label: 'A', x: 0, z: 0, facing: 0, pose: 'stand', height: 1.78, hold: 'mic' }],
       props: [{ kind: 'column', x: -4, z: -4, rot: 0 }, { kind: 'column', x: 4, z: -4, rot: 0 }, { kind: 'column', x: -4, z: 4, rot: 0 }, { kind: 'column', x: 4, z: 4, rot: 0 }],
       camera: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
         t: i * 1.5, around: 'A', azimuth: i * 45, size: i < 5 ? 'full' : 'medium_wide', height: 0.6 + i * 0.3, look: 'A', lens: 35, ease: i === 0 ? 'in' : i === 7 ? 'out' : 'linear',
