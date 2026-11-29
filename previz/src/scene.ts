@@ -11,6 +11,8 @@ const HELP = 1
 
 const clay = new THREE.MeshStandardMaterial({ color: 0xb8b4ad, roughness: 0.88, metalness: 0 })
 const propClay = new THREE.MeshStandardMaterial({ color: 0x9c9993, roughness: 0.9, metalness: 0 })
+/** What a figure holds: darker, so it reads against the body. */
+const heldClay = new THREE.MeshStandardMaterial({ color: 0x4b4946, roughness: 0.8, metalness: 0 })
 
 function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, y = 0): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat)
@@ -64,6 +66,8 @@ interface FigObj {
   label: THREE.Sprite
   dest: THREE.Group
   destLine: THREE.Line
+  mic: THREE.Group
+  guitar: THREE.Group
 }
 
 function labelSprite(text: string, color: string): THREE.Sprite {
@@ -154,6 +158,26 @@ function makeFigure(f: Figure): FigObj {
   const LL = leg(1)
   const RL = leg(-1)
 
+  // a hand microphone in the right hand, along the forearm
+  const mic = group(0, -0.28, 0)
+  const handle = mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.17, 12), heldClay, -0.07)
+  const ball = mesh(new THREE.SphereGeometry(0.042, 14, 10), heldClay, -0.17)
+  mic.add(handle, ball)
+  R.el.add(mic)
+  // a guitar across the body, its neck toward the figure's left hand
+  const guitar = group(-0.05, 0.13, 0.19)
+  guitar.rotation.z = -68 * DEG
+  const lower = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.09, 24), heldClay, -0.1)
+  lower.rotation.x = Math.PI / 2
+  const upper = mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.09, 24), heldClay, 0.13)
+  upper.rotation.x = Math.PI / 2
+  const neck = mesh(new THREE.BoxGeometry(0.05, 0.5, 0.03), heldClay, 0.5)
+  neck.position.z = 0.03
+  const headstock = mesh(new THREE.BoxGeometry(0.075, 0.15, 0.03), heldClay, 0.81)
+  headstock.position.z = 0.03
+  guitar.add(lower, upper, neck, headstock)
+  spine.add(guitar)
+
   const seat = mesh(new THREE.BoxGeometry(0.46, 0.44, 0.44), propClay, 0.22)
   seat.position.z = -0.06
   body.add(seat)
@@ -193,7 +217,7 @@ function makeFigure(f: Figure): FigObj {
 
   root.userData = { kind: 'figure', id: f.id }
   return {
-    root, body, pelvis, spine, seat, ring, ringMat, label, dest, destLine,
+    root, body, pelvis, spine, seat, ring, ringMat, label, dest, destLine, mic, guitar,
     hipL: LL.hip, hipR: RL.hip, kneeL: LL.knee, kneeR: RL.knee,
     shL: L.sh, shR: R.sh, elL: L.el, elR: R.el,
   }
@@ -222,6 +246,23 @@ function poseFigure(o: FigObj, f: Figure, st: FigState, selected: boolean): void
   o.shR.rotation.x = -d.shR * DEG
   o.elL.rotation.x = -d.elL * DEG
   o.elR.rotation.x = -d.elR * DEG
+  // arms for what the figure holds; otherwise they hang as the pose says
+  o.mic.visible = f.hold === 'mic'
+  o.guitar.visible = f.hold === 'guitar'
+  const arm = (sh: THREE.Group, el: THREE.Group, side: 1 | -1, fwd: number, out: number, bend: number, twist: number) => {
+    sh.rotation.set(-fwd * DEG, 0, (0.1 * side) + out * side * DEG)
+    // twist leans the forearm in toward the body's middle
+    el.rotation.set(-bend * DEG, 0, -twist * side * DEG)
+  }
+  o.shL.rotation.set(o.shL.rotation.x, 0, 0.1)
+  o.shR.rotation.set(o.shR.rotation.x, 0, -0.1)
+  o.elL.rotation.set(o.elL.rotation.x, 0, 0)
+  o.elR.rotation.set(o.elR.rotation.x, 0, 0)
+  if (f.hold === 'mic') arm(o.shR, o.elR, -1, 30, 0, 135, 30)
+  if (f.hold === 'guitar') {
+    arm(o.shR, o.elR, -1, 12, 14, 78, 62)
+    arm(o.shL, o.elL, 1, 38, 34, 72, 10)
+  }
   o.seat.visible = !!d.seat
   o.label.position.y = f.height * POSE_HEIGHT[st.pose] + 0.28
   o.ringMat.opacity = selected ? 1 : 0.45

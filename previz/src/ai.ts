@@ -1,4 +1,4 @@
-import type { Ease, Figure, Keyframe, Label, Pose, Project, Prop, PropKind, Vec3 } from './state'
+import type { Ease, Figure, Hold, Keyframe, Label, Pose, Project, Prop, PropKind, Vec3 } from './state'
 import { LABELS } from './state'
 import { aspectRatio, vfov } from './camera'
 import { aimAt, figAt, POSE_HEIGHT } from './motion'
@@ -32,6 +32,7 @@ WORLD
 - "facing" is a compass angle in degrees: 0 looks toward +Z, 90 toward +X, 180 toward -Z, -90 toward -X.
 - Up to 4 figures, labels "A", "B", "C", "D" in order of importance. Give each a short "name" taken from the description when it has one.
 - A figure that walks or runs gets "path": {"x", "z", "t0", "t1"} (seconds). It moves in a straight line from its x, z to the path point and faces the direction of travel. Walking is about 1.3 m/s, running about 4 m/s; choose distance and times to match. A figure with a path uses pose "walk" or "run".
+- "hold": "mic" (a hand microphone held up to the mouth) or "guitar" (played across the body), or null. Use them for singers and musicians; a singer holding a mic needs no "mic" stand prop.
 - Props give the space and the parallax: "box" (0.6 m cube), "table" (1.4 x 0.8 m), "chair", "door" (a door frame 1.1 m wide), "wall" (4 m long, 2.6 m high, 15 cm thick, running along its local X axis; "rot" turns it), "sofa" (1.9 m wide, its back toward -Z), "bed" (1.6 x 2 m), "bar" (a counter 2.4 m long, 1.05 m high), "car" (4.3 m long along its local Z), "mic" (a microphone stand), "tree", "column". Use only what the scene needs, at most 10. Never put a wall between the camera and its subject.
 
 CAMERA
@@ -47,7 +48,7 @@ CAMERA
 - Hold a framing by repeating a keyframe. Give the move a clear start, development and end; do not add moves the description does not ask for.
 
 ANSWER (JSON only)
-{"duration": 4 to 30, "handheld": 0 to 100, "figures": [{"label": "A", "name": "", "x": 0, "z": 0, "facing": 0, "pose": "stand|sit|walk|run|kneel", "height": 1.5 to 2.0, "path": null}], "props": [{"kind": "wall", "x": 0, "z": -4, "rot": 0}], "camera": [{"t": 0, "around": "A", "azimuth": 0, "size": "full", "height": 1.5, "look": "A", "lens": 35, "ease": "inout", "roll": 0, "cut": false}], "notes": "one or two sentences in Greek, friendly, saying what you set up and any choice you made that the description left open"}`
+{"duration": 4 to 30, "handheld": 0 to 100, "figures": [{"label": "A", "name": "", "x": 0, "z": 0, "facing": 0, "pose": "stand|sit|walk|run|kneel", "height": 1.5 to 2.0, "hold": null, "path": null}], "props": [{"kind": "wall", "x": 0, "z": -4, "rot": 0}], "camera": [{"t": 0, "around": "A", "azimuth": 0, "size": "full", "height": 1.5, "look": "A", "lens": 35, "ease": "inout", "roll": 0, "cut": false}], "notes": "one or two sentences in Greek, friendly, saying what you set up and any choice you made that the description left open"}`
 
 /** The director's own rules and approved scenes, added to every request. */
 function learned(): string {
@@ -80,6 +81,7 @@ export function toProject(raw: Raw, cur: Project): Project {
       id: uid(), label, name: typeof g.name === 'string' ? g.name.slice(0, 24) : '',
       x: r2(clamp(num(g.x, 0), -15, 15)), z: r2(clamp(num(g.z, 0), -15, 15)),
       rot: Math.round(num(g.facing, 0)), height: r2(clamp(num(g.height, 1.75), 1.5, 2)), pose,
+      hold: g.hold === 'mic' || g.hold === 'guitar' ? (g.hold as Hold) : null,
     }
     const pa = g.path as Raw | null
     if (pa && typeof pa === 'object') {
@@ -128,7 +130,15 @@ export function toProject(raw: Raw, cur: Project): Project {
     const flat = y > 5 && !c.distance ? Math.min(dist, 0.6) : dist
     const pos: Vec3 = [r2(ax + Math.sin(ang) * flat), r2(y), r2(az + Math.cos(ang) * flat)]
     const lookFig = fig(c.look) || (c.look === undefined || c.look === null ? anchor : null)
-    const target: Vec3 = lookFig
+    // a close shot of someone who stays put looks at the face, not the chest (a lock aims at the upper chest)
+    const closeUp = ['medium_close', 'close', 'extreme_close'].includes(String(c.size)) && !!lookFig && lookFig === anchor && !lookFig.path
+    const faceOf = (f: Figure): Vec3 => {
+      const st = figAt(f, t)
+      return [r2(st.x), r2(f.height * POSE_HEIGHT[st.pose] * 0.92), r2(st.z)]
+    }
+    const target: Vec3 = closeUp
+      ? faceOf(lookFig as Figure)
+      : lookFig
       ? (aimAt(lookFig, t).toArray().map(r2) as Vec3)
       : Array.isArray(c.look)
         ? [num(c.look[0], ax), num(c.look[1], 1.2), num(c.look[2], az)]
@@ -136,7 +146,7 @@ export function toProject(raw: Raw, cur: Project): Project {
     keys.push({
       id: uid(), t, pos, target, roll: clamp(num(c.roll, 0), -45, 45), lens,
       ease: EASES.includes(c.ease as Ease) ? (c.ease as Ease) : 'linear',
-      look: lookFig ? (lookFig.label as Label) : null,
+      look: lookFig && !closeUp ? (lookFig.label as Label) : null,
       cut: c.cut === true,
     })
   }

@@ -199,6 +199,7 @@ function renderInspector() {
     h =
       head(`Φιγούρα ${f.label}${f.name ? ` · ${esc(f.name)}` : ''}`, FIG_COLORS[f.label]) +
       `<div class="fld"><span>Στάση</span>${chips('pose', POSES.map((p) => ({ v: p.id, t: p.gr })), f.pose)}</div>` +
+      `<div class="fld"><span>Κρατάει</span>${chips('hold', [{ v: '', t: 'Τίποτα' }, { v: 'mic', t: 'Μικρόφωνο' }, { v: 'guitar', t: 'Κιθάρα' }], f.hold || '')}</div>` +
       rotField(f.rot) +
       `<div class="fld"><span>Ύψος <em id="hv">${gr(f.height, 2)} m</em></span><input type="range" min="1.5" max="2" step="0.01" value="${f.height}" data-k="height"></div>` +
       pathField(f) +
@@ -527,6 +528,11 @@ async function act(a: string, v: string | undefined) {
         if (!f) return
         f.path = null
         f.pose = 'stand'
+      })
+    case 'hold':
+      return store.commit((p) => {
+        const f = p.figures.find((f) => f.id === s?.id)
+        if (f) f.hold = (v || null) as Figure['hold']
       })
     case 'gait':
       return store.commit((p) => {
