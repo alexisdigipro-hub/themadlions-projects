@@ -30,16 +30,16 @@ export function DbAdd({ label, onClick }) {
    into a search box across its line, with × to close it (Alex, 10 Oct, Office). While it is open the
    line carries .db-search-open, so the other controls on it can step aside. */
 const LENS = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-export function DbSearch({ value, onChange, placeholder = 'Search' }) {
+export function DbSearch({ value, onChange, onFocus, placeholder = 'Search' }) {
   const mobile = useIsMobile()
   const [open, setOpen] = useState(false)
-  if (!mobile) return <Input className="input search" placeholder={placeholder} value={value} onChange={onChange} />
+  if (!mobile) return <Input className="input search" placeholder={placeholder} value={value} onChange={onChange} onFocus={onFocus} />
   if (!open && !value) {
-    return <button type="button" className="db-search-btn" aria-label={placeholder} title={placeholder} onClick={() => setOpen(true)}>{LENS}</button>
+    return <button type="button" className="db-search-btn" aria-label={placeholder} title={placeholder} onClick={() => { setOpen(true); onFocus?.() }}>{LENS}</button>
   }
   return (
     <span className="db-search-open">
-      <Input className="input search" placeholder={placeholder} value={value} onChange={onChange} autoFocus enterKeyHint="search" />
+      <Input className="input search" placeholder={placeholder} value={value} onChange={onChange} onFocus={onFocus} autoFocus enterKeyHint="search" />
       <button type="button" className="db-search-x" aria-label="Close the search" onClick={() => { onChange({ target: { value: '' } }); setOpen(false) }}>×</button>
     </span>
   )

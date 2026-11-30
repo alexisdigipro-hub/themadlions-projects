@@ -229,6 +229,7 @@ export const authorizeUrl = (clientId) => `https://my.pcloud.com/oauth2/authoriz
 /* Database > pCloud (Alex, 29 Oct): the whole pCloud through the function's filesX actions (the TML HUB Library app's
    token stays in the function). ready false until it has that token. */
 const INDEX = new Map() // folder path -> { at, items } for the search
+const RUNS = new Map() // folder path -> the walk running now
 const pcloudIds = (list) => ({ fileids: list.filter((i) => !i.folder).map((i) => i.fileid), folderids: list.filter((i) => i.folder).map((i) => i.folderid) })
 // without the online database (the local build) a made-up pCloud answers instead (pcloudDemo.js)
 const fcall = (action, body) => (supabase ? call(action, body) : demoCall(action, body))
@@ -274,7 +275,7 @@ export const pcloudFiles = {
         } finally { active-- }
       }
     }
-    await Promise.all(Array.from({ length: 4 }, lane))
+    await Promise.all(Array.from({ length: 8 }, lane))
     return { folders, files }
   },
   /* the same content in more than one place: pCloud's hash of each file's content and its size, from 1 MB, the oldest
@@ -295,12 +296,27 @@ export const pcloudFiles = {
   },
   /* everything under `path`, for searching by name; kept ten minutes, so a second search is instant */
   async index(path, onProgress, signal) {
+    const fresh = (h) => h && Date.now() - h.at < 1800000
     const hit = INDEX.get(path)
-    if (hit && Date.now() - hit.at < 600000) return hit.items
+    if (fresh(hit)) return hit.items
+    // a folder above this one already read: its part under here is the answer, with no call at all
+    const pre = path === '/' ? '/' : `${path}/`
+    for (const [p, h] of INDEX) {
+      if (!fresh(h) || p === path || !(p === '/' || pre.startsWith(`${p}/`))) continue
+      const items = h.items.filter((it) => it.path.startsWith(pre))
+      INDEX.set(path, { at: h.at, items })
+      return items
+    }
+    // one walk per folder, shared by every search that asks while it runs
+    const run = RUNS.get(path)
+    if (run) { run.watch.add(onProgress); return run.p }
+    const watch = new Set([onProgress])
     const items = []
-    await pcloudFiles.walk(path, (it) => items.push(it), onProgress, signal)
-    INDEX.set(path, { at: Date.now(), items })
-    return items
+    const p = pcloudFiles.walk(path, (it) => items.push(it), (f, n) => watch.forEach((w) => w?.(f, n)), signal)
+      .then(() => { INDEX.set(path, { at: Date.now(), items }); return items })
+      .finally(() => RUNS.delete(path))
+    RUNS.set(path, { p, watch })
+    return p
   },
   forget: () => INDEX.clear(),
   // full management (Alex, 29 Oct: "everything pCloud can do, we do in the hub too")

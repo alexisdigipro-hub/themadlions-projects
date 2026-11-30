@@ -37,6 +37,10 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (30 Nov 2026: pCloud search lighter)
+- pCloud search (Alex: "the search struggles"): every letter typed used to stop the reading of all the folders and start it again, and opening a folder threw away what had been read. Now src/lib/pcloud.js index reads each folder tree once (8 side by side, shared by every search while it runs, kept 30 minutes, and a subfolder of a tree already read is answered from it with no call); PcloudFiles.jsx starts that reading as soon as the search box is touched (DbSearch onFocus), matches the words on the device as they are typed, and only a change made in the hub (upload, rename, move, delete) forgets it. Seen in the local build.
+- Answer to Alex: every folder is one round trip browser > Edge Function pcloud > pCloud (Europe), about half a second; the first search in a big folder still reads every subfolder once. Possible next step if still slow: a filesTree action in the pcloud function (listfolder recursive per top-level folder) and parallel thumbnail signing in filesList; not done, needs a function deploy.
+
 ## Where we stopped (27 Nov 2026, later: Camera Previz, phase 2 and offline)
 - Alex: "make it better, easy to use, more detail in the camera's and the characters' movement", then yes to the home-screen app. Live at hub.themadlions.com/previz/.
 - previz/src/presets.ts: PRESETS and applyPreset(p, id, figure): replaces the keys (lens and duration of the shot), front = where the figure faces; tracking gives the figure a path if it has none. The Κινήσεις window (main.ts openPresets) picks the figure; after a preset the shot plays from 0.
