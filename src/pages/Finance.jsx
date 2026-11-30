@@ -74,6 +74,8 @@ function FinancePage({ start }) {
   const [pKind, setPKind] = useState('') // People: '' | member | crew | cast
   const [pShow, setPShow] = useState('owed') // People: owed | all
   const [pWho, setPWho] = useState('')
+  // a person's jobs sorted by any column, a second tap flips it (Alex, 30 Nov: "sort by the dates"); newest first to start
+  const [pSort, setPSort] = useState({ k: 'date', dir: -1 })
   const [prOpen, setPrOpen] = useState(false) // Projects: only those with money still open
   const recurring = fin.recurring || []
   const due = recurring.map((r) => ({ r, periods: duePeriods(r) })).filter((x) => x.periods.length)
@@ -564,9 +566,11 @@ function FinancePage({ start }) {
                 </div>
                 <div className="table-wrap">
                   <table className="table fin-table">
-                    <thead><tr><th>Project</th><th>Date</th><th>What</th><th className="num">Agreed</th><th className="num">Paid</th><th className="num">Balance</th><th /></tr></thead>
+                    <thead><tr>{[['project', 'Project'], ['date', 'Date'], ['what', 'What'], ['agreed', 'Agreed', 'num'], ['paid', 'Paid', 'num'], ['balance', 'Balance', 'num']].map(([k, l, c]) => (
+                      <th key={k} className={c || ''}><button type="button" className={`th-sort${pSort.k === k ? ' on' : ''}`} onClick={() => setPSort((o) => (o.k === k ? { k, dir: -o.dir } : { k, dir: k === 'project' || k === 'what' ? 1 : -1 }))}>{l}{pSort.k === k && <span aria-hidden="true">{pSort.dir > 0 ? ' ↑' : ' ↓'}</span>}</button></th>
+                    ))}<th /></tr></thead>
                     <tbody>
-                      {sel.rows.map((x, i) => (
+                      {[...sel.rows].sort((a, b) => { const v = (x) => (pSort.k === 'project' ? (x.project?.title || x.job?.client || '') : pSort.k === 'date' ? (x.date || '') : pSort.k === 'what' ? (x.what || '') : Number(x[pSort.k] || 0)); const A = v(a), B = v(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * pSort.dir }).map((x, i) => (
                         <tr key={x.line?.id || x.job?.id || i}>
                           <td className="small">{x.project ? <Link to={`/p/${x.project.id}/budget`}>{x.project.title}</Link> : <span className="muted">{x.job?.client || ''}</span>}</td>
                           <td className="small nowrap">{x.date ? fmtDate(x.date) : ''}</td>
