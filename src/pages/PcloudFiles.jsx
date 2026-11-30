@@ -71,6 +71,8 @@ export default function PcloudFiles({ slot }) {
   const [selecting, setSelecting] = useState(false)
   const [info, setInfo] = useState(null) // the account's space
   const [addMenu, setAddMenu] = useState(false)
+  // a phone keeps only search, view, select, ⋯ and Upload in the bar (Alex, 30 Nov: "too heavy"); the rest is in ⋯
+  const [moreMenu, setMoreMenu] = useState(false)
   const [ask, setAsk] = useState(null) // a small form: { kind: fetch | request | share | zip, item?, ... }
   const [bin, setBin] = useState(null) // pCloud's trash: { items | null }
   const [links, setLinks] = useState(null) // { tab, links, uploads, shares }
@@ -124,7 +126,7 @@ export default function PcloudFiles({ slot }) {
     }, 450)
     return () => { clearTimeout(t); stop.abort() }
   }, [q, path])
-  useEffect(() => { if (!menu && !addMenu) return; const off = () => { setMenu(0); setAddMenu(false) }; window.addEventListener('click', off); return () => window.removeEventListener('click', off) }, [menu, addMenu])
+  useEffect(() => { if (!menu && !addMenu && !moreMenu) return; const off = () => { setMenu(0); setAddMenu(false); setMoreMenu(false) }; window.addEventListener('click', off); return () => window.removeEventListener('click', off) }, [menu, addMenu, moreMenu])
   useEffect(() => { setSel({}); setSelecting(false) }, [path])
   const items = data?.items || []
   const searching = !!q.trim()
@@ -468,7 +470,10 @@ export default function PcloudFiles({ slot }) {
         <div className="toolbar-info"><strong>pCloud</strong> <span className="muted">{data?.ready ? shown.length : ''}</span></div>
         <div className="toolbar-actions">
           <DbSearch value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" />
-          <span className="segmented small ids-view pcf-view" role="group" aria-label="View">
+          <button type="button" className="act act-sm pcf-mob pcf-viewcycle" aria-label={`View: ${VIEWS.find(([v]) => v === view)?.[1] || ''}`} title="Change the view" onClick={() => { const i = VIEWS.findIndex(([v]) => v === view); pickView(VIEWS[(i + 1) % VIEWS.length][0]) }}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill={view === 'list' ? 'none' : 'currentColor'} stroke={view === 'list' ? 'currentColor' : 'none'} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d={VIEWS.find(([v]) => v === view)?.[2]} /></svg>
+          </button>
+          <span className="segmented small ids-view pcf-view pcf-desk" role="group" aria-label="View">
             {VIEWS.map(([v, l, d]) => (
               <button key={v} className={view === v ? 'on' : ''} onClick={() => pickView(v)} title={l} aria-label={l} aria-pressed={view === v}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill={v === 'list' ? 'none' : 'currentColor'} stroke={v === 'list' ? 'currentColor' : 'none'} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d={d} /></svg>
@@ -476,10 +481,27 @@ export default function PcloudFiles({ slot }) {
             ))}
           </span>
           <Act icon="check" label={selecting ? 'Done' : 'Select'} className={`act-sm${selecting ? ' on' : ''}`} onClick={() => { setSelecting(!selecting); setSel({}) }} />
-          {edit && <Act icon="trash" label="Trash" className="act-sm" onClick={openBin} />}
-          {edit && <Act icon="link" label="Links" className="act-sm" onClick={() => openLinks()} />}
-          {admin && <Act icon="copy" label="Duplicates" className="act-sm" onClick={scan} />}
-          {edit && <Act icon="plus" label="New folder" className="act-sm" onClick={() => setNaming({ name: '' })} />}
+          {edit && <Act icon="trash" label="Trash" className="act-sm pcf-desk" onClick={openBin} />}
+          {edit && <Act icon="link" label="Links" className="act-sm pcf-desk" onClick={() => openLinks()} />}
+          {admin && <Act icon="copy" label="Duplicates" className="act-sm pcf-desk" onClick={scan} />}
+          {edit && <Act icon="plus" label="New folder" className="act-sm pcf-desk" onClick={() => setNaming({ name: '' })} />}
+          <span className="pcf-more pcf-mob" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="act act-sm" aria-label="More" title="More" aria-expanded={moreMenu} onClick={() => setMoreMenu(!moreMenu)}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+            </button>
+            {moreMenu && (
+              <span className="pcf-menu" role="menu">
+                {edit && <button type="button" role="menuitem" onClick={() => { setMoreMenu(false); setNaming({ name: '' }) }}>New folder</button>}
+                {edit && <button type="button" role="menuitem" onClick={() => { setMoreMenu(false); openLinks() }}>Links</button>}
+                {edit && <button type="button" role="menuitem" onClick={() => { setMoreMenu(false); openBin() }}>Trash</button>}
+                {admin && <button type="button" role="menuitem" onClick={() => { setMoreMenu(false); scan() }}>Duplicates</button>}
+                <span className="pcf-menu-head">Show</span>
+                <select className="pcf-menu-sel" value={only} onChange={(e) => pickOnly(e.target.value)} aria-label="Show">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <span className="pcf-menu-head">Order</span>
+                <select className="pcf-menu-sel" value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Order">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              </span>
+            )}
+          </span>
           {edit && (
             <span className="pcf-more pcf-add" onClick={(e) => e.stopPropagation()}>
               <Act icon="expense" label="Upload" main aria-expanded={addMenu} onClick={() => setAddMenu(!addMenu)} />
@@ -505,7 +527,7 @@ export default function PcloudFiles({ slot }) {
         <>
           <div className="pcf-places">
             {PLACES.map(([p, l]) => <button key={p} type="button" className={`lchip${path === p || (p !== '/' && path.startsWith(p + '/')) ? ' acc on' : ''}`} onClick={() => setPath(p)}><i />{l}</button>)}
-            {data?.ready && <span className="pcf-tools">
+            {data?.ready && <span className="pcf-tools pcf-desk">
               <label className="pcf-pick-sel" title="Show"><select value={only} onChange={(e) => pickOnly(e.target.value)} aria-label="Show">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               <label className="pcf-pick-sel" title="Order"><select value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Order">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             </span>}
