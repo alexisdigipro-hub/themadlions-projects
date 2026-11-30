@@ -5,7 +5,7 @@ import { Act, Button, Confirm, Empty, Field, Input, Modal, Select, Stat, Textare
 import { today, uid, useCurrentUser, useStore } from '../lib/store.jsx'
 import { DOCS, FREQ, METHODS, TX_STATUS, catsFor, duePeriods, emptyRecurring, emptyTx, expenseCats, financeCategoryUses, fiscalYearLabel, fiscalYearOf, generateFromRecurring, grossOf, incomeCats, matchTx, money, renameFinanceCategory, summarize, vatOf, ym } from '../lib/finance.js'
 import { download, fmtDate } from '../lib/dates.js'
-import PaymentModal from '../components/PaymentModal.jsx'
+import PaymentModal, { BulkPaymentModal } from '../components/PaymentModal.jsx'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
 import { budgetCatForFin, finCatFor } from '../lib/budgetCats.js'
 import { projectWorkDate } from '../components/WorkLog.jsx'
@@ -76,6 +76,11 @@ function FinancePage({ start }) {
   const [pWho, setPWho] = useState('')
   // a person's jobs sorted by any column, a second tap flips it (Alex, 30 Nov: "sort by the dates"); newest first to start
   const [pSort, setPSort] = useState({ k: 'date', dir: -1 })
+  // ticked open lines of the person shown, paid together (Alex, 30 Nov)
+  const [pPick, setPPick] = useState([])
+  const [pBulk, setPBulk] = useState(false)
+  // a person's jobs: only the unpaid ones to start, or all (Alex, 30 Nov)
+  const [pRows, setPRows] = useState('unpaid')
   const [prOpen, setPrOpen] = useState(false) // Projects: only those with money still open
   const recurring = fin.recurring || []
   const due = recurring.map((r) => ({ r, periods: duePeriods(r) })).filter((x) => x.periods.length)
@@ -558,7 +563,18 @@ function FinancePage({ start }) {
             </div>
             {sel && (
               <section className="panel tw-detail">
-                <div className="panel-head"><h2>{sel.name}</h2><Button size="sm" variant="ghost" onClick={() => setPWho('')}>Close</Button></div>
+                <div className="panel-head"><h2>{sel.name}</h2>
+                  <span className="pp-acts">
+                    <span className="segmented small">{[['unpaid', 'Unpaid'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" className={pRows === k ? 'on' : ''} onClick={() => setPRows(k)}>{l}</button>)}</span>
+                    {(() => { const picked = sel.rows.filter((x) => x.line && x.balance > 0 && pPick.includes(x.line.id)); return picked.length > 0 && <>
+                      <span className="muted small">{picked.length} selected · {money(picked.reduce((a, x) => a + x.balance, 0), cur)}</span>
+                      <Button size="sm" variant="ghost" onClick={() => setPPick([])}>Clear</Button>
+                      <Button size="sm" variant="primary" onClick={() => setPBulk(true)}>Record {picked.length} payment{picked.length === 1 ? '' : 's'}</Button>
+                    </> })()}
+                    <Button size="sm" variant="ghost" onClick={() => { setPWho(''); setPPick([]) }}>Close</Button>
+                  </span>
+                </div>
+                {pBulk && <BulkPaymentModal items={sel.rows.filter((x) => x.line && x.balance > 0 && pPick.includes(x.line.id)).map((x) => ({ project: x.project, line: x.line }))} onClose={() => setPBulk(false)} onDone={() => setPPick([])} />}
                 <div className="stats">
                   <Stat label="Owed" value={money(sel.balance, cur)} note={`${openN(sel)} open`} />
                   <Stat label="Paid" value={money(sel.paid, cur)} />
@@ -566,12 +582,13 @@ function FinancePage({ start }) {
                 </div>
                 <div className="table-wrap">
                   <table className="table fin-table">
-                    <thead><tr>{[['project', 'Project'], ['date', 'Date'], ['what', 'What'], ['agreed', 'Agreed', 'num'], ['paid', 'Paid', 'num'], ['balance', 'Balance', 'num']].map(([k, l, c]) => (
+                    <thead><tr><th className="pick-col">{(() => { const open = sel.rows.filter((x) => x.line && x.balance > 0); const all = open.length > 0 && open.every((x) => pPick.includes(x.line.id)); return open.length ? <input type="checkbox" aria-label="Select every open line" checked={all} onChange={() => setPPick(all ? [] : open.map((x) => x.line.id))} /> : null })()}</th>{[['project', 'Project'], ['date', 'Date'], ['what', 'What'], ['agreed', 'Agreed', 'num'], ['paid', 'Paid', 'num'], ['balance', 'Balance', 'num']].map(([k, l, c]) => (
                       <th key={k} className={c || ''}><button type="button" className={`th-sort${pSort.k === k ? ' on' : ''}`} onClick={() => setPSort((o) => (o.k === k ? { k, dir: -o.dir } : { k, dir: k === 'project' || k === 'what' ? 1 : -1 }))}>{l}{pSort.k === k && <span aria-hidden="true">{pSort.dir > 0 ? ' ↑' : ' ↓'}</span>}</button></th>
                     ))}<th /></tr></thead>
                     <tbody>
-                      {[...sel.rows].sort((a, b) => { const v = (x) => (pSort.k === 'project' ? (x.project?.title || x.job?.client || '') : pSort.k === 'date' ? (x.date || '') : pSort.k === 'what' ? (x.what || '') : Number(x[pSort.k] || 0)); const A = v(a), B = v(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * pSort.dir }).map((x, i) => (
-                        <tr key={x.line?.id || x.job?.id || i}>
+                      {[...sel.rows].filter((x) => pRows === 'all' || x.balance > 0).sort((a, b) => { const v = (x) => (pSort.k === 'project' ? (x.project?.title || x.job?.client || '') : pSort.k === 'date' ? (x.date || '') : pSort.k === 'what' ? (x.what || '') : Number(x[pSort.k] || 0)); const A = v(a), B = v(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * pSort.dir }).map((x, i) => (
+                        <tr key={x.line?.id || x.job?.id || i} className={x.line && pPick.includes(x.line.id) ? 'picked' : ''}>
+                          <td className="pick-col">{x.line && x.balance > 0 && <input type="checkbox" aria-label="Select" checked={pPick.includes(x.line.id)} onChange={() => setPPick((p) => (p.includes(x.line.id) ? p.filter((y) => y !== x.line.id) : [...p, x.line.id]))} />}</td>
                           <td className="small">{x.project ? <Link to={`/p/${x.project.id}/budget`}>{x.project.title}</Link> : <span className="muted">{x.job?.client || ''}</span>}</td>
                           <td className="small nowrap">{x.date ? fmtDate(x.date) : ''}</td>
                           <td>{x.what}{x.job && <div className="muted small">own job in My Finance</div>}</td>

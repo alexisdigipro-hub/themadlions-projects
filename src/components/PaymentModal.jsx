@@ -30,18 +30,21 @@ export function recordPayment(s, { projectId, lineId, amount, date, method, doc,
 /* Pays several budget lines at once, each its full open balance: one date, method, document type
    and note for all, and one Finance expense per line, since each line is a different payee. A
    line with its own VAT % keeps it; the others take the VAT entered here. */
-export function BulkPaymentModal({ project, lines, onClose, onDone }) {
+// project + lines from one budget, or items [{ project, line }] across projects (Finance > People, Alex, 30 Nov)
+export function BulkPaymentModal({ project, lines, items, onClose, onDone }) {
   const { state, update } = useStore()
   const toast = useToast()
-  const cur = project.budget?.currency || 'EUR'
-  const [f, setF] = useState({ date: shootDateOf(project, state.events), method: 'Bank', doc: 'invoice', note: '', vatPct: state.finance.settings.vatDefault ?? 24 })
-  const rows = lines.map((l) => ({ line: l, amount: lineBalance(l) })).filter((r) => r.amount > 0)
+  const list = items || (lines || []).map((l) => ({ project, line: l }))
+  const many = new Set(list.map((x) => x.project.id)).size > 1
+  const cur = list[0]?.project.budget?.currency || 'EUR'
+  const [f, setF] = useState({ date: many || !list[0] ? new Date().toISOString().slice(0, 10) : shootDateOf(list[0].project, state.events), method: 'Bank', doc: 'invoice', note: '', vatPct: state.finance.settings.vatDefault ?? 24 })
+  const rows = list.map((x) => ({ project: x.project, line: x.line, amount: lineBalance(x.line) })).filter((r) => r.amount > 0)
   const total = rows.reduce((a, r) => a + r.amount, 0)
   const save = () => {
     if (!rows.length) return toast('Nothing left to pay on these lines.', 'error')
     update((s) => {
-      rows.forEach(({ line, amount }) => recordPayment(s, {
-        projectId: project.id, lineId: line.id, amount, date: f.date, method: f.method, doc: f.doc, docNumber: '', note: f.note,
+      rows.forEach(({ project: pr, line, amount }) => recordPayment(s, {
+        projectId: pr.id, lineId: line.id, amount, date: f.date, method: f.method, doc: f.doc, docNumber: '', note: f.note,
         vatPct: f.doc === 'none' ? 0 : Number(line.vatPct) > 0 ? line.vatPct : f.vatPct,
       }))
       return s
@@ -56,9 +59,9 @@ export function BulkPaymentModal({ project, lines, onClose, onDone }) {
       <div className="stack">
         <table className="table bulk-pay-list">
           <tbody>
-            {rows.map(({ line, amount }) => (
+            {rows.map(({ project: pr, line, amount }) => (
               <tr key={line.id}>
-                <td>{line.description}<div className="muted small">{payeeOf(line)}</div></td>
+                <td>{many ? pr.title : line.description}<div className="muted small">{many ? line.description : payeeOf(line)}</div></td>
                 <td className="num">{money(amount, cur)}{Number(line.vatPct) > 0 && <div className="muted small">+ {line.vatPct}% VAT = {money(amount * (1 + Number(line.vatPct) / 100), cur)}</div>}</td>
               </tr>
             ))}
