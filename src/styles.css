@@ -9170,3 +9170,8 @@ html body .overview .progress .g-facts, html body .overview .progress .g-track {
 .th-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
 .th-sort:hover, .th-sort.on { color: var(--text); }
 th.num .th-sort { width: 100%; text-align: right; }
+/* Finance > People: tick open lines and pay them together (Alex, 30 Nov) */
+.fin-people .pick-col { width: 30px; padding-right: 0; }
+.fin-people .pick-col input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.fin-people tr.picked td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.fin-people .pp-acts { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
