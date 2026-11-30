@@ -81,6 +81,20 @@ function FinancePage({ start }) {
   const [pBulk, setPBulk] = useState(false)
   // a person's jobs: only the unpaid ones to start, or all (Alex, 30 Nov)
   const [pRows, setPRows] = useState('unpaid')
+  // whole people ticked and paid off together, every open line of theirs (Alex, 30 Nov)
+  const [pPeople, setPPeople] = useState([])
+  const [pPeopleBulk, setPPeopleBulk] = useState(false)
+  // a right click on a person: Open, Pay all they are owed, Remove from People (Alex, 30 Nov); removed people are kept in
+  // finance.settings.hiddenPeople, their budget lines stay as they are, and Removed (N) brings them back
+  const [pMenu, setPMenu] = useState(null) // { key, x, y }
+  const [pShowHidden, setPShowHidden] = useState(false)
+  useEffect(() => {
+    if (!pMenu) return
+    const off = () => setPMenu(null)
+    const key = (e) => { if (e.key === 'Escape') setPMenu(null) }
+    window.addEventListener('click', off); window.addEventListener('scroll', off, true); window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('click', off); window.removeEventListener('scroll', off, true); window.removeEventListener('keydown', key) }
+  }, [pMenu])
   const [prOpen, setPrOpen] = useState(false) // Projects: only those with money still open
   const recurring = fin.recurring || []
   const due = recurring.map((r) => ({ r, periods: duePeriods(r) })).filter((x) => x.periods.length)
@@ -211,7 +225,7 @@ function FinancePage({ start }) {
     return [...map.values()].map((r) => ({ ...r, rows: r.rows.sort((a, b) => (b.balance > 0) - (a.balance > 0) || String(b.date).localeCompare(String(a.date))) }))
   })()
   const toPayList = [
-    ...people.filter((r) => r.balance > 0).map((r) => ({ key: r.key, name: r.name, sub: r.kind === 'member' ? 'Team' : r.kind === 'cast' ? 'Cast' : 'Crew', amount: r.balance, person: r.key })),
+    ...people.filter((r) => r.balance > 0 && !(fin.settings.hiddenPeople || []).includes(r.key)).map((r) => ({ key: r.key, name: r.name, sub: r.kind === 'member' ? 'Team' : r.kind === 'cast' ? 'Cast' : 'Crew', amount: r.balance, person: r.key })),
     ...Object.entries(fin.transactions.filter((t) => t.type === 'expense' && t.status !== 'paid' && !t.budgetLineId).reduce((m, t) => { const k = t.party || t.description || 'Expense'; m[k] = (m[k] || 0) + Number(t.net || 0); return m }, {}))
       .map(([k, v]) => ({ key: `tx:${k}`, name: k, sub: 'Unpaid expense', amount: v })),
   ].filter((x) => x.amount > 0).sort((a, b) => b.amount - a.amount)
@@ -529,7 +543,10 @@ function FinancePage({ start }) {
       })()}
 
       {tab === 'people' && (() => {
-        const ofKind = people.filter((r) => !pKind || r.kind === pKind)
+        const hiddenP = fin.settings.hiddenPeople || []
+        const setHidden = (key, on) => update((s) => { const h = new Set(s.finance.settings.hiddenPeople || []); if (on) h.add(key); else h.delete(key); s.finance.settings = { ...s.finance.settings, hiddenPeople: [...h] }; return s })
+        const nHidden = people.filter((r) => hiddenP.includes(r.key)).length
+        const ofKind = people.filter((r) => (!pKind || r.kind === pKind) && (pShowHidden ? hiddenP.includes(r.key) : !hiddenP.includes(r.key)))
         const list = ofKind.filter((r) => pShow === 'all' || r.balance > 0).sort((a, b) => b.balance - a.balance || b.agreed - a.agreed || a.name.localeCompare(b.name))
         const max = Math.max(1, ...list.map((r) => (pShow === 'all' ? r.agreed : r.balance)))
         const sel = people.find((r) => r.key === pWho)
@@ -543,10 +560,24 @@ function FinancePage({ start }) {
             <div className="toolbar cc-bar">
               <div className="segmented small">{[['', 'Everyone'], ['member', 'Team'], ['crew', 'Crew'], ['cast', 'Cast']].map(([k, l]) => <button key={k} className={pKind === k ? 'on' : ''} onClick={() => setPKind(k)}>{l}</button>)}</div>
               <div className="segmented small">{[['owed', 'Owed'], ['all', 'All']].map(([k, l]) => <button key={k} className={pShow === k ? 'on' : ''} onClick={() => setPShow(k)}>{l}</button>)}</div>
+              {(() => {
+                const payable = list.filter((r) => r.rows.some((x) => x.line && x.balance > 0))
+                const picked = payable.filter((r) => pPeople.includes(r.key))
+                const all = payable.length > 0 && picked.length === payable.length
+                const sum = sumOf(picked, (r) => sumOf(r.rows.filter((x) => x.line && x.balance > 0), (x) => x.balance))
+                return <span className="pp-acts">
+                  {(nHidden > 0 || pShowHidden) && <Button size="sm" variant="ghost" onClick={() => { setPShowHidden(!pShowHidden); setPPeople([]) }}>{pShowHidden ? 'Back to People' : `Removed (${nHidden})`}</Button>}
+                  {payable.length > 0 && <Button size="sm" variant="ghost" onClick={() => setPPeople(all ? [] : payable.map((r) => r.key))}>{all ? 'Select none' : 'Select all'}</Button>}
+                  {payable.length > 0 && picked.length > 0 && <Button size="sm" variant="primary" onClick={() => setPPeopleBulk(true)}>Pay {picked.length} {picked.length === 1 ? 'person' : 'people'} · {money(sum, cur)}</Button>}
+                </span>
+              })()}
             </div>
+            {pPeopleBulk && <BulkPaymentModal items={list.filter((r) => pPeople.includes(r.key)).flatMap((r) => r.rows.filter((x) => x.line && x.balance > 0).map((x) => ({ project: x.project, line: x.line })))} onClose={() => setPPeopleBulk(false)} onDone={() => setPPeople([])} />}
             <div className="tw-grid">
               {list.map((r) => (
-                <button key={r.key} className={`tw-card ${pWho === r.key ? 'on' : ''}`} onClick={() => setPWho(pWho === r.key ? '' : r.key)}>
+                <div key={r.key} className={`pc-wrap${pPeople.includes(r.key) ? ' picked' : ''}`}>
+                {r.rows.some((x) => x.line && x.balance > 0) && <button type="button" className="pc-tick" aria-pressed={pPeople.includes(r.key)} aria-label={`Select ${r.name}`} onClick={() => setPPeople((p) => (p.includes(r.key) ? p.filter((k) => k !== r.key) : [...p, r.key]))}>{pPeople.includes(r.key) ? '✓' : ''}</button>}
+                <button className={`tw-card ${pWho === r.key ? 'on' : ''}`} onClick={() => setPWho(pWho === r.key ? '' : r.key)} onContextMenu={(e) => { e.preventDefault(); setPMenu({ key: r.key, x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 180) }) }}>
                   <div className="tw-head"><strong>{r.name}</strong><span className="muted small">{r.kind === 'member' ? 'Team' : r.kind === 'cast' ? 'Cast' : 'Crew'}</span></div>
                   {r.role && <div className="muted small cc-role">{r.role}</div>}
                   <div className="tw-total">{money(r.balance, cur)}</div>
@@ -558,9 +589,25 @@ function FinancePage({ start }) {
                   </div>
                   <div className="tw-nums"><span className="pend">{money(r.balance, cur)} owed</span><span className="paid">{money(r.paid, cur)} paid</span></div>
                 </button>
+                </div>
               ))}
-              {!list.length && <p className="muted">{pShow === 'owed' ? 'Nothing owed. Everyone is paid.' : 'Nobody in the budgets yet.'}</p>}
+              {!list.length && <p className="muted">{pShowHidden ? 'No one removed.' : pShow === 'owed' ? 'Nothing owed. Everyone is paid.' : 'Nobody in the budgets yet.'}</p>}
             </div>
+            {pMenu && (() => {
+              const r = people.find((x) => x.key === pMenu.key)
+              if (!r) return null
+              const open = r.rows.filter((x) => x.line && x.balance > 0)
+              const isHidden = hiddenP.includes(r.key)
+              return (
+                <div className="pc-menu" style={{ left: pMenu.x, top: pMenu.y }} onClick={(e) => e.stopPropagation()}>
+                  <button type="button" onClick={() => { setPWho(r.key); setPMenu(null) }}>Open</button>
+                  {open.length > 0 && <button type="button" onClick={() => { setPPeople([r.key]); setPPeopleBulk(true); setPMenu(null) }}>Pay all owed · {money(sumOf(open, (x) => x.balance), cur)}</button>}
+                  {isHidden
+                    ? <button type="button" onClick={() => { setHidden(r.key, false); setPMenu(null); toast(`${r.name} is back in People`, 'ok') }}>Bring back to People</button>
+                    : <button type="button" className="danger" onClick={() => { setHidden(r.key, true); setPMenu(null); if (pWho === r.key) setPWho(''); setPPeople((p) => p.filter((k) => k !== r.key)); toast(`${r.name} removed from People. Their budget lines stay; Removed brings them back.`, 'ok') }}>Remove from People</button>}
+                </div>
+              )
+            })()}
             {sel && (
               <section className="panel tw-detail">
                 <div className="panel-head"><h2>{sel.name}</h2>
