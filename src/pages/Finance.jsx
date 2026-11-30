@@ -561,14 +561,18 @@ function FinancePage({ start }) {
               <div className="segmented small">{[['', 'Everyone'], ['member', 'Team'], ['crew', 'Crew'], ['cast', 'Cast']].map(([k, l]) => <button key={k} className={pKind === k ? 'on' : ''} onClick={() => setPKind(k)}>{l}</button>)}</div>
               <div className="segmented small">{[['owed', 'Owed'], ['all', 'All']].map(([k, l]) => <button key={k} className={pShow === k ? 'on' : ''} onClick={() => setPShow(k)}>{l}</button>)}</div>
               {(() => {
-                const payable = list.filter((r) => r.rows.some((x) => x.line && x.balance > 0))
-                const picked = payable.filter((r) => pPeople.includes(r.key))
-                const all = payable.length > 0 && picked.length === payable.length
+                // every card can be ticked (Alex, 30 Nov: "the empty ones too, to delete many"); Pay counts only those still owed
+                const pickedAll = list.filter((r) => pPeople.includes(r.key))
+                const picked = pickedAll.filter((r) => r.rows.some((x) => x.line && x.balance > 0))
+                const all = list.length > 0 && pickedAll.length === list.length
                 const sum = sumOf(picked, (r) => sumOf(r.rows.filter((x) => x.line && x.balance > 0), (x) => x.balance))
                 return <span className="pp-acts">
                   {(nHidden > 0 || pShowHidden) && <Button size="sm" variant="ghost" onClick={() => { setPShowHidden(!pShowHidden); setPPeople([]) }}>{pShowHidden ? 'Back to People' : `Removed (${nHidden})`}</Button>}
-                  {payable.length > 0 && <Button size="sm" variant="ghost" onClick={() => setPPeople(all ? [] : payable.map((r) => r.key))}>{all ? 'Select none' : 'Select all'}</Button>}
-                  {payable.length > 0 && picked.length > 0 && <Button size="sm" variant="primary" onClick={() => setPPeopleBulk(true)}>Pay {picked.length} {picked.length === 1 ? 'person' : 'people'} · {money(sum, cur)}</Button>}
+                  {list.length > 0 && <Button size="sm" variant="ghost" onClick={() => setPPeople(all ? [] : list.map((r) => r.key))}>{all ? 'Select none' : 'Select all'}</Button>}
+                  {pickedAll.length > 0 && (pShowHidden
+                    ? <Button size="sm" variant="ghost" onClick={() => { update((s) => { const back = new Set(pickedAll.map((r) => r.key)); s.finance.settings = { ...s.finance.settings, hiddenPeople: (s.finance.settings.hiddenPeople || []).filter((k) => !back.has(k)) }; return s }); toast(`${pickedAll.length} back in People`, 'ok'); setPPeople([]) }}>Bring back {pickedAll.length}</Button>
+                    : <Button size="sm" variant="danger" onClick={() => { update((s) => { const h = new Set(s.finance.settings.hiddenPeople || []); pickedAll.forEach((r) => h.add(r.key)); s.finance.settings = { ...s.finance.settings, hiddenPeople: [...h] }; return s }); toast(`${pickedAll.length} removed from People. Their budget lines stay; Removed brings them back.`, 'ok'); if (pickedAll.some((r) => r.key === pWho)) setPWho(''); setPPeople([]) }}>Remove {pickedAll.length} from People</Button>)}
+                  {!pShowHidden && picked.length > 0 && <Button size="sm" variant="primary" onClick={() => setPPeopleBulk(true)}>Pay {picked.length} {picked.length === 1 ? 'person' : 'people'} · {money(sum, cur)}</Button>}
                 </span>
               })()}
             </div>
@@ -576,7 +580,7 @@ function FinancePage({ start }) {
             <div className="tw-grid">
               {list.map((r) => (
                 <div key={r.key} className={`pc-wrap${pPeople.includes(r.key) ? ' picked' : ''}`}>
-                {r.rows.some((x) => x.line && x.balance > 0) && <button type="button" className="pc-tick" aria-pressed={pPeople.includes(r.key)} aria-label={`Select ${r.name}`} onClick={() => setPPeople((p) => (p.includes(r.key) ? p.filter((k) => k !== r.key) : [...p, r.key]))}>{pPeople.includes(r.key) ? '✓' : ''}</button>}
+                {<button type="button" className="pc-tick" aria-pressed={pPeople.includes(r.key)} aria-label={`Select ${r.name}`} onClick={() => setPPeople((p) => (p.includes(r.key) ? p.filter((k) => k !== r.key) : [...p, r.key]))}>{pPeople.includes(r.key) ? '✓' : ''}</button>}
                 <button className={`tw-card ${pWho === r.key ? 'on' : ''}`} onClick={() => setPWho(pWho === r.key ? '' : r.key)} onContextMenu={(e) => { e.preventDefault(); setPMenu({ key: r.key, x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 180) }) }}>
                   <div className="tw-head"><strong>{r.name}</strong><span className="muted small">{r.kind === 'member' ? 'Team' : r.kind === 'cast' ? 'Cast' : 'Crew'}</span></div>
                   {r.role && <div className="muted small cc-role">{r.role}</div>}
