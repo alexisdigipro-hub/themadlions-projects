@@ -102,30 +102,32 @@ export default function PcloudFiles({ slot }) {
   // the folder's number goes with its path when it was opened from the list, so it opens whatever its name holds
   const fid = useRef(0)
   const setPath = (p, folderid = 0) => { fid.current = folderid; setPathRaw(p); setQ(''); try { localStorage.setItem('tml_pcloud_path', p) } catch { /* private window */ } }
-  const load = useCallback(async (p = path) => {
-    pcloudFiles.forget()
+  // a change made here (fresh) forgets what the search had read; opening a folder keeps it, so searching again is instant
+  const load = useCallback(async (p = path, fresh = true) => {
+    if (fresh) pcloudFiles.forget()
     try { const r = await pcloudFiles.list(p, fid.current); setData(r); setError('') } catch (e) {
       // stays in this folder and says why (it used to jump back to Final cuts, Alex 29 Oct)
       setError(/does not exist|not found|2005/i.test(e.message) ? `pCloud cannot find ${p}: it may have been moved or renamed. Go up a folder.` : e.message)
       setData({ ready: true, items: [] })
     }
   }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setData(null); load(path) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setData(null); load(path, false) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a search looks in every folder under this one (Alex, 29 Oct: "the search does not work" when it only looked here)
+  /* a search looks in every folder under this one (Alex, 29 Oct). Every folder is read once, when the search box is
+     touched or the first letter typed, and the words are matched on the phone as they are typed; typing more no longer
+     starts the reading again (Alex, 30 Nov: "the search struggles") */
+  const [want, setWant] = useState(false)
+  const searchOn = want || !!q.trim()
+  useEffect(() => { setWant(false) }, [path])
   useEffect(() => {
-    const term = q.trim()
-    if (!term) { setDeep(null); return }
-    const stop = new AbortController()
-    const t = setTimeout(async () => {
-      setDeep((d) => ({ q: term, path, items: d?.path === path ? d.items : null, folders: 0, files: 0 }))
-      try {
-        const all = await pcloudFiles.index(path, (folders, files) => setDeep((d) => (d && d.path === path ? { ...d, folders, files } : d)), stop.signal)
-        if (!stop.signal.aborted) setDeep({ q: term, path, items: all })
-      } catch (e) { if (!stop.signal.aborted) setDeep({ q: term, path, items: [], error: e.message }) }
-    }, 450)
-    return () => { clearTimeout(t); stop.abort() }
-  }, [q, path])
+    if (!searchOn) return
+    let gone = false
+    setDeep((d) => (d?.path === path && d.items ? d : { path, items: null, folders: 0, files: 0 }))
+    pcloudFiles.index(path, (folders, files) => { if (!gone) setDeep((d) => (d && d.path === path && !d.items ? { ...d, folders, files } : d)) })
+      .then((all) => { if (!gone) setDeep({ path, items: all }) })
+      .catch((e) => { if (!gone) setDeep({ path, items: [], error: e.message }) })
+    return () => { gone = true }
+  }, [searchOn, path, data?.items]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu && !addMenu && !moreMenu) return; const off = () => { setMenu(0); setAddMenu(false); setMoreMenu(false) }; window.addEventListener('click', off); return () => window.removeEventListener('click', off) }, [menu, addMenu, moreMenu])
   useEffect(() => { setSel({}); setSelecting(false) }, [path])
   const items = data?.items || []
@@ -469,7 +471,7 @@ export default function PcloudFiles({ slot }) {
       <DbBar slot={slot}>
         <div className="toolbar-info"><strong>pCloud</strong> <span className="muted">{data?.ready ? shown.length : ''}</span></div>
         <div className="toolbar-actions">
-          <DbSearch value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" />
+          <DbSearch value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setWant(true)} placeholder="Search" />
           <button type="button" className="act act-sm pcf-mob pcf-viewcycle" aria-label={`View: ${VIEWS.find(([v]) => v === view)?.[1] || ''}`} title="Change the view" onClick={() => { const i = VIEWS.findIndex(([v]) => v === view); pickView(VIEWS[(i + 1) % VIEWS.length][0]) }}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill={view === 'list' ? 'none' : 'currentColor'} stroke={view === 'list' ? 'currentColor' : 'none'} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d={VIEWS.find(([v]) => v === view)?.[2]} /></svg>
           </button>
