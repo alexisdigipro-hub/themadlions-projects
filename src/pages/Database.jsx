@@ -9,12 +9,11 @@ import LocationsAll from './LocationsAll.jsx'
 import EquipmentAll from './EquipmentAll.jsx'
 import Drives from './Drives.jsx'
 import Logos from './Logos.jsx'
-import PcloudFiles from './PcloudFiles.jsx'
 import AddressBook from './AddressBook.jsx'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 
 const TABS = [
-  // the order (Alex, 27 Oct): Drives, Contacts, Locations, Crew, Cast, Equipment, Logos, pCloud (ID sheets taken out, Alex 1 Dec)
+  // the order (Alex, 27 Oct): Drives, Contacts, Locations, Crew, Cast, Equipment, Logos (ID sheets taken out and pCloud its own page, Alex 1 Dec)
   // the drives archive moved in here, for whoever has the Drives permission (Alex, 10 Oct)
   { key: 'drives', label: 'Drives', icon: 'drives', perm: 'drives' },
   // the administrator's own address book, the one database of people; Crew and Cast are drawn from it (Alex, 27 Oct)
@@ -26,8 +25,6 @@ const TABS = [
   { key: 'equipment', label: 'Equipment', icon: 'gear', perm: 'gear' },
   // clients' and brands' logos, a folder a brand, the files in pCloud (Alex, 28 Oct)
   { key: 'logos', label: 'Logos', icon: 'logos', perm: 'logos' },
-  // the whole pCloud: the final videos and everything else, to see and to tidy (Alex, 29 Oct)
-  { key: 'pcloud', label: 'pCloud', icon: 'cloud', perm: 'pcloud' },
 ]
 
 export default function Database() {
@@ -66,7 +63,6 @@ export default function Database() {
           {tab === 'drives' && <Drives slot={mobile ? null : slot} />}
           {tab === 'equipment' && <EquipmentAll slot={mobile ? null : slot} />}
           {tab === 'logos' && <Logos slot={mobile ? null : slot} />}
-          {tab === 'pcloud' && <PcloudFiles slot={mobile ? null : slot} />}
           {tab === 'contacts' && <AddressBook slot={mobile ? null : slot} />}
         </div>
       </div>

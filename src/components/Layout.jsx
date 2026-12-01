@@ -142,6 +142,8 @@ export default function Layout() {
     { to: '/mywork', label: 'My Finance', show: user?.role !== 'admin' && !user?.permissions?.salaried, icon: 'mywork' },
     { to: '/database', label: 'Database', show: seesDatabase(user), icon: 'database' },
     // Drives is a tab of the Database now (Alex, 10 Oct)
+    // pCloud on its own, administrators only (Alex, 1 Dec)
+    { to: '/pcloud', label: 'pCloud', show: user?.role === 'admin', icon: 'cloud' },
     // Outbox, once Share (Alex, 29 Oct): what goes out to clients; the address stays /share
     { to: '/share', label: 'Outbox', show: mayShare, icon: 'post', badge: newReplies, also: ['/roardino'] },
     // Invoices is a tab of Finance again (Alex, 10 Oct), so /invoices lights Finance
