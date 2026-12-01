@@ -9,12 +9,16 @@ import { supabase } from './supabase.js'
 const BUCKET = 'thumbs'
 const KEYS = new Set(['coverThumb', 'thumb'])
 const isData = (v) => typeof v === 'string' && v.startsWith('data:image/')
+/* a cover found on the web (Alex, 1 Dec: the Spotify-style squares of the delivered music videos, put in from Deezer's
+   and Apple's public covers) is copied into the bucket the same way, so the hub does not hang on their servers */
+const isWebCover = (v) => typeof v === 'string' && /^https:\/\/([a-z0-9-]+\.)*(dzcdn\.net|mzstatic\.com)\//.test(v)
 
 // every data URL kept under coverThumb or thumb, in the projects and the library
 export function findInline(state) {
   const out = new Set()
   const walk = (v, key) => {
     if (isData(v)) { if (KEYS.has(key)) out.add(v); return }
+    if (key === 'coverThumb' && isWebCover(v)) { out.add(v); return }
     if (Array.isArray(v)) { for (const x of v) walk(x, key); return }
     if (v && typeof v === 'object') for (const k in v) walk(v[k], k)
   }
@@ -55,7 +59,13 @@ const bytesOf = (dataUrl) => {
 export async function uploadInline(urls, ws) {
   const map = new Map()
   for (const d of urls) {
-    const { type, u8 } = bytesOf(d)
+    let type, u8
+    if (isWebCover(d)) {
+      const r = await fetch(d).catch(() => null)
+      if (!r?.ok) continue // gone from their server or offline: stays as it is, tried again next time
+      const b = await r.blob()
+      type = b.type || 'image/jpeg'; u8 = new Uint8Array(await b.arrayBuffer())
+    } else ({ type, u8 } = bytesOf(d))
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', u8))].map((b) => b.toString(16).padStart(2, '0')).join('')
     const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : type === 'image/gif' ? 'gif' : 'jpg'
     const path = `${ws}/${hash}.${ext}`
