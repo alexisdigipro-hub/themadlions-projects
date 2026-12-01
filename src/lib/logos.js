@@ -5,9 +5,19 @@
 // stays transparent. In the local build (no database) everything stays in this browser, for trying it out.
 import { remote, supabase } from './supabase.js'
 import { pcloudBlob, pcloudDelete, pcloudUpload } from './pcloud.js'
-import { imageSize } from './idsheets.js'
 
 const SCOPE = { kind: 'logos', id: 'all' }
+/* the size of a picture, read before it goes up (shown on its card; the file itself is not touched) */
+function imageSize(file) {
+  if (!/^image\//.test(file.type)) return Promise.resolve({ width: null, height: null })
+  return new Promise((ok) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => { ok({ width: img.naturalWidth, height: img.naturalHeight }); URL.revokeObjectURL(url) }
+    img.onerror = () => { ok({ width: null, height: null }); URL.revokeObjectURL(url) }
+    img.src = url
+  })
+}
 const byName = (a, b) => a.name.localeCompare(b.name, 'el', { sensitivity: 'base' })
 export const extOf = (name) => (String(name || '').match(/\.([a-z0-9]{2,5})$/i)?.[1] || 'file').toUpperCase()
 export const isPicture = (name) => /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(name || '')
