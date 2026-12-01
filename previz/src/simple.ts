@@ -441,7 +441,13 @@ export function setupSimple(c: SimpleCtx) {
         `<div class="srow more"><button class="chip" data-s="prompt">Δες το κείμενο</button><button class="chip" data-s="export">Καρέ, storyboard, ανά πλάνο</button><button class="chip" data-s="link">Link</button></div>`
     }
     // while a finger is on a slider the card must not be rebuilt under it
-    if (!(document.activeElement instanceof HTMLInputElement && card.contains(document.activeElement) && sliding)) card.innerHTML = h
+    if (!(document.activeElement instanceof HTMLInputElement && card.contains(document.activeElement) && sliding)) {
+      // the strip of cards stays where the thumb left it
+      const left = card.querySelector('.moves')?.scrollLeft || 0
+      card.innerHTML = h
+      const strip = card.querySelector('.moves')
+      if (strip) strip.scrollLeft = left
+    }
     card.className = `step${st}`
     $('planHint').textContent = hint
     $('planWrap').style.display = st === 3 ? 'none' : ''
@@ -581,5 +587,10 @@ export function setupSimple(c: SimpleCtx) {
   card.addEventListener('click', on)
   steps.addEventListener('click', on)
 
-  return { render, draw }
+  /** Where a point of the floor is on the screen (for tests and screen recordings). */
+  const toScreen = (x: number, z: number) => {
+    const r = plan.getBoundingClientRect()
+    return { x: r.left + X(x), y: r.top + Y(z) }
+  }
+  return { render, draw, toScreen }
 }

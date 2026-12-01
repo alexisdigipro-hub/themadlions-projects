@@ -1570,7 +1570,7 @@ try {
 requestAnimationFrame(loop)
 
 // for tests
-;(window as unknown as { previz: unknown }).previz = { store, ui, world, buildPrompt: () => buildPrompt(P()), live: () => live }
+;(window as unknown as { previz: unknown }).previz = { store, ui, world, buildPrompt: () => buildPrompt(P()), live: () => live, plan: (x: number, z: number) => simple.toScreen(x, z) }
 
 // works with no signal after one visit (previz-sw.js keeps the last good copy)
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
