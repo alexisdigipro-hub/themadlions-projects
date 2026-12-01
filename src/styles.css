@@ -9203,3 +9203,11 @@ th.num .th-sort { width: 100%; text-align: right; }
   html[data-theme] body .pcf .pcf-places { gap: 6px; }
 }
 @media (max-width: 820px) { html[data-theme][data-theme] body .pcf .pcf-folders { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* pCloud as its own page (Alex, 1 Dec): the title in the top row, the tools beside it on a computer; on a phone no
+   row at all, the tools start the page as on the other pages */
+.pcloud-page .db-top { align-items: center; }
+.pcloud-page .pcp-title { flex: none; margin: 0 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 44px; }
+@media (max-width: 820px) {
+  .pcloud-page > .db-top { display: none; }
+}

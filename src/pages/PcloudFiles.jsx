@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Act, Button, Empty, Field, Input, Modal, useToast } from '../components/ui.jsx'
 import { DbBar, DbSearch, useFitScroll } from '../components/DbTools.jsx'
-import { can, useCurrentUser } from '../lib/store.jsx'
+import { useCurrentUser } from '../lib/store.jsx'
 import { matchText } from '../lib/library.js'
 import { fmtDate } from '../lib/dates.js'
 import { pcloudFiles } from '../lib/pcloud.js'
@@ -155,7 +155,7 @@ export default function PcloudFiles({ slot }) {
     const k = (e) => { if (e.target.closest?.('input, textarea, select')) return; if (e.key === 'ArrowRight') step.current(1); if (e.key === 'ArrowLeft') step.current(-1) }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!can(user, 'pcloud')) return <Navigate to="/" replace />
+  if (user?.role !== 'admin') return <Navigate to="/" replace />
 
   const toggle = (it) => setSel((m) => { const n = { ...m }; if (n[keyOf(it)]) delete n[keyOf(it)]; else n[keyOf(it)] = it; return n })
   const click = (e, it) => {
