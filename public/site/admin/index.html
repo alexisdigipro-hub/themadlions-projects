@@ -1991,7 +1991,7 @@ $('ordRows').addEventListener('click', (e) => {
   toast(off.has(id) ? 'Off the home page and the menu' : 'Back on the home page')
 })
 /* Look > Lab order (Alex, 25 Oct): the Lab page's apps dragged into order, kept in site_settings.lab_order */
-const LAB_APPS = [['roarme', 'RoarMe'], ['roardino', 'Roardino'], ['roarmail', 'RoarMail'], ['roarlist', 'RoarList'], ['roartransfer', 'RoarTransfer'], ['roarwriter', 'RoarWriter'], ['roartwin', 'RoarKit'], ['roarverter', 'RoarMorph'], ['roarplay', 'RoarPlay'], ['roarref', 'RoarRef'], ['roarstudio', 'RoarTransfer Studio'], ['roarmask', 'RoarMask']]
+const LAB_APPS = [['roarme', 'RoarMe'], ['roardino', 'Roardino'], ['roarmail', 'RoarMail'], ['roarlist', 'RoarList'], ['roartransfer', 'RoarTransfer'], ['roarwriter', 'RoarWriter'], ['roartwin', 'RoarKit'], ['roarverter', 'RoarMorph'], ['roarplay', 'RoarPlay'], ['roarref', 'RoarRef'], ['roarstudio', 'RoarTransfer Studio'], ['roarmask', 'RoarMask'], ['roar3d', 'Roar3D'], ['roarphotos', 'RoarPhotos']]
 let labOrder = []
 const labList = () => { const known = LAB_APPS.map((x) => x[0]); return [...labOrder.filter((id) => known.includes(id)), ...known.filter((id) => !labOrder.includes(id))] }
 function renderLab() {
@@ -2551,6 +2551,8 @@ const WEB = [
   { id: 'roarcast', icon: '../lab/roarcast/icon.png', name: 'RoarCast', line: 'Jingle player and show planner', open: '../lab/roarcast/', path: '/lab/roarcast/' },
   { id: 'roarref', icon: '../lab/roarref/icon.png', name: 'RoarRef', line: 'Character sheets for AI', open: '../lab/roarref/app/', path: '/lab/roarref/app/' },
   { id: 'roarmask', icon: '../lab/roarmask/icon.png', name: 'RoarMask', line: 'Pixel-exact masks for LED screens', open: '../lab/roarmask/', path: '/lab/roarmask/' },
+  { id: 'roar3d', icon: '../lab/icons/roar3d.png', name: 'Roar3D', line: 'Camera previz for AI video', open: 'https://hub.themadlions.com/previz/', path: '/previz/' },
+  { id: 'roarphotos', icon: '../lab/icons/roarphotos.png', name: 'RoarPhotos', line: 'Offline photo library for the Mac', open: '../lab/#roarphotos', path: '/lab/#roarphotos' },
   { id: 'roarwriter', name: 'RoarWriter', line: 'Write in the browser', open: 'https://alexisdigipro-hub.github.io/roarwriter/' },
   { id: 'roarme', name: 'RoarMe', line: 'The messenger, in the browser, at roarme.app', open: 'https://roarme.app/app/' },
   { id: 'roartransfer', name: 'RoarTransfer', line: 'Files up to 5 GB with one link', open: 'https://roartransfer.com/', admin: 'https://roartransfer.com/#admin' },

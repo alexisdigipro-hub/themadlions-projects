@@ -37,6 +37,12 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (1 Dec 2026: Roar3D and RoarPhotos in the Lab)
+- Alex: "Ανέβασε το Roar3D, και το photos". The Lab and the home page have two more apps (fourteen):
+  - Roar3D (Experiment 13) = Camera Previz, opens https://hub.themadlions.com/previz/ (source previz/ here). lab/roar3d.jpg is a shot of the built tool; lab/icons/roar3d.png a cube in the family style.
+  - RoarPhotos (Experiment 14), the offline photo library for the Mac (source roartransfer, branch claude/pensive-lamport-bf7hcl, folder roarphotos-mac, Tauri 2). Download: https://github.com/alexisdigipro-hub/roartransfer/releases/download/roarphotos/RoarPhotos.dmg; .github/workflows/roarphotos-mac.yml uploads it to the release `roarphotos` on every build (--clobber), so the link stays. lab/roarphotos.jpg is its real page with stand-in photos (RoarTransfer stills). Unsigned: the first open needs System Settings > Privacy & Security > Open Anyway (said on the Lab). No auto-updater yet (the Lab rule): ask Alex before adding Tauri's updater.
+  - Also in admin APPS / LAB_APPS, account (Roar3D), site-seo llms. No pages of their own under lab/ (anchors lab/#roar3d, lab/#roarphotos).
+
 ## Where we stopped (1 Dec 2026: ID sheets gone)
 - Database > ID sheets taken out completely (Alex: "delete IDs entirely, clean the code and whatever room it takes"): IdSheets.jsx, lib/idsheets.js (logos.js has its own imageSize now), the tab, the permission idsheets (module list, seesDatabase, members.permissions), the idcard icon, CSS used only by it (ids-row, ids-thumb, ids-loading; the other ids-* classes stay, Logos and pCloud use them). supabase/id_sheets_drop.sql (run by Claude on 1 Dec) dropped id_people and id_sheets (1 person, 1 sheet) and leaves is_id_sheet_file returning false, since the pcloud Edge Function still asks it; its ids scope code is left in place, unreachable.
 - Alex: the one picture (45 KB) is still in pCloud at /TML HUB/ID sheets/Γιώργος Σαμπάνης; delete that folder in the pCloud app (the hub keeps that folder protected).
