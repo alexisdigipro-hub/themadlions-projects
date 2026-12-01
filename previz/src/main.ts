@@ -6,6 +6,7 @@ import { applyCam, aspectRatio, camAt, keyTarget, shotsOf, vfov } from './camera
 import { figAt, pathLength } from './motion'
 import { CUTS, PRESETS, applyCuts, applyPreset } from './presets'
 import { SCENES } from './scenes'
+import { LiveCam, takeToKeys, type Take } from './live'
 import { exportFrames, exportVideo, frameCount, frameSize, videoSupport } from './export'
 import { getKey, sceneFromText, setKey, toProject } from './ai'
 import { buildPrompt } from './prompt'
@@ -57,6 +58,10 @@ fill('[data-a="help"]', I.help)
 fill('#aiBtn', `${I.spark}<span>Σκηνή με AI</span>`)
 $('promptBtn').innerHTML = `${I.text}<span>Prompt</span>`
 $('exportBtn').innerHTML = `${I.down}<span>Export</span>`
+$('liveExit').innerHTML = I.close
+$('liveUp').innerHTML = I.up
+$('liveDown').innerHTML = I.dn
+$('liveCenter').innerHTML = `${I.target}<span>Ευθεία</span>`
 $('addKey').innerHTML = `${I.key}<span>Keyframe</span>`
 
 // ---------- refresh ----------
@@ -74,7 +79,7 @@ store.on((r) => refresh(r))
 
 function renderBars() {
   const p = P()
-  app.className = `view-${ui.view}${ui.frame ? ' framing' : ''}${showInspector() ? ' ins-open' : ''}`
+  app.className = `view-${ui.view}${ui.frame ? ' framing' : ''}${showInspector() ? ' ins-open' : ''}${live ? ' live' : ''}`
   document.querySelectorAll<HTMLButtonElement>('[data-a="undo"]').forEach((b) => (b.disabled = !store.canUndo()))
   document.querySelectorAll<HTMLButtonElement>('[data-a="redo"]').forEach((b) => (b.disabled = !store.canRedo()))
   document.querySelectorAll<HTMLElement>('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === ui.view))
@@ -229,6 +234,7 @@ function renderInspector() {
     h =
       head('Κάμερα') +
       `<div class="fld"><span>Φακός για νέο keyframe (mm)</span>${lensChips('lens', P().shot.lens)}</div>` +
+      `<button class="pill wide ai" data-a="live">${I.phone}<span>Κάμερα στο χέρι: γράψε την κίνηση με το κινητό</span></button>` +
       `<div class="fld"><span>Handheld <em id="shv">${shakeName(P().shot.shake)}</em></span><input type="range" min="0" max="100" step="5" value="${P().shot.shake}" data-k="shake"></div>` +
       `<button class="pill wide" data-a="presets">${I.wand}<span>Έτοιμες κινήσεις και σκηνές</span></button>` +
       `<p class="hint">Στήσε τη Director view όπως θες το κάδρο, διάλεξε χρόνο στο timeline και πάτα Keyframe. Με το Κάδρο φακού βλέπεις ακριβώς ό,τι γράφει η κάμερα.</p>` +
@@ -466,6 +472,19 @@ async function act(a: string, v: string | undefined) {
     }
     case 'help':
       return openHelp()
+    case 'live':
+      return startLive()
+    case 'live-exit':
+      return stopLive(false)
+    case 'live-rec':
+      return live?.rec ? stopLive(true) : startTake()
+    case 'live-center':
+      return live?.cam.recenter(camAt(P(), ui.time))
+    case 'live-lens': {
+      const i = LENSES.indexOf(P().shot.lens)
+      store.commit((p) => (p.shot.lens = LENSES[(i + 1) % LENSES.length]))
+      return liveBar()
+    }
     case 'export':
       return openExport()
     case 'ex-video':
@@ -762,8 +781,9 @@ function openHelp() {
       step(1, 'Στήσε τη σκηνή', 'Σύρε τις φιγούρες με το δάχτυλο. Πάτα μία για στάση, ύψος, περιστροφή ή για να περπατήσει ως ένα σημείο.') +
       step(2, 'Διάλεξε κάτι έτοιμο', 'Στα Έτοιμα (το ραβδάκι) έχει κινήσεις κάμερας όπως orbit, dolly, crane, vertigo, και ολόκληρες σκηνές όπως διάλογος, walk and talk, καταδίωξη.') +
       step(3, 'Ή φτιάξ\'τη δική σου', 'Γύρνα τη Director view, διάλεξε χρόνο στο timeline και πάτα Keyframe. Με το Κάδρο φακού βλέπεις ό,τι γράφει η κάμερα.') +
-      step(4, 'Ή γράψ\'την με λόγια', 'Στο Σκηνή με AI περιγράφεις τη σκηνή και το Claude στήνει φιγούρες, χώρο και κίνηση κάμερας. Θέλει ένα κλειδί Claude API.') +
-      step(5, 'Πάρε το prompt', 'Το Prompt γράφει στα αγγλικά την κίνηση της κάμερας και των χαρακτήρων, έτοιμο για Seedance.') +
+      step(4, 'Ή κράτα την κάμερα στο χέρι', 'Στο κουμπί Κάμερα, πάτα Κάμερα στο χέρι: γυρνάς το κινητό, βλέπεις τη σκηνή μέσα από τον φακό και με το REC η κίνησή σου γίνεται keyframes.') +
+      step(5, 'Ή γράψ\'την με λόγια', 'Στο Σκηνή με AI περιγράφεις τη σκηνή και το Claude στήνει φιγούρες, χώρο και κίνηση κάμερας. Θέλει ένα κλειδί Claude API.') +
+      step(6, 'Πάρε το prompt', 'Το Prompt γράφει στα αγγλικά την κίνηση της κάμερας και των χαρακτήρων, έτοιμο για Seedance.') +
       `<div class="foot"><div class="grow"></div><button class="pill main" data-a="modal-close">Πάμε</button></div>`,
   )
 }
@@ -786,6 +806,114 @@ async function copyText(text: string) {
     ta.select()
     document.execCommand('copy')
     ta.remove()
+  }
+}
+
+// ---------- the phone as the camera ----------
+let live: { cam: LiveCam; rec: boolean; take: Take[]; lock: { release: () => void } | null } | null = null
+
+function liveBar() {
+  if (!live) return
+  const p = P()
+  $('liveLens').innerHTML = `${I.lens}<span>${p.shot.lens}mm</span>`
+  $('liveRec').classList.toggle('on', live.rec)
+  $('liveRec').innerHTML = `<span>${live.rec ? 'Στοπ' : 'REC'}</span>`
+  $('liveInfo').innerHTML = live.rec ? `<b>● REC</b> ${timecode(ui.time, p.shot.fps)} / ${timecode(p.shot.duration, p.shot.fps)}` : 'Γύρνα το κινητό για να κοιτάξεις, περπάτα με τον αντίχειρα.<br>Οριζόντια το κινητό, η εικόνα μεγαλώνει.'
+}
+
+async function startLive() {
+  if (!LiveCam.supported()) return toast('Θέλει κινητό ή tablet με γυροσκόπιο')
+  const cam = new LiveCam()
+  ui.playing = false
+  if (!(await cam.start(camAt(P(), ui.time)))) return toast('Χρειάζεται άδεια για την κίνηση του κινητού. Δοκίμασε ξανά και πάτα Αποδοχή.')
+  live = { cam, rec: false, take: [], lock: null }
+  ui.sel = null
+  ui.camPanel = false
+  ui.view = 'shot'
+  try {
+    live.lock = await (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => void }> } }).wakeLock?.request('screen') ?? null
+  } catch {
+    /* the screen may dim; nothing else breaks */
+  }
+  refresh('sel')
+  liveBar()
+  // no reading after a moment: this device has no gyroscope to give
+  setTimeout(() => {
+    if (live && live.cam === cam && cam.events === 0) {
+      stopLive(false)
+      toast('Αυτή η συσκευή δεν δίνει κίνηση. Δοκίμασε από κινητό.')
+    }
+  }, 1800)
+}
+
+function startTake() {
+  if (!live) return
+  live.rec = true
+  live.take = []
+  ui.time = 0
+  ui.playing = true
+  liveBar()
+}
+
+/** Leaves the mode; with a take, its keyframes replace the shot's (one undo step). */
+function stopLive(keep: boolean) {
+  if (!live) return
+  const l = live
+  if (keep && l.rec && l.take.length > 4) {
+    const keys = takeToKeys(l.take, P().shot.fps)
+    store.commit((p) => (p.keys = keys))
+    toast(`Γράφτηκε η κίνηση: ${keys.length} keyframes. Αναίρεση αν δεν σου κάνει.`)
+  }
+  l.cam.stop()
+  l.lock?.release()
+  live = null
+  ui.playing = false
+  ui.time = 0
+  ui.view = mq.matches ? 'director' : ui.view
+  refresh('sel')
+}
+
+// the thumb stick and the up / down buttons
+{
+  const stick = $('stick')
+  const knob = stick.firstElementChild as HTMLElement
+  const set = (e: PointerEvent | null) => {
+    if (!live) return
+    if (!e) {
+      live.cam.move.x = live.cam.move.y = 0
+      knob.style.transform = ''
+      return
+    }
+    const r = stick.getBoundingClientRect()
+    let x = (e.clientX - r.left - r.width / 2) / (r.width / 2)
+    let y = (e.clientY - r.top - r.height / 2) / (r.height / 2)
+    const m = Math.hypot(x, y)
+    if (m > 1) {
+      x /= m
+      y /= m
+    }
+    live.cam.move.x = x
+    live.cam.move.y = -y
+    knob.style.transform = `translate(${x * 36}px, ${y * 36}px)`
+  }
+  stick.addEventListener('pointerdown', (e) => {
+    stick.setPointerCapture(e.pointerId)
+    set(e)
+  })
+  stick.addEventListener('pointermove', (e) => {
+    if (stick.hasPointerCapture(e.pointerId)) set(e)
+  })
+  stick.addEventListener('pointerup', () => set(null))
+  stick.addEventListener('pointercancel', () => set(null))
+  for (const [id, v] of [['liveUp', 1], ['liveDown', -1]] as const) {
+    const b = $(id)
+    b.addEventListener('pointerdown', (e) => {
+      b.setPointerCapture(e.pointerId)
+      if (live) live.cam.move.up = v
+    })
+    const off = () => live && (live.cam.move.up = 0)
+    b.addEventListener('pointerup', off)
+    b.addEventListener('pointercancel', off)
   }
 }
 
@@ -1077,7 +1205,7 @@ function render() {
   world.clearAll(W, H)
   const a = aspect()
   world.syncScene(P(), ui.sel && ui.sel.kind !== 'key' ? ui.sel.id : null, ui.time)
-  const cam = camAt(P(), ui.time, true)
+  const cam = live ? live.cam.state(P().shot.lens) : camAt(P(), ui.time, true)
   applyCam(world.shotCam, cam, a)
   world.syncCurrent(cam, a)
 
@@ -1117,11 +1245,24 @@ function render() {
 function loop(now: number) {
   const dt = Math.min(0.1, (now - lastT) / 1000)
   lastT = now
+  if (live) {
+    live.cam.update(dt)
+    if (live.rec) {
+      const last = live.take[live.take.length - 1]
+      if (!last || ui.time - last.t >= 0.08) live.take.push({ t: ui.time, s: live.cam.state(P().shot.lens) })
+      $('liveInfo').innerHTML = `<b>● REC</b> ${timecode(ui.time, P().shot.fps)} / ${timecode(P().shot.duration, P().shot.fps)}`
+      if (ui.time + dt >= P().shot.duration) {
+        live.take.push({ t: P().shot.duration, s: live.cam.state(P().shot.lens) })
+        stopLive(true)
+      }
+    }
+    dirty = true
+  }
   if (ui.playing) {
     let t = ui.time + dt
     const d = P().shot.duration
     if (t >= d) {
-      if (ui.loop) t = t % d
+      if (ui.loop && !live) t = t % d
       else {
         t = d
         ui.playing = false
@@ -1161,7 +1302,7 @@ try {
 requestAnimationFrame(loop)
 
 // for tests
-;(window as unknown as { previz: unknown }).previz = { store, ui, world, buildPrompt: () => buildPrompt(P()) }
+;(window as unknown as { previz: unknown }).previz = { store, ui, world, buildPrompt: () => buildPrompt(P()), live: () => live }
 
 // works with no signal after one visit (previz-sw.js keeps the last good copy)
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
