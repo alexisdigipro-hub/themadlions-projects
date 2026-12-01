@@ -7,7 +7,11 @@ import { figAt, pathLength } from './motion'
 import { CUTS, PRESETS, applyCuts, applyPreset } from './presets'
 import { SCENES } from './scenes'
 import { LiveCam, takeToKeys, type Take } from './live'
-import { exportFrames, exportVideo, frameCount, frameSize, videoSupport } from './export'
+import { exportFrames, exportGrid, exportVideo, frameCount, frameSize, videoSupport } from './export'
+import { preflight } from './check'
+import { shotProject, shotTimes } from './shots'
+import { loadTrack, Player, type Track } from './audio'
+import type { Pass } from './scene'
 import { getKey, sceneFromText, setKey, toProject } from './ai'
 import { buildPrompt } from './prompt'
 import { I } from './icons'
@@ -130,15 +134,54 @@ function renderTimeline() {
       return `<i style="left:${(t0 / d) * 100}%;width:${((t1 - t0) / d) * 100}%"></i><i class="hold" style="left:${(t1 / d) * 100}%;width:${((end - t1) / d) * 100}%"></i>`
     })
     .join('')
+  drawWave()
   placeHead()
 }
 function placeHead() {
   $('head').style.left = `${(ui.time / P().shot.duration) * 100}%`
   $('tc').textContent = timecode(ui.time, P().shot.fps)
 }
-function timeAt(clientX: number) {
+function timeAt(clientX: number, toBeat = false) {
   const r = track.getBoundingClientRect()
-  return snap(((clientX - r.left) / r.width) * P().shot.duration)
+  const t = snap(((clientX - r.left - 14) / (r.width - 28)) * P().shot.duration)
+  // with a song loaded, a keyframe being dragged catches the nearest beat
+  if (toBeat && music) {
+    const b = music.track.beats.map((x) => x - music!.offset).filter((x) => x >= 0 && x <= P().shot.duration)
+    const near = b.reduce((best, x) => (Math.abs(x - t) < Math.abs(best - t) ? x : best), Infinity)
+    if (Math.abs(near - t) < 0.12) return snap(near)
+  }
+  return t
+}
+
+// ---------- music on the timeline ----------
+let music: { track: Track; offset: number } | null = null
+const player = new Player()
+function drawWave() {
+  const c = $<HTMLCanvasElement>('wave')
+  const w = c.clientWidth
+  const h = c.clientHeight
+  c.width = Math.max(1, Math.round(w * devicePixelRatio))
+  c.height = Math.max(1, Math.round(h * devicePixelRatio))
+  const g = c.getContext('2d') as CanvasRenderingContext2D
+  g.clearRect(0, 0, c.width, c.height)
+  if (!music || !w) return
+  g.scale(devicePixelRatio, devicePixelRatio)
+  const d = P().shot.duration
+  const { track: tr, offset } = music
+  g.fillStyle = 'rgba(120, 170, 255, 0.28)'
+  for (let x = 0; x < w; x++) {
+    const i0 = Math.floor((offset + (x / w) * d) / tr.step)
+    const i1 = Math.max(i0 + 1, Math.floor((offset + ((x + 1) / w) * d) / tr.step))
+    let m = 0
+    for (let i = i0; i < i1 && i < tr.peaks.length; i++) m = Math.max(m, tr.peaks[i])
+    const bar = m * (h - 16)
+    g.fillRect(x, h - bar, 1, bar)
+  }
+  g.fillStyle = 'rgba(160, 200, 255, 0.75)'
+  for (const b of tr.beats) {
+    const t = b - offset
+    if (t >= 0 && t <= d) g.fillRect((t / d) * w - 0.5, h - 9, 1.5, 9)
+  }
 }
 let tDrag: { id: string | null; x: number; moved: boolean } | null = null
 track.addEventListener('pointerdown', (e) => {
@@ -159,7 +202,7 @@ track.addEventListener('pointermove', (e) => {
   if (!tDrag.id) return setTime(timeAt(e.clientX))
   if (!tDrag.moved && Math.abs(e.clientX - tDrag.x) < 5) return
   tDrag.moved = true
-  const t = timeAt(e.clientX)
+  const t = timeAt(e.clientX, true)
   const id = tDrag.id
   store.live((p) => {
     const k = p.keys.find((k) => k.id === id)
@@ -485,6 +528,69 @@ async function act(a: string, v: string | undefined) {
       store.commit((p) => (p.shot.lens = LENSES[(i + 1) % LENSES.length]))
       return liveBar()
     }
+    case 'marks':
+      store.commit((p) => (p.shot.marks = v === '1'))
+      return openSettings()
+    case 'music-open':
+      return $('audioIn').click()
+    case 'music-off':
+      player.stop()
+      music = null
+      drawWave()
+      return openSettings()
+    case 'beat-cuts': {
+      if (!music) return
+      const m = music
+      const d = P().shot.duration
+      const beats = m.track.beats.map((x) => x - m.offset).filter((x) => x > 0.3 && x < d - 0.3)
+      let moved = 0
+      store.commit((p) => {
+        const fr = 1 / p.shot.fps
+        p.keys.forEach((k, i) => {
+          if (!k.cut) return
+          const near = beats.reduce((best, x) => (Math.abs(x - k.t) < Math.abs(best - k.t) ? x : best), Infinity)
+          if (!isFinite(near)) return
+          const to = Math.round(near * p.shot.fps) / p.shot.fps
+          // the key that ends the shot before sits a frame ahead of the cut: it travels with it
+          const prev = p.keys[i - 1]
+          if (prev && !prev.cut && k.t - prev.t < fr * 2.5) prev.t = to - fr
+          if (to !== k.t) moved++
+          k.t = to
+        })
+      })
+      closeModal()
+      return toast(moved ? `${moved} cuts πήγαν πάνω σε beat` : 'Τα cuts ήταν ήδη πάνω στα beats, ή δεν υπάρχουν cuts')
+    }
+    case 'p-short':
+      promptShort = v === '1'
+      try {
+        localStorage.setItem('tml_previz_short', v || '0')
+      } catch {
+        /* private mode */
+      }
+      return openPrompt()
+    case 'p-shot':
+      promptShot = v === 'all' ? 'all' : Number(v)
+      return openPrompt()
+    case 'ex-pass':
+      exPass = v as Pass
+      return openExport()
+    case 'ex-target':
+      exTarget = v === 'all' ? 'all' : Number(v)
+      return openExport()
+    case 'ex-each':
+      return runVideo(true)
+    case 'ex-grid': {
+      ui.playing = false
+      try {
+        const blob = await exportGrid(world, exProject(), v === 'pairs', exPass)
+        dirty = true
+        await saveBlobs([blob], [`previz-storyboard${passName()}.png`])
+      } catch {
+        toast('Το storyboard δεν βγήκε. Δοκίμασε ξανά.')
+      }
+      return
+    }
     case 'export':
       return openExport()
     case 'ex-video':
@@ -493,16 +599,16 @@ async function act(a: string, v: string | undefined) {
       exStop.now = true
       return
     case 'ex-save':
-      return exResult && saveBlobs([exResult.blob], [exResult.name])
+      return exResults.length ? saveBlobs(exResults.map((r) => r.blob), exResults.map((r) => r.name)) : undefined
     case 'ex-frame': {
-      const p = P()
+      const p = exProject()
       const last = (frameCount(p) - 1) / p.shot.fps
       const shots = shotsOf(p.keys)
       const times = v === 'start' ? [0] : v === 'end' ? [last] : shots.map((g, i) => (i ? g[0].t : 0))
       const names = v === 'start' ? ['previz-start.png'] : v === 'end' ? ['previz-end.png'] : times.map((_, i) => `previz-shot-${i + 1}.png`)
       ui.playing = false
       try {
-        const blobs = await exportFrames(world, p, times)
+        const blobs = await exportFrames(world, p, times, exPass)
         dirty = true
         await saveBlobs(blobs, names)
       } catch {
@@ -677,8 +783,22 @@ function openSettings() {
       `<div class="fld"><span>Διάρκεια <em id="dv">${gr(s.duration, 1)} s</em></span><input type="range" min="4" max="30" step="0.5" value="${s.duration}" id="durIn"></div>` +
       `<div class="fld"><span>Καρέ το δευτερόλεπτο</span>${chips('fps', [24, 25].map((f) => ({ v: f, t: `${f} fps` })), s.fps)}</div>` +
       `<p class="hint">Αλλάζοντας τη διάρκεια, τα keyframes απλώνονται ή μαζεύονται αναλογικά.</p>` +
+      `<div class="fld"><span>Δάπεδο</span>${chips('marks', [{ v: '0', t: 'Απλό' }, { v: '1', t: 'Με σημάδια' }], s.marks ? '1' : '0')}<p class="hint">Τα σημάδια (σταυροί ανά 2 m και στύλοι στο βάθος) βοηθούν το μοντέλο να διαβάσει την κίνηση της κάμερας.</p></div>` +
+      (music
+        ? `<div class="fld"><span>Μουσική <em>${esc(music.track.name.slice(0, 26))} · ${music.track.bpm} bpm</em></span>` +
+          `<span>Ξεκινά από <em id="mov">${gr(music.offset, 1)} s</em></span><input type="range" min="0" max="${Math.max(0, Math.floor(music.track.buffer.duration - s.duration))}" step="0.1" value="${music.offset}" id="musIn">` +
+          `<div class="row wrap"><button class="pill" data-a="beat-cuts">${I.key}<span>Cuts πάνω στα beats</span></button><button class="pill" data-a="music-off">${I.close}<span>Χωρίς μουσική</span></button></div></div>`
+        : `<div class="fld"><span>Μουσική</span><button class="pill wide" data-a="music-open">${I.music}<span>Φόρτωσε τραγούδι για συγχρονισμό</span></button></div>`) +
       `<div class="foot"><button class="pill" data-a="help">${I.help}<span>Οδηγίες</span></button><button class="pill" data-a="share">${I.copy}<span>Link σκηνής</span></button><button class="pill" data-a="export">${I.down}<span>Export</span></button><button class="pill" data-a="clear-keys">${I.trash}<span>Κενό πλάνο</span></button><button class="pill" data-a="example">${I.refresh}<span>Το παράδειγμα</span></button><div class="grow"></div><button class="pill main" data-a="modal-close">Έτοιμο</button></div>`,
   )
+  const mus = modal.querySelector<HTMLInputElement>('#musIn')
+  mus?.addEventListener('input', () => {
+    if (!music) return
+    music.offset = Number(mus.value)
+    $('mov').textContent = `${gr(music.offset, 1)} s`
+    player.stop()
+    drawWave()
+  })
   const inp = modal.querySelector<HTMLInputElement>('#durIn') as HTMLInputElement
   inp.addEventListener('input', () => ($('dv').textContent = `${gr(Number(inp.value), 1)} s`))
   inp.addEventListener('change', () => {
@@ -788,13 +908,57 @@ function openHelp() {
   )
 }
 
+let promptShort = false
+try {
+  promptShort = localStorage.getItem('tml_previz_short') === '1'
+} catch {
+  /* private mode */
+}
+let promptShot: 'all' | number = 'all'
+let refsOpen = false
 function openPrompt() {
-  const text = buildPrompt(P())
+  const p = P()
+  const shots = shotTimes(p)
+  if (promptShot !== 'all' && promptShot >= shots.length) promptShot = 'all'
+  const src = promptShot === 'all' ? p : shotProject(p, promptShot)
+  const text = buildPrompt(src, { short: promptShort })
+  const warn = preflight(src)
+  const tag = p.shot.videoRef?.trim() || '@Video1'
+  const row = (label: string, k: string, val: string | undefined, ph: string) => `<label class="refrow"><span>${label}</span><input class="write" data-ref="${k}" value="${esc(val || '')}" placeholder="${ph}" autocomplete="off" autocapitalize="off"></label>`
   openModal(
-    `<h2>Prompt</h2><p class="hint">Ανέβασε το βίντεο reference ως @Video1 και επικόλλησε αυτό το κείμενο.</p>` +
+    `<h2>Prompt</h2>` +
+      chips('p-short', [{ v: '1', t: 'Σύντομο' }, { v: '0', t: 'Αναλυτικό' }], promptShort ? '1' : '0') +
+      (shots.length > 1 ? chips('p-shot', [{ v: 'all', t: 'Όλο το μοντάζ' }, ...shots.map((_, i) => ({ v: i, t: `Πλάνο ${i + 1}` }))], promptShot) : '') +
+      `<p class="hint">${promptShort ? `Για όταν ανεβάζεις το βίντεο reference ως ${esc(tag)}: το βίντεο κρατάει κίνηση και χρόνο, το κείμενο μόνο ονομάζει.` : `Πλήρης περιγραφή, και για όταν δουλεύεις χωρίς reference. Το βίντεο ανεβαίνει ως ${esc(tag)}.`}</p>` +
+      (warn.length ? `<div class="check warn"><b>Έλεγχος πριν το generation</b><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>` : `<div class="check ok"><b>Έλεγχος: δεν βρήκα κάτι που να χαλάει το generation.</b></div>`) +
       `<textarea id="promptText" readonly spellcheck="false">${esc(text)}</textarea>` +
+      `<details id="refs"${refsOpen ? ' open' : ''}><summary>References: ποιος είναι ποιος</summary><div class="in">` +
+      `<p class="hint">Γράψε το tag που έχει κάθε αρχείο που ανεβάζεις (π.χ. @Image1). Το prompt λέει στο μοντέλο τι ρόλο έχει το καθένα.</p>` +
+      row('Βίντεο κίνησης', 'videoRef', p.shot.videoRef, '@Video1') +
+      p.figures.map((f) => row(`Φιγούρα ${f.label}`, `fig:${f.id}`, f.ref, '@Image1')).join('') +
+      row('Χώρος', 'locRef', p.shot.locRef, '@Image2') +
+      row('Μουσική', 'audioRef', p.shot.audioRef, '@Audio1') +
+      `<textarea class="write small" data-ref="look" placeholder="Look σε 2 με 3 λέξεις κλειδιά, στα αγγλικά. Π.χ. moody neon night, 35mm film grain">${esc(p.shot.look || '')}</textarea>` +
+      `</div></details>` +
       `<div class="foot"><button class="pill" data-a="export">${I.down}<span>Export βίντεο</span></button><button class="pill" data-a="approve">${I.check}<span>Σωστό πλάνο</span></button><div class="grow"></div><button class="pill" data-a="modal-close">Κλείσιμο</button><button class="pill main" data-a="copy" id="copyBtn">${I.copy}<span>Αντιγραφή</span></button></div>`,
   )
+  const det = modal.querySelector<HTMLDetailsElement>('#refs') as HTMLDetailsElement
+  det.addEventListener('toggle', () => (refsOpen = det.open))
+  // a tag typed in: saved when the field is left, and the text above follows
+  det.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement
+    const k = el.dataset.ref
+    if (!k) return
+    const val = el.value.trim()
+    store.commit((x) => {
+      if (k.startsWith('fig:')) {
+        const f = x.figures.find((f) => f.id === k.slice(4))
+        if (f) f.ref = val
+      } else if (k === 'videoRef' || k === 'locRef' || k === 'audioRef' || k === 'look') x.shot[k] = val
+    })
+    const ta = modal.querySelector<HTMLTextAreaElement>('#promptText')
+    if (ta) ta.value = buildPrompt(promptShot === 'all' ? P() : shotProject(P(), promptShot as number), { short: promptShort })
+  })
 }
 async function copyText(text: string) {
   try {
@@ -944,48 +1108,69 @@ async function saveBlobs(blobs: Blob[], names: string[]) {
   }
 }
 
+let exPass: Pass = 'beauty'
+let exTarget: 'all' | number = 'all'
+const passName = () => (exPass === 'depth' ? '-depth' : exPass === 'pose' ? '-pose' : '')
+const exProject = () => (exTarget === 'all' ? P() : shotProject(P(), exTarget))
+
 function openExport() {
-  const p = P()
+  const shots = shotTimes(P()).length
+  if (exTarget !== 'all' && exTarget >= shots) exTarget = 'all'
+  const p = exProject()
   const { w, h } = frameSize(p)
-  const shots = shotsOf(p.keys).length
+  const passHint = exPass === 'depth' ? 'Χάρτης βάθους: άσπρο το κοντινό, μαύρο το μακρινό. Για εργαλεία με depth control.' : exPass === 'pose' ? 'Οι φιγούρες ως σκελετός σε μαύρο φόντο. Για εργαλεία με pose control.' : 'Η Shot view καρέ καρέ, χωρίς τίποτα πάνω στο κάδρο. Το ανεβάζεις στο Seedance ως @Video1.'
   openModal(
     `<h2>Export</h2>` +
-      `<p class="hint">${w} x ${h} · ${gr(p.shot.duration, p.shot.duration % 1 ? 1 : 0)} s · ${p.shot.fps} fps · ${frameCount(p)} καρέ${shots > 1 ? ` · ${shots} πλάνα` : ''}</p>` +
+      (shots > 1 ? chips('ex-target', [{ v: 'all', t: 'Όλο το μοντάζ' }, ...Array.from({ length: shots }, (_, i) => ({ v: i, t: `Πλάνο ${i + 1}` }))], exTarget) : '') +
+      chips('ex-pass', [{ v: 'beauty', t: 'Κανονικό' }, { v: 'depth', t: 'Βάθος' }, { v: 'pose', t: 'Σκελετός' }], exPass) +
+      `<p class="hint">${w} x ${h} · ${gr(p.shot.duration, 1)} s · ${p.shot.fps} fps · ${frameCount(p)} καρέ. ${passHint}</p>` +
       `<button class="pill main wide" data-a="ex-video">${I.film}<span>Βίντεο reference (MP4)</span></button>` +
-      `<p class="hint">Η Shot view καρέ καρέ, χωρίς τίποτα πάνω στο κάδρο. Το ανεβάζεις στο Seedance ως @Video1.</p>` +
-      `<div class="fld"><span>Καρέ σε PNG</span><div class="row wrap"><button class="pill" data-a="ex-frame" data-v="start">${I.image}<span>Start frame</span></button><button class="pill" data-a="ex-frame" data-v="end">${I.image}<span>End frame</span></button>${shots > 1 ? `<button class="pill" data-a="ex-frame" data-v="shots">${I.image}<span>Πρώτο καρέ κάθε πλάνου</span></button>` : ''}</div></div>` +
+      (shots > 1 && exTarget === 'all' ? `<button class="pill wide" data-a="ex-each">${I.film}<span>Κάθε πλάνο χωριστά: ${shots} MP4</span></button>` : '') +
+      `<div class="fld"><span>Καρέ σε PNG</span><div class="row wrap"><button class="pill" data-a="ex-frame" data-v="start">${I.image}<span>Start frame</span></button><button class="pill" data-a="ex-frame" data-v="end">${I.image}<span>End frame</span></button>${shots > 1 && exTarget === 'all' ? `<button class="pill" data-a="ex-frame" data-v="shots">${I.image}<span>Πρώτο καρέ κάθε πλάνου</span></button>` : ''}</div></div>` +
+      `<div class="fld"><span>Storyboard σε μία εικόνα</span><div class="row wrap"><button class="pill" data-a="ex-grid" data-v="one">${I.grid}<span>${shots > 1 && exTarget === 'all' ? 'Ένα καρέ ανά πλάνο' : 'Αρχή, μέση, τέλος'}</span></button><button class="pill" data-a="ex-grid" data-v="pairs">${I.grid}<span>Start και end</span></button></div></div>` +
       `<div class="fld"><span>Αρχείο σκηνής</span><div class="row wrap"><button class="pill" data-a="ex-project">${I.down}<span>Αποθήκευση</span></button><button class="pill" data-a="ex-open">${I.folder}<span>Άνοιγμα αρχείου</span></button></div></div>` +
       `<div class="foot"><div class="grow"></div><button class="pill" data-a="modal-close">Κλείσιμο</button></div>`,
   )
 }
 
-async function runVideo() {
-  const p = P()
-  if (!(await videoSupport(p)))
+let exResults: { blob: Blob; name: string }[] = []
+async function runVideo(each = false) {
+  const jobs = each ? shotTimes(P()).map((_, i) => ({ p: shotProject(P(), i), name: `previz-shot-${i + 1}${passName()}.mp4` })) : [{ p: exProject(), name: `previz-${exTarget === 'all' ? 'reference' : `shot-${exTarget + 1}`}${passName()}.mp4` }]
+  if (!(await videoSupport(jobs[0].p)))
     return openModal(`<h2>Export</h2><p class="big">Αυτός ο browser δεν γράφει MP4.</p><p class="hint">Θέλει Chrome, Edge ή Safari 16.4 και νεότερο. Τα καρέ PNG και το αρχείο σκηνής δουλεύουν παντού.</p><div class="foot"><div class="grow"></div><button class="pill main" data-a="export">Πίσω</button></div>`)
   ui.playing = false
+  player.stop()
   exStop.now = false
   exResult = null
+  exResults = []
   renderBars()
   openModal(`<h2>Γράφω το βίντεο</h2><div class="bar"><i id="exBar"></i></div><p class="hint" id="exTxt">Ξεκινάω…</p><p class="hint">Κράτα την οθόνη ανοιχτή μέχρι να τελειώσει.</p><div class="foot"><div class="grow"></div><button class="pill" data-a="ex-stop">Άκυρο</button></div>`)
   const t0 = performance.now()
+  const all = jobs.reduce((n, j) => n + frameCount(j.p), 0)
+  let before = 0
   try {
-    const blob = await exportVideo(
-      world,
-      p,
-      (done, total) => {
-        const bar = document.getElementById('exBar')
-        if (bar) bar.style.width = `${(done / total) * 100}%`
-        const txt = document.getElementById('exTxt')
-        if (txt) txt.textContent = `Καρέ ${done} από ${total}`
-      },
-      exStop,
-    )
-    exResult = { blob, name: 'previz-reference.mp4' }
+    for (const [i, job] of jobs.entries()) {
+      const blob = await exportVideo(
+        world,
+        job.p,
+        (done) => {
+          const bar = document.getElementById('exBar')
+          if (bar) bar.style.width = `${((before + done) / all) * 100}%`
+          const txt = document.getElementById('exTxt')
+          if (txt) txt.textContent = `${jobs.length > 1 ? `Πλάνο ${i + 1} από ${jobs.length} · ` : ''}Καρέ ${before + done} από ${all}`
+        },
+        exStop,
+        exPass,
+      )
+      before += frameCount(job.p)
+      exResults.push({ blob, name: job.name })
+    }
+    exResult = exResults[0]
     const secs = Math.round((performance.now() - t0) / 1000)
+    const mb = exResults.reduce((n, r) => n + r.blob.size, 0) / 1048576
     openModal(
-      `<h2>Έτοιμο το βίντεο</h2><video class="preview" src="${URL.createObjectURL(blob)}" controls loop muted playsinline autoplay></video>` +
-        `<p class="hint">${frameCount(p)} καρέ · ${gr(blob.size / 1048576, 1)} MB · γράφτηκε σε ${secs} s</p>` +
+      `<h2>${jobs.length > 1 ? `Έτοιμα ${jobs.length} βίντεο` : 'Έτοιμο το βίντεο'}</h2><video class="preview" src="${URL.createObjectURL(exResults[0].blob)}" controls loop muted playsinline autoplay></video>` +
+        `<p class="hint">${all} καρέ · ${gr(mb, 1)} MB · γράφτηκε σε ${secs} s${jobs.length > 1 ? ' · η προεπισκόπηση δείχνει το πρώτο πλάνο' : ''}</p>` +
         `<div class="foot"><div class="grow"></div><button class="pill" data-a="export">Πίσω</button><button class="pill main" data-a="ex-save">${I.down}<span>Αποθήκευση</span></button></div>`,
     )
   } catch (e) {
@@ -995,6 +1180,22 @@ async function runVideo() {
   }
   dirty = true
 }
+
+$<HTMLInputElement>('audioIn').addEventListener('change', async (e) => {
+  const inp = e.target as HTMLInputElement
+  const file = inp.files?.[0]
+  inp.value = ''
+  if (!file) return
+  toast('Διαβάζω το τραγούδι…')
+  try {
+    music = { track: await loadTrack(file), offset: 0 }
+    drawWave()
+    openSettings()
+    toast(`${music.track.bpm} bpm. Τα beats φαίνονται στο timeline.`)
+  } catch {
+    toast('Αυτό το αρχείο ήχου δεν διαβάζεται')
+  }
+})
 
 $<HTMLInputElement>('fileIn').addEventListener('change', async (e) => {
   const inp = e.target as HTMLInputElement
@@ -1274,6 +1475,7 @@ function loop(now: number) {
     $('shotInfo').textContent = `${Math.round(camAt(P(), t).lens)}mm · ${P().shot.aspect}`
     dirty = true
   }
+  player.sync(music ? music.track : null, ui.playing, ui.time + (music?.offset || 0))
   if (world.controls.update()) dirty = true
   if (dirty) {
     dirty = false
