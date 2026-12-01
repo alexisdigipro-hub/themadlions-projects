@@ -8,14 +8,13 @@ import PeopleAll from './PeopleAll.jsx'
 import LocationsAll from './LocationsAll.jsx'
 import EquipmentAll from './EquipmentAll.jsx'
 import Drives from './Drives.jsx'
-import IdSheets from './IdSheets.jsx'
 import Logos from './Logos.jsx'
 import PcloudFiles from './PcloudFiles.jsx'
 import AddressBook from './AddressBook.jsx'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 
 const TABS = [
-  // the order (Alex, 27 Oct): Drives, Contacts, Locations, Crew, Cast, Equipment; ID sheets at the end
+  // the order (Alex, 27 Oct): Drives, Contacts, Locations, Crew, Cast, Equipment, Logos, pCloud (ID sheets taken out, Alex 1 Dec)
   // the drives archive moved in here, for whoever has the Drives permission (Alex, 10 Oct)
   { key: 'drives', label: 'Drives', icon: 'drives', perm: 'drives' },
   // the administrator's own address book, the one database of people; Crew and Cast are drawn from it (Alex, 27 Oct)
@@ -25,8 +24,6 @@ const TABS = [
   { key: 'cast', label: 'Cast', icon: 'people', perm: 'contacts' },
   // the company's own film equipment, with a rental price (Alex, 10 Oct)
   { key: 'equipment', label: 'Equipment', icon: 'gear', perm: 'gear' },
-  // photos of people's ID sheets, a folder per person, the pictures in pCloud (Alex, 25 Oct)
-  { key: 'ids', label: 'ID sheets', short: 'IDs', icon: 'idcard', perm: 'idsheets' },
   // clients' and brands' logos, a folder a brand, the files in pCloud (Alex, 28 Oct)
   { key: 'logos', label: 'Logos', icon: 'logos', perm: 'logos' },
   // the whole pCloud: the final videos and everything else, to see and to tidy (Alex, 29 Oct)
@@ -68,7 +65,6 @@ export default function Database() {
           {tab === 'cast' && <PeopleAll kind="cast" slot={mobile ? null : slot} />}
           {tab === 'drives' && <Drives slot={mobile ? null : slot} />}
           {tab === 'equipment' && <EquipmentAll slot={mobile ? null : slot} />}
-          {tab === 'ids' && <IdSheets slot={mobile ? null : slot} />}
           {tab === 'logos' && <Logos slot={mobile ? null : slot} />}
           {tab === 'pcloud' && <PcloudFiles slot={mobile ? null : slot} />}
           {tab === 'contacts' && <AddressBook slot={mobile ? null : slot} />}
