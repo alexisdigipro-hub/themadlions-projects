@@ -7,6 +7,7 @@ import { shotTimes } from './shots'
 import { preflight } from './check'
 import { I } from './icons'
 import { clamp, DEG, esc, gr } from './util'
+import { tr } from './i18n'
 
 /**
  * The simple interface for a phone: the camera's picture on top, a floor plan under it to set things up with a finger,
@@ -186,7 +187,7 @@ export function setupSimple(c: SimpleCtx) {
       g.restore()
       if (pr.kind !== 'wall' && view.s > 22) {
         g.fillStyle = '#c9c7c0'
-        g.fillText(PROPS.find((x) => x.id === pr.kind)?.gr || '', X(pr.x), Y(pr.z))
+        g.fillText(tr(PROPS.find((x) => x.id === pr.kind)?.gr || ''), X(pr.x), Y(pr.z))
       }
     }
 

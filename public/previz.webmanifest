@@ -1,6 +1,6 @@
 {
- "name": "Camera Previz",
- "short_name": "Previz",
+ "name": "Roar3D",
+ "short_name": "Roar3D",
  "start_url": "./previz/",
  "scope": "./previz/",
  "display": "standalone",

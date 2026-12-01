@@ -13,6 +13,7 @@ import { shotProject, shotTimes } from './shots'
 import { loadTrack, Player, type Track } from './audio'
 import type { Pass } from './scene'
 import { applyRecipe, setupSimple } from './simple'
+import { lang, setLang, startI18n, type Lang } from './i18n'
 import { getKey, sceneFromText, setKey, toProject } from './ai'
 import { buildPrompt } from './prompt'
 import { I } from './icons'
@@ -603,10 +604,13 @@ async function act(a: string, v: string | undefined) {
       }
       return
     }
+    case 'lang':
+      return setLang(v as Lang)
     case 's-menu':
       return openModal(
         `<h2>Ρυθμίσεις</h2>` +
           `<div class="fld"><span>Σχήμα εικόνας</span>${chips('s-aspect', ASPECTS.map((a) => ({ v: a, t: a === '16:9' ? 'Οριζόντιο 16:9' : a === '9:16' ? 'Κάθετο 9:16' : a === '1:1' ? 'Τετράγωνο' : 'Σινεμά 2.39' })), P().shot.aspect)}</div>` +
+          `<div class="fld"><span>Γλώσσα</span>${chips('lang', [{ v: 'el', t: 'Ελληνικά' }, { v: 'en', t: 'English' }], lang)}</div>` +
           `<div class="sgrid"><button class="pill" data-a="redo">${I.redo}<span>Ξανά</span></button><button class="pill" data-a="help">${I.help}<span>Οδηγίες</span></button><button class="pill" data-a="settings">${I.music}<span>Μουσική, δάπεδο</span></button><button class="pill" data-a="example">${I.refresh}<span>Το παράδειγμα</span></button></div>` +
           `<button class="pill wide" data-a="mode" data-v="full">${I.sliders}<span>Πλήρες interface: όλα τα εργαλεία</span></button>` +
           `<div class="foot"><div class="grow"></div><button class="pill main" data-a="modal-close">Έτοιμο</button></div>`,
@@ -821,6 +825,7 @@ function openSettings() {
       `<div class="fld"><span>Διάρκεια <em id="dv">${gr(s.duration, 1)} s</em></span><input type="range" min="4" max="30" step="0.5" value="${s.duration}" id="durIn"></div>` +
       `<div class="fld"><span>Καρέ το δευτερόλεπτο</span>${chips('fps', [24, 25].map((f) => ({ v: f, t: `${f} fps` })), s.fps)}</div>` +
       `<p class="hint">Αλλάζοντας τη διάρκεια, τα keyframes απλώνονται ή μαζεύονται αναλογικά.</p>` +
+      `<div class="fld"><span>Γλώσσα</span>${chips('lang', [{ v: 'el', t: 'Ελληνικά' }, { v: 'en', t: 'English' }], lang)}</div>` +
       `<div class="fld"><span>Δάπεδο</span>${chips('marks', [{ v: '0', t: 'Απλό' }, { v: '1', t: 'Με σημάδια' }], s.marks ? '1' : '0')}<p class="hint">Τα σημάδια (σταυροί ανά 2 m και στύλοι στο βάθος) βοηθούν το μοντέλο να διαβάσει την κίνηση της κάμερας.</p></div>` +
       (music
         ? `<div class="fld"><span>Μουσική <em>${esc(music.track.name.slice(0, 26))} · ${music.track.bpm} bpm</em></span>` +
@@ -1276,7 +1281,7 @@ $<HTMLInputElement>('fileIn').addEventListener('change', async (e) => {
     refresh('sel')
     toast('Άνοιξε η σκηνή. Η Αναίρεση φέρνει την προηγούμενη.')
   } catch {
-    toast('Αυτό το αρχείο δεν είναι σκηνή του Previz')
+    toast('Αυτό το αρχείο δεν είναι σκηνή του Roar3D')
   }
 })
 
@@ -1557,6 +1562,7 @@ window.addEventListener('resize', () => {
 })
 mq.addEventListener('change', () => refresh('sel'))
 
+startI18n()
 refresh('init')
 const fromLink = loadFromHash()
 try {
