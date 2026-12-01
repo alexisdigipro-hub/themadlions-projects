@@ -893,7 +893,7 @@ footer a { color:var(--dim); }
   // ---------- devices (RoarMe's roar_my_sessions) ----------
   function nameUA(ua) {
     ua = ua || ''
-    const app = (ua.match(/\b(RoarMail|RoarWriter|RoarList|RoarKit|RoarTwin|RoarMorph|Roarverter|RoarMind|RoarPlay|RoarGrab|RoarMe)\/[\d.]+/) || [])[0]
+    const app = (ua.match(/\b(RoarMail|RoarWriter|RoarList|RoarKit|RoarTwin|RoarMorph|Roarverter|RoarPlay|RoarGrab|RoarMe)\/[\d.]+/) || [])[0]
     const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
     const br = app ? '' : /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : /node|undici|Deno|Go-http|python/i.test(ua) ? 'App' : ''
     return [app ? app.replace('/', ' ') : br, os].filter(Boolean).join(' · ') || 'Device'
