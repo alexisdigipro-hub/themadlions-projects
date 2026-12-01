@@ -38,11 +38,24 @@
           </section>
           <section class="pane" id="shotPane">
             <div class="pane-head"><b>SHOT</b><span id="shotInfo"></span></div>
-            <div class="view" id="shotView"></div>
+            <div class="view" id="shotView">
+              <div id="sOver">
+                <span id="sTag"></span>
+                <button class="ico" id="sUndo" data-a="undo" aria-label="Αναίρεση"></button>
+                <button class="ico" id="sMenu" data-a="s-menu" aria-label="Ρυθμίσεις"></button>
+                <button class="ico" id="sPlay" data-a="play" aria-label="Play"></button>
+                <div id="sBar"><i></i></div>
+              </div>
+            </div>
           </section>
         </div>
         <aside id="inspector"></aside>
       </main>
+      <section id="simple">
+        <div id="planWrap"><canvas id="plan"></canvas><span id="planHint"></span></div>
+        <div id="scard"></div>
+        <nav id="steps"></nav>
+      </section>
       <footer id="dock">
         <div id="timeline">
           <button class="ico" data-a="play" id="playBtn" aria-label="Play"></button>

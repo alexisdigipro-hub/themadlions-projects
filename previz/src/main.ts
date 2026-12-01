@@ -12,6 +12,7 @@ import { preflight } from './check'
 import { shotProject, shotTimes } from './shots'
 import { loadTrack, Player, type Track } from './audio'
 import type { Pass } from './scene'
+import { applyRecipe, setupSimple } from './simple'
 import { getKey, sceneFromText, setKey, toProject } from './ai'
 import { buildPrompt } from './prompt'
 import { I } from './icons'
@@ -40,6 +41,9 @@ const ui = {
   view: 'director' as 'director' | 'shot',
   frame: false,
   camPanel: false,
+  /** the simple interface (a phone opens in it) and its step */
+  simple: false,
+  step: 1 as 1 | 2 | 3,
 }
 let dirty = true
 const P = () => store.p
@@ -83,7 +87,15 @@ store.on((r) => refresh(r))
 
 function renderBars() {
   const p = P()
-  app.className = `view-${ui.view}${ui.frame ? ' framing' : ''}${showInspector() ? ' ins-open' : ''}${live ? ' live' : ''}`
+  if (ui.simple) {
+    ui.view = 'shot'
+    ui.frame = false
+    // the picture takes the frame's own shape, up to 42% of the screen's height
+    const w = window.innerWidth - 16
+    $('main').style.height = `${Math.round(Math.min(w / aspect(), window.innerHeight * 0.42)) + 8}px`
+  } else $('main').style.height = ''
+  app.className = `view-${ui.view}${ui.frame ? ' framing' : ''}${showInspector() ? ' ins-open' : ''}${live ? ' live' : ''}${ui.simple ? ' simple' : ''}`
+  if (ui.simple) simple.render()
   document.querySelectorAll<HTMLButtonElement>('[data-a="undo"]').forEach((b) => (b.disabled = !store.canUndo()))
   document.querySelectorAll<HTMLButtonElement>('[data-a="redo"]').forEach((b) => (b.disabled = !store.canRedo()))
   document.querySelectorAll<HTMLElement>('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === ui.view))
@@ -106,7 +118,7 @@ function renderBars() {
   $('dirInfo').textContent = ui.frame ? `μέσα από τον φακό · ${lensNow()}mm` : 'ελεύθερη κάμερα'
 }
 
-const showInspector = () => !mq.matches || !!ui.sel || ui.camPanel
+const showInspector = () => !ui.simple && (!mq.matches || !!ui.sel || ui.camPanel)
 const lensNow = () => {
   const k = ui.sel?.kind === 'key' ? key(ui.sel.id) : null
   return k ? k.lens : P().shot.lens
@@ -591,6 +603,32 @@ async function act(a: string, v: string | undefined) {
       }
       return
     }
+    case 's-menu':
+      return openModal(
+        `<h2>Ρυθμίσεις</h2>` +
+          `<div class="fld"><span>Σχήμα εικόνας</span>${chips('s-aspect', ASPECTS.map((a) => ({ v: a, t: a === '16:9' ? 'Οριζόντιο 16:9' : a === '9:16' ? 'Κάθετο 9:16' : a === '1:1' ? 'Τετράγωνο' : 'Σινεμά 2.39' })), P().shot.aspect)}</div>` +
+          `<div class="sgrid"><button class="pill" data-a="redo">${I.redo}<span>Ξανά</span></button><button class="pill" data-a="help">${I.help}<span>Οδηγίες</span></button><button class="pill" data-a="settings">${I.music}<span>Μουσική, δάπεδο</span></button><button class="pill" data-a="example">${I.refresh}<span>Το παράδειγμα</span></button></div>` +
+          `<button class="pill wide" data-a="mode" data-v="full">${I.sliders}<span>Πλήρες interface: όλα τα εργαλεία</span></button>` +
+          `<div class="foot"><div class="grow"></div><button class="pill main" data-a="modal-close">Έτοιμο</button></div>`,
+      )
+    case 's-aspect':
+      store.commit((p) => (p.shot.aspect = v as typeof p.shot.aspect))
+      return act('s-menu', undefined)
+    case 'mode':
+      ui.simple = v === 'simple'
+      try {
+        localStorage.setItem('tml_previz_mode', v || 'full')
+      } catch {
+        /* private mode */
+      }
+      ui.sel = null
+      ui.playing = false
+      closeModal()
+      if (!ui.simple) ui.view = 'director'
+      return refresh('sel')
+    case 'copy-short':
+      await copyText(buildPrompt(P(), { short: true }))
+      return toast('Το prompt αντιγράφηκε. Επικόλλησέ το στο Seedance.')
     case 'export':
       return openExport()
     case 'ex-video':
@@ -789,7 +827,7 @@ function openSettings() {
           `<span>Ξεκινά από <em id="mov">${gr(music.offset, 1)} s</em></span><input type="range" min="0" max="${Math.max(0, Math.floor(music.track.buffer.duration - s.duration))}" step="0.1" value="${music.offset}" id="musIn">` +
           `<div class="row wrap"><button class="pill" data-a="beat-cuts">${I.key}<span>Cuts πάνω στα beats</span></button><button class="pill" data-a="music-off">${I.close}<span>Χωρίς μουσική</span></button></div></div>`
         : `<div class="fld"><span>Μουσική</span><button class="pill wide" data-a="music-open">${I.music}<span>Φόρτωσε τραγούδι για συγχρονισμό</span></button></div>`) +
-      `<div class="foot"><button class="pill" data-a="help">${I.help}<span>Οδηγίες</span></button><button class="pill" data-a="share">${I.copy}<span>Link σκηνής</span></button><button class="pill" data-a="export">${I.down}<span>Export</span></button><button class="pill" data-a="clear-keys">${I.trash}<span>Κενό πλάνο</span></button><button class="pill" data-a="example">${I.refresh}<span>Το παράδειγμα</span></button><div class="grow"></div><button class="pill main" data-a="modal-close">Έτοιμο</button></div>`,
+      `<div class="foot"><button class="pill" data-a="mode" data-v="simple">${I.phone}<span>Απλό interface</span></button><button class="pill" data-a="help">${I.help}<span>Οδηγίες</span></button><button class="pill" data-a="share">${I.copy}<span>Link σκηνής</span></button><button class="pill" data-a="export">${I.down}<span>Export</span></button><button class="pill" data-a="clear-keys">${I.trash}<span>Κενό πλάνο</span></button><button class="pill" data-a="example">${I.refresh}<span>Το παράδειγμα</span></button><div class="grow"></div><button class="pill main" data-a="modal-close">Έτοιμο</button></div>`,
   )
   const mus = modal.querySelector<HTMLInputElement>('#musIn')
   mus?.addEventListener('input', () => {
@@ -1079,6 +1117,30 @@ function stopLive(keep: boolean) {
     b.addEventListener('pointerup', off)
     b.addEventListener('pointercancel', off)
   }
+}
+
+// ---------- the simple interface ----------
+const simple = setupSimple({
+  P,
+  ui,
+  live: (fn) => store.live(fn),
+  end: () => store.end(),
+  commit: (fn) => store.commit(fn),
+  act: (a, v) => act(a, v),
+  select: (x) => select(x),
+  setTime: (t) => setTime(t),
+  toast: (t) => toast(t),
+  redraw: () => refresh('sel'),
+})
+try {
+  ui.simple = mq.matches && localStorage.getItem('tml_previz_mode') !== 'full'
+} catch {
+  ui.simple = mq.matches
+}
+// the example opens with its move as a card, so the sliders work at once
+if (ui.simple && store.fresh) {
+  P().shot.recipe = { kind: 'move', id: 'orbit180', fig: 'A', dist: 1, high: 0, turn: 0, sig: '' }
+  applyRecipe(P())
 }
 
 // ---------- export: video, stills, project file ----------
@@ -1408,6 +1470,10 @@ function render() {
   world.syncScene(P(), ui.sel && ui.sel.kind !== 'key' ? ui.sel.id : null, ui.time)
   const cam = live ? live.cam.state(P().shot.lens) : camAt(P(), ui.time, true)
   applyCam(world.shotCam, cam, a)
+  if (ui.simple && !live) {
+    simple.draw()
+    ;($('sBar').firstElementChild as HTMLElement).style.width = `${(ui.time / P().shot.duration) * 100}%`
+  }
   world.syncCurrent(cam, a)
 
   if (visible(dirView)) {
@@ -1494,7 +1560,7 @@ mq.addEventListener('change', () => refresh('sel'))
 refresh('init')
 const fromLink = loadFromHash()
 try {
-  if (!fromLink && !localStorage.getItem('tml_previz_seen')) {
+  if (!fromLink && !ui.simple && !localStorage.getItem('tml_previz_seen')) {
     localStorage.setItem('tml_previz_seen', '1')
     openHelp()
   }
