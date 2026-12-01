@@ -360,6 +360,49 @@ function frustumGeo(lens: number, aspect: number, depth: number): THREE.BufferGe
   return g
 }
 
+export type Pass = 'beauty' | 'depth' | 'pose'
+
+/** One figure as an OpenPose-style skeleton on a 2D canvas. */
+function drawSkeleton(g: CanvasRenderingContext2D, o: FigObj, cam: THREE.PerspectiveCamera, w: number, h: number): void {
+  const at = (obj: THREE.Object3D, x = 0, y = 0, z = 0) => {
+    const v = obj.localToWorld(new THREE.Vector3(x, y, z)).project(cam)
+    return v.z > 1 || v.z < -1 ? null : ([((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h] as [number, number])
+  }
+  const J = {
+    nose: at(o.spine, 0, 0.67, 0.1), neck: at(o.spine, 0, 0.46, 0),
+    rSh: at(o.shR), rEl: at(o.elR), rWr: at(o.elR, 0, -0.28, 0),
+    lSh: at(o.shL), lEl: at(o.elL), lWr: at(o.elL, 0, -0.28, 0),
+    rHip: at(o.hipR), rKn: at(o.kneeR), rAn: at(o.kneeR, 0, -0.45, 0),
+    lHip: at(o.hipL), lKn: at(o.kneeL), lAn: at(o.kneeL, 0, -0.45, 0),
+  }
+  const limbs: [keyof typeof J, keyof typeof J, string][] = [
+    ['neck', 'nose', '#0000ff'], ['neck', 'rSh', '#ff0000'], ['rSh', 'rEl', '#ff5500'], ['rEl', 'rWr', '#ffaa00'],
+    ['neck', 'lSh', '#ffff00'], ['lSh', 'lEl', '#aaff00'], ['lEl', 'lWr', '#55ff00'],
+    ['neck', 'rHip', '#00ff00'], ['rHip', 'rKn', '#00ff55'], ['rKn', 'rAn', '#00ffaa'],
+    ['neck', 'lHip', '#00ffff'], ['lHip', 'lKn', '#00aaff'], ['lKn', 'lAn', '#0055ff'],
+  ]
+  // limbs thin out with distance, as a real skeleton overlay does
+  const head = J.nose && J.neck ? Math.hypot(J.nose[0] - J.neck[0], J.nose[1] - J.neck[1]) : h / 30
+  g.lineWidth = Math.max(3, Math.min(h / 40, head * 0.45))
+  for (const [a, b, c] of limbs) {
+    const p = J[a]
+    const q = J[b]
+    if (!p || !q) continue
+    g.strokeStyle = c
+    g.beginPath()
+    g.moveTo(p[0], p[1])
+    g.lineTo(q[0], q[1])
+    g.stroke()
+  }
+  g.fillStyle = '#fff'
+  for (const p of Object.values(J)) {
+    if (!p) continue
+    g.beginPath()
+    g.arc(p[0], p[1], g.lineWidth * 0.55, 0, Math.PI * 2)
+    g.fill()
+  }
+}
+
 export interface Rect { x: number; y: number; w: number; h: number }
 export type Hit = { kind: 'figure' | 'prop' | 'dest'; id: string }
 
@@ -377,6 +420,8 @@ export class World {
   private cur: THREE.LineSegments
   private targetDot: THREE.Mesh
   private tmpCam = new THREE.PerspectiveCamera()
+  private grid!: THREE.GridHelper
+  private marks = new THREE.Group()
   private ray = new THREE.Raycaster()
   /** The client-space box the Director view was last drawn into (picking needs it). */
   dirRect: Rect = { x: 0, y: 0, w: 1, h: 1 }
@@ -402,6 +447,27 @@ export class World {
     ;(grid.material as THREE.Material).transparent = true
     ;(grid.material as THREE.Material).opacity = 0.8
     this.scene.add(grid)
+    this.grid = grid
+    // marks for parallax: tape crosses every 2 m and a ring of poles far out
+    const tape = new THREE.MeshBasicMaterial({ color: 0x2f3134 })
+    const cross = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.008, 0.07), tape, 13 * 13 * 2)
+    const m4 = new THREE.Matrix4()
+    let ci = 0
+    for (let x = -12; x <= 12; x += 2)
+      for (let z = -12; z <= 12; z += 2) {
+        cross.setMatrixAt(ci++, m4.makeTranslation(x, 0.006, z))
+        cross.setMatrixAt(ci++, m4.makeRotationY(Math.PI / 2).setPosition(x, 0.006, z))
+      }
+    this.marks.add(cross)
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4, 10), i % 2 ? tape : propClay)
+      pole.position.set(Math.sin(a) * 15, 1.7, Math.cos(a) * 15)
+      pole.castShadow = true
+      this.marks.add(pole)
+    }
+    this.marks.visible = false
+    this.scene.add(this.marks)
 
     this.scene.add(new THREE.HemisphereLight(0xf2f2f0, 0x4a4c50, 1.25))
     const key = new THREE.DirectionalLight(0xfff4e6, 2.6)
@@ -452,6 +518,7 @@ export class World {
 
   /** Bring figures and props in line with the project. */
   syncScene(p: Project, selId: string | null, t: number): void {
+    this.marks.visible = !!p.shot.marks
     const seen = new Set<string>()
     for (const f of p.figures) {
       seen.add(f.id)
@@ -593,14 +660,34 @@ export class World {
    * A second renderer at the size of the reference video. It draws the same scene through the shot camera
    * (which never sees the Director's helpers), with the handheld of the shot.
    */
-  exporter(w: number, h: number): { canvas: HTMLCanvasElement; render: (p: Project, t: number, aspect: number) => void; dispose: () => void } {
+  exporter(w: number, h: number, mode: Pass = 'beauty'): { canvas: HTMLCanvasElement; render: (p: Project, t: number, aspect: number) => void; dispose: () => void } {
     const canvas = document.createElement('canvas')
+    const cam = new THREE.PerspectiveCamera()
+    if (mode === 'pose') {
+      // the figures as stick skeletons in the colours pose-control models expect, on black
+      canvas.width = w
+      canvas.height = h
+      const g = canvas.getContext('2d') as CanvasRenderingContext2D
+      return {
+        canvas,
+        render: (p, t, aspect) => {
+          this.syncScene(p, null, t)
+          this.scene.updateMatrixWorld(true)
+          applyCam(cam, camAt(p, t, true), aspect)
+          cam.updateMatrixWorld()
+          g.fillStyle = '#000'
+          g.fillRect(0, 0, w, h)
+          g.lineCap = 'round'
+          for (const o of this.figs.values()) drawSkeleton(g, o, cam, w, h)
+        },
+        dispose: () => {},
+      }
+    }
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
     r.setPixelRatio(1)
     r.setSize(w, h, false)
-    r.shadowMap.enabled = true
+    r.shadowMap.enabled = mode === 'beauty'
     r.shadowMap.type = THREE.PCFShadowMap
-    const cam = new THREE.PerspectiveCamera()
     // the key light's shadow map belongs to the screen renderer: give this one its own for as long as it lives
     const lights: { l: THREE.DirectionalLight; map: THREE.RenderTarget | null }[] = []
     this.scene.traverse((o) => {
@@ -608,11 +695,31 @@ export class World {
       if (l.isDirectionalLight && l.castShadow) lights.push({ l, map: l.shadow.map })
     })
     const mine: (THREE.RenderTarget | null)[] = lights.map(() => null)
+    // depth: near is white, 25 m and beyond is black, straight line in between
+    const depth = new THREE.ShaderMaterial({
+      uniforms: { near: { value: 0.4 }, far: { value: 25 } },
+      vertexShader: 'varying float vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float near; uniform float far; varying float vD; void main(){ float d = clamp((vD - near) / (far - near), 0.0, 1.0); gl_FragColor = vec4(vec3(1.0 - d), 1.0); }',
+    })
     return {
       canvas,
       render: (p, t, aspect) => {
         this.syncScene(p, null, t)
         applyCam(cam, camAt(p, t, true), aspect)
+        if (mode === 'depth') {
+          const bg = this.scene.background
+          const fog = this.scene.fog
+          this.scene.background = new THREE.Color(0x000000)
+          this.scene.fog = null
+          this.scene.overrideMaterial = depth
+          this.grid.visible = false
+          r.render(this.scene, cam)
+          this.grid.visible = true
+          this.scene.overrideMaterial = null
+          this.scene.background = bg
+          this.scene.fog = fog
+          return
+        }
         lights.forEach((x, i) => (x.l.shadow.map = mine[i]))
         r.render(this.scene, cam)
         lights.forEach((x, i) => {
@@ -622,6 +729,7 @@ export class World {
       },
       dispose: () => {
         mine.forEach((m) => m?.dispose())
+        depth.dispose()
         r.dispose()
         r.forceContextLoss()
       },

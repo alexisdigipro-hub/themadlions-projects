@@ -47,7 +47,7 @@
         <div id="timeline">
           <button class="ico" data-a="play" id="playBtn" aria-label="Play"></button>
           <div class="tc" id="tc">00:00</div>
-          <div id="track"><div id="ruler"></div><div id="span"></div><div id="keys"></div><div id="head"></div></div>
+          <div id="track"><canvas id="wave"></canvas><div id="ruler"></div><div id="span"></div><div id="keys"></div><div id="head"></div></div>
           <button class="ico" data-a="loop" id="loopBtn" aria-label="Loop"></button>
         </div>
         <div id="tools">
@@ -73,6 +73,7 @@
     </div>
     <div id="modal" hidden></div>
     <input type="file" id="fileIn" accept=".json,application/json" hidden />
+    <input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a,.aac" hidden />
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -145,6 +145,24 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 #modal video.preview { width: 100%; max-height: 46vh; border-radius: 14px; background: #000; }
 #modal .big { font-size: 15px; font-weight: 600; margin: 0; }
 
+#wave { position: absolute; left: 14px; top: 0; width: calc(100% - 28px); height: 100%; pointer-events: none; opacity: 0.9; }
+#modal .check { border-radius: 16px; padding: 12px 14px; font-size: 13px; line-height: 1.45; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--line); }
+#modal .check.warn { background: rgba(232, 162, 58, 0.09); box-shadow: inset 0 0 0 1px rgba(232, 162, 58, 0.35); }
+#modal .check b { display: block; margin-bottom: 4px; }
+#modal .check ul { margin: 0; padding-left: 18px; }
+#modal .check li + li { margin-top: 4px; }
+#modal .check.ok b { color: #6fd08c; margin: 0; }
+#modal details { border-radius: 16px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 14px; }
+#modal summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 13.5px; cursor: pointer; list-style: none; }
+#modal summary::-webkit-details-marker { display: none; }
+#modal summary::after { content: '+'; margin-left: auto; font-size: 18px; color: var(--dim); }
+#modal details[open] summary::after { content: '−'; }
+#modal details .in { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 12px; }
+#modal .refrow { display: flex; align-items: center; gap: 10px; }
+#modal .refrow span { flex: none; width: 96px; font-size: 12.5px; color: var(--dim); font-weight: 600; }
+#modal .refrow .write { padding: 10px 12px; border-radius: 12px; }
+#modal textarea.write.small { min-height: 64px; }
+
 /* ---- the phone as the camera ---- */
 #liveUI { display: none; }
 .live #top, .live #dock, .live #inspector, .live #dirPane, .live .pane-head { display: none !important; }

@@ -1,5 +1,6 @@
 import type { Project } from './state'
-import type { World } from './scene'
+import type { Pass, World } from './scene'
+import { shotTimes } from './shots'
 import { aspectRatio, shotsOf } from './camera'
 import { muxMp4, type Sample } from './mp4'
 
@@ -38,13 +39,13 @@ export async function videoSupport(p: Project): Promise<string | null> {
  * The Shot view as an MP4, drawn and encoded frame by frame: exactly duration x fps frames,
  * however slow the device. A cut always lands on a keyframe of the video.
  */
-export async function exportVideo(world: World, p: Project, onProgress: (done: number, total: number) => void, stop: { now: boolean }): Promise<Blob> {
+export async function exportVideo(world: World, p: Project, onProgress: (done: number, total: number) => void, stop: { now: boolean }, mode: Pass = 'beauty'): Promise<Blob> {
   const codec = await videoSupport(p)
   if (!codec) throw new Error('nosupport')
   const { w, h } = frameSize(p)
   const fps = p.shot.fps
   const total = frameCount(p)
-  const ex = world.exporter(w, h)
+  const ex = world.exporter(w, h, mode)
   const samples: Sample[] = []
   let avcC: Uint8Array | null = null
   let failed: Error | null = null
@@ -88,9 +89,9 @@ export async function exportVideo(world: World, p: Project, onProgress: (done: n
 }
 
 /** PNG stills of the Shot view at the given times. */
-export async function exportFrames(world: World, p: Project, times: number[]): Promise<Blob[]> {
+export async function exportFrames(world: World, p: Project, times: number[], mode: Pass = 'beauty'): Promise<Blob[]> {
   const { w, h } = frameSize(p)
-  const ex = world.exporter(w, h)
+  const ex = world.exporter(w, h, mode)
   const out: Blob[] = []
   try {
     for (const t of times) {
@@ -101,4 +102,49 @@ export async function exportFrames(world: World, p: Project, times: number[]): P
     ex.dispose()
   }
   return out
+}
+
+/**
+ * A storyboard in one picture: a numbered panel per shot (or the start and end of each),
+ * for a single shot its start, middle and end.
+ */
+export async function exportGrid(world: World, p: Project, pairs: boolean, mode: Pass = 'beauty'): Promise<Blob> {
+  const shots = shotTimes(p)
+  const last = (frameCount(p) - 1) / p.shot.fps
+  const cells: { t: number; label: string }[] = []
+  if (shots.length > 1)
+    shots.forEach((s, i) => {
+      cells.push({ t: s.t0, label: pairs ? `${i + 1} start` : `${i + 1}` })
+      if (pairs) cells.push({ t: Math.min(last, s.t1 - 1 / p.shot.fps), label: `${i + 1} end` })
+    })
+  else if (pairs) cells.push({ t: 0, label: 'start' }, { t: last, label: 'end' })
+  else cells.push({ t: 0, label: '1' }, { t: last / 2, label: '2' }, { t: last, label: '3' })
+  const blobs = await exportFrames(world, p, cells.map((c) => c.t), mode)
+  const { w, h } = frameSize(p)
+  const cols = pairs ? 2 : cells.length <= 3 ? cells.length : cells.length === 4 ? 2 : 3
+  const rows = Math.ceil(cells.length / cols)
+  const pw = Math.round(w >= h ? 960 : 540)
+  const ph = Math.round((pw * h) / w)
+  const gap = 16
+  const c = document.createElement('canvas')
+  c.width = cols * pw + (cols + 1) * gap
+  c.height = rows * ph + (rows + 1) * gap
+  const g = c.getContext('2d') as CanvasRenderingContext2D
+  g.fillStyle = '#ffffff'
+  g.fillRect(0, 0, c.width, c.height)
+  for (let i = 0; i < cells.length; i++) {
+    const x = gap + (i % cols) * (pw + gap)
+    const y = gap + Math.floor(i / cols) * (ph + gap)
+    const bmp = await createImageBitmap(blobs[i])
+    g.drawImage(bmp, x, y, pw, ph)
+    const txt = cells[i].label
+    g.font = '600 30px system-ui, sans-serif'
+    const tw = g.measureText(txt).width
+    g.fillStyle = 'rgba(0,0,0,0.78)'
+    g.fillRect(x, y, tw + 28, 46)
+    g.fillStyle = '#fff'
+    g.textBaseline = 'middle'
+    g.fillText(txt, x + 14, y + 24)
+  }
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'))
 }
