@@ -296,3 +296,9 @@ html.booting .boot-v{display:grid;position:fixed;inset:0;place-items:center;back
 .pc-link{font:500 12.5px var(--f-num);color:var(--accent);background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;word-break:break-all;user-select:all}
 .phone-card .pill{width:100%}
 @media (prefers-reduced-motion:reduce){.phone-card .pc-phone,.phone-card .pc-drop{animation:none}}
+
+/* DaVinci Resolve modal and panel */
+.rsteps { margin: 10px 0 8px 20px; padding: 0; font-size: 14px; line-height: 1.55; }
+.rsteps li { margin-bottom: 6px; }
+.fld select { flex: 1; min-width: 0; background: transparent; color: inherit; border: 0; font: inherit; outline: none; }
+a.pill { text-decoration: none; display: inline-flex; align-items: center; }
