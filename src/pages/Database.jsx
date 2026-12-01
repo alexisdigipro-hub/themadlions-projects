@@ -22,7 +22,8 @@ const TABS = [
   { key: 'crew', label: 'Crew', icon: 'team', perm: 'contacts' },
   { key: 'cast', label: 'Cast', icon: 'people', perm: 'contacts' },
   // the company's own film equipment, with a rental price (Alex, 10 Oct)
-  { key: 'equipment', label: 'Equipment', icon: 'gear', perm: 'gear' },
+  // hidden for now (Alex, 1 Dec: "take Equipment out for now, I don't need it"); the page and its data stay
+  { key: 'equipment', label: 'Equipment', icon: 'gear', perm: 'gear', off: true },
   // clients' and brands' logos, a folder a brand, the files in pCloud (Alex, 28 Oct)
   { key: 'logos', label: 'Logos', icon: 'logos', perm: 'logos' },
 ]
@@ -36,7 +37,7 @@ export default function Database() {
   useArrowTabs(tabsRow)
   // on a computer the tab's search line sits on the tabs' own line (Alex, 10 Oct): this is where it goes
   const [slot, setSlot] = useState(null)
-  const tabs = TABS.filter((t) => (t.admin ? user?.role === 'admin' : can(user, t.perm)))
+  const tabs = TABS.filter((t) => !t.off && (t.admin ? user?.role === 'admin' : can(user, t.perm)))
   if (!tabs.length || !seesDatabase(user)) return <Navigate to="/" replace />
   if (!tabs.some((t) => t.key === tab)) return <Navigate to={`/database/${tabs[0].key}`} replace />
   // no line of counts under the title and the tabs a glass capsule like TML Chat's folders, on a phone
