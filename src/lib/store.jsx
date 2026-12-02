@@ -384,8 +384,7 @@ export function StoreProvider({ children }) {
   }, [state])
   useEffect(() => {
     if (remote) return
-    if (sessionId) localStorage.setItem(SESSION_KEY, sessionId)
-    else localStorage.removeItem(SESSION_KEY)
+    try { if (sessionId) localStorage.setItem(SESSION_KEY, sessionId); else localStorage.removeItem(SESSION_KEY) } catch { /* storage full or blocked */ }
   }, [sessionId])
 
   /* remote mode: auth */
@@ -959,8 +958,9 @@ export function StoreProvider({ children }) {
     const wsChanged = JSON.stringify(prev.workspace) !== JSON.stringify(next.workspace)
     const { aiKey: pk, openaiKey: pok, ...prevSettings } = prev.settings
     const { aiKey: nk, openaiKey: nok, ...nextSettings } = next.settings
-    if (nk !== pk) localStorage.setItem(AI_KEY, nk || '')
-    if (nok !== pok) localStorage.setItem(OAI_KEY, nok || '')
+    // a full or blocked browser storage (Safari private window) must not stop the rest of the settings from saving
+    try { if (nk !== pk) localStorage.setItem(AI_KEY, nk || '') } catch { /* storage full or blocked */ }
+    try { if (nok !== pok) localStorage.setItem(OAI_KEY, nok || '') } catch { /* storage full or blocked */ }
     if (wsChanged || JSON.stringify(prevSettings) !== JSON.stringify(nextSettings)) {
       schedule('ws', async () => {
         const { error } = await supabase.from('workspaces').update({ name: next.workspace.name, subtitle: next.workspace.subtitle, settings: nextSettings }).eq('id', ws)

@@ -23,7 +23,6 @@ const TILE = `background-color:${C.tile};border:1px solid ${C.line};border-radiu
 const td = (style, inner) => `<tr><td align="center" style="font-family:${FONT};text-align:center;${style}">${inner}</td></tr>`
 
 const btnOf = (href, label, big = true) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr><td align="center" bgcolor="#17181c" style="border-radius:999px;background-color:#17181c;box-shadow:0 8px 22px rgba(23,24,28,.18);"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:${big ? '15px 38px' : '10px 24px'};font-family:${FONT};font-size:${big ? 14 : 13}px;font-weight:700;letter-spacing:.8px;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(label)}</a></td></tr></table>`
-const glassBtn = (href, label) => `<a href="${esc(href)}" target="_blank" style="display:inline-block;font-family:${FONT};font-size:13px;font-weight:700;color:${C.text};text-decoration:none;background-color:#3a3e45;border:1px solid #4a4f57;border-radius:999px;padding:9px 20px;">${esc(label)}</a>`
 const tileOf = (inner, pad = '18px 20px') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.tile}" style="${TILE}"><tr><td align="center" style="padding:${pad};text-align:center;">${inner}</td></tr></table>`
 
 /* the frame every email shares: graphite, one glass card 600 wide, the wordmark on top, the company at the foot */

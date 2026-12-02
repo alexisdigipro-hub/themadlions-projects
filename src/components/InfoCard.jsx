@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { Modal } from './ui.jsx'
+import { safeUrl } from '../lib/safeUrl.js'
 
 /* The card a person, a place or a thing opens in (Alex, 27 Oct: Contacts' card first, then "every card on the site
    about crew, cast, locations, ID sheets, equipment, in the projects too"): the picture in a ring (a circle for a
@@ -29,7 +30,7 @@ export function QuickLinks({ phone, email, extra = [] }) {
       {n && <a className="ab-q" href={`https://wa.me/${n}`} target="_blank" rel="noreferrer" title="WhatsApp" aria-label="WhatsApp">{QUICK.wa}</a>}
       {n && <a className="ab-q" href={`viber://chat?number=%2B${n}`} title="Viber" aria-label="Viber">{QUICK.viber}</a>}
       {email && <a className="ab-q" href={`mailto:${email}`} title={`Email ${email}`} aria-label="Email">{QUICK.mail}</a>}
-      {extra.map(([key, href, label]) => <a key={label} className="ab-q" href={href} target="_blank" rel="noreferrer" title={label} aria-label={label}>{QUICK[key]}</a>)}
+      {extra.map(([key, href, label]) => <a key={label} className="ab-q" href={safeUrl(href)} target="_blank" rel="noreferrer" title={label} aria-label={label}>{QUICK[key]}</a>)}
     </span>
   )
 }

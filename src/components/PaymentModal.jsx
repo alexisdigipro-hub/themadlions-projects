@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Field, Input, Modal, Select, useToast } from './ui.jsx'
-import { today, uid, useStore } from '../lib/store.jsx'
+import { today, useStore } from '../lib/store.jsx'
 import { ordinoDates } from '../lib/shootDays.js'
 import { DOCS, METHODS, emptyTx, money } from '../lib/finance.js'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'

@@ -635,7 +635,7 @@ export default function CalendarView({ projectId = null, title }) {
             })}
           </div>
         ) : (
-        <div className={`cal-grid${zoom && !mobile ? ' zoomy' : ''}`} role="grid" ref={gridRef}>
+        <div className={`cal-grid${zoom && !mobile ? ' zoomy' : ''}`} ref={gridRef}>
           {weekdayShort(state.settings?.weekStart).map((d) => (
             <div key={d} className="cal-dow">
               {d}
@@ -654,7 +654,6 @@ export default function CalendarView({ projectId = null, title }) {
                 className={`cal-cell ${cell.inMonth ? '' : 'dim'} ${isToday ? 'today' : ''} ${cell.dow >= 5 ? 'weekend' : ''} ${hol ? 'holiday' : ''} ${dropDay === cell.iso ? `drop-over${dropCopy ? ' drop-copy' : ''}` : ''}`}
                 onClick={() => editable && setDraft(newEvent(cell.iso))}
                 {...dropOn(cell.iso)}
-                role="gridcell"
                 title={hol || undefined}
                 style={{ transformOrigin: origin }}
               >

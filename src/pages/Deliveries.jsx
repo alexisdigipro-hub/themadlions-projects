@@ -18,6 +18,7 @@ import { matchText } from '../lib/library.js'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { deliveryEmail } from '../lib/deliveryEmail.js'
 import EmailWindow from '../components/EmailWindow.jsx'
+import { safeUrl } from '../lib/safeUrl.js'
 
 /* The stages a new delivery can be (Alex, 12 Oct, written his way): RoughCut, PreFinal Cut, Final Deliverables
    (Final Cut taken out, Alex 27 Oct: "it has no meaning"). Older deliveries made as a Final Cut, final files, a
@@ -111,11 +112,18 @@ const ICO = {
 }
 const tool = (icon, text) => <>{icon}<span className="dt-t">{text}</span></>
 
+/* the gate stands apart from the page, so a permission taken away while the page is open (or View as) sends you
+   home instead of changing how many hooks the page calls, which blanked the screen */
 export default function Deliveries() {
+  const user = useCurrentUser()
+  if (!can(user, 'share')) return <Navigate to="/" replace />
+  return <DeliveriesPage />
+}
+
+function DeliveriesPage() {
   const { state, update } = useStore()
   const user = useCurrentUser()
   const toast = useToast()
-  if (!can(user, 'share')) return <Navigate to="/" replace />
   const editable = can(user, 'share', 'edit')
   // A cost estimation is money, so it follows Finance rather than the Share permission.
   const isAdmin = user?.role === 'admin'
@@ -175,7 +183,7 @@ export default function Deliveries() {
      sidebar. Marked once the rows are actually on screen, not on mount. */
   useEffect(() => {
     if (rows === undefined) return
-    localStorage.setItem('tml_share_read', new Date().toISOString())
+    try { localStorage.setItem('tml_share_read', new Date().toISOString()) } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event('tml-share-read'))
   }, [rows])
 
@@ -757,7 +765,7 @@ export default function Deliveries() {
                 <div className="deliv-tools">
                   {one && <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(r.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>}
                   {one && r.isDelivery && <button className="deliv-tool" title="Email" aria-label="Email" onClick={() => setEmailing(r)}>{tool(ICO.mail, 'Email')}</button>}
-                  {one && <a className="deliv-tool" href={r.url} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
+                  {one && <a className="deliv-tool" href={safeUrl(r.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
                   {editable && r.isDelivery && singleTarget && <button className="deliv-tool" title="Update" aria-label="Update" onClick={() => openDelivery(r)}>{tool(ICO.edit, 'Update')}</button>}
                   {/* held until paid (Alex, 10 Nov): Paid opens the files, Hold until paid takes the links off */}
                   {editable && r.isDelivery && singleTarget && r.data?.stage === 'deliverables' && (r.data?.payLock
@@ -788,7 +796,7 @@ export default function Deliveries() {
                           </span>
                           <span className="deliv-person-tools">
                             <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(p.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>
-                            <a className="deliv-tool" href={p.url} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>
+                            <a className="deliv-tool" href={safeUrl(p.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>
                             {editable && p.opens !== undefined && (
                               <button className="deliv-tool" title={p.shut ? 'Reopen' : 'Close'} aria-label={p.shut ? 'Reopen' : 'Close'} onClick={() => setShut(p.ref, !p.shut, true)}>{tool(p.shut ? ICO.unlock : ICO.lock, p.shut ? 'Reopen' : 'Close')}</button>
                             )}
@@ -853,7 +861,7 @@ export default function Deliveries() {
                 <ul className="deliv-files">
                   {draft.files.map((f, i) => (
                     <li key={`${f.url}-${i}`}>
-                      <span><a href={f.url} target="_blank" rel="noreferrer">{f.name}</a></span>
+                      <span><a href={safeUrl(f.url)} target="_blank" rel="noreferrer">{f.name}</a></span>
                       <small className="muted">{f.size > 1e9 ? `${(f.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(f.size / 1e6))} MB`}</small>
                       {remote && <span className="deliv-file-acts">
                         <button type="button" className="btn btn-default btn-sm" disabled={!!upload} onClick={() => { setReplacing(i); replaceRef.current?.click() }} title="Upload a new file in its place; the client's link stays the same">Replace</button>

@@ -37,6 +37,11 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: full service, live)
+Audit and repair asked by Alex ("full service"), merged on his word. Checked: every page at 390 / 768 / 1440 in the local build (135 loads, no console errors, no sideways scroll, CLS 0 except a demo-only note on pCloud), main flows, odd input, two tabs, offline, full storage, a 10-round navigation leak test (heap flat ~10 MB, listeners flat), Supabase security and performance advisors, every policy, the Edge Functions, all 2,705 commits for secrets (none).
+Fixed (one commit each): Outbox and Drives went blank when their permission changed while open (hooks after an early return; the gate is now its own component); typed links (project Notes, the public project page, deliveries, Finance doc links, map links, quick links) go through src/lib/safeUrl.js so javascript: never runs; Content-Security-Policy in index.html (script-src 'self'; docx and PDF import checked under it); robots.txt keeps search engines out of the hub and its /site/ copy; calendar ARIA roles and Office's project filter label; localStorage writes that could throw now caught; dead code.
+supabase/library_permissions.sql run by Alex on 2 Dec and checked (a member with Contacts, Locations and Drives at none now gets only the equipment and tasks rows; an administrator still gets all 209). Waiting on Alex: decisions listed in the chat report (invoice stamp copied into every invoice ~250 KB each, member photos as data URLs in members.profile, react-router 6 advisories fixed only in v7, AI default model claude-sonnet-4-6, Leaked Password Protection, colleagues' phone and birthday readable by every member).
+
 ## Where we stopped (1 Dec 2026: Roar3D and RoarPhotos in the Lab)
 - Alex: "Ανέβασε το Roar3D, και το photos". The Lab and the home page have two more apps (fourteen):
   - Roar3D (Experiment 13) = Camera Previz, opens https://hub.themadlions.com/previz/ (source previz/ here). lab/roar3d.jpg is a shot of the built tool; lab/icons/roar3d.png a cube in the family style.

@@ -48,14 +48,14 @@ export default function Settings() {
   const pickFont = (id) => { setFont(applyFont(id)); keepLook() }
   const [dark, setDark] = useState(softMode)
   const applyTheme = (v) => {
-    setTheme(v); localStorage.setItem('tml_theme', v); applyThemeChoice(v)
+    setTheme(v); try { localStorage.setItem('tml_theme', v) } catch { /* storage full or blocked */ } applyThemeChoice(v)
     keepLook()
   }
-  const applyAccent = (v) => { setAccent(v); localStorage.setItem('tml_accent', v); document.documentElement.dataset.accent = v; keepLook() }
+  const applyAccent = (v) => { setAccent(v); try { localStorage.setItem('tml_accent', v) } catch { /* storage full or blocked */ } document.documentElement.dataset.accent = v; keepLook() }
   const pickIcons = (v) => { setIcons(applyIconSet(v)); keepLook() }
   const applyTextSize = (v) => {
     setTextSize(v)
-    localStorage.setItem('tml_text_size', v)
+    try { localStorage.setItem('tml_text_size', v) } catch { /* storage full or blocked */ }
     document.documentElement.dataset.textSize = v
   }
   const isAdmin = me?.role === 'admin'
@@ -993,25 +993,6 @@ function ActivityLog() {
   )
 }
 
-/* A short editable list of rows, used for the standing production
-   contacts. Rows are saved as you type; the Remove button drops one, Add appends a blank. */
-function RowList({ rows, onChange, fields, addLabel, empty }) {
-  const set = (id, k, v) => onChange(rows.map((r) => (r.id === id ? { ...r, [k]: v } : r)))
-  return (
-    <div className="rowlist">
-      {rows.map((r) => (
-        <div key={r.id} className="rowlist-row">
-          {fields.map((f) => (
-            <Input key={f.k} value={r[f.k] || ''} placeholder={f.placeholder} inputMode={f.inputMode} onChange={(e) => set(r.id, f.k, e.target.value)} />
-          ))}
-          <button className="link small" onClick={() => onChange(rows.filter((x) => x.id !== r.id))}>Remove</button>
-        </div>
-      ))}
-      {!rows.length && <p className="muted small">{empty}</p>}
-      <Button variant="ghost" onClick={() => onChange([...rows, { id: uid(), ...Object.fromEntries(fields.map((f) => [f.k, ''])) }])}>{addLabel}</Button>
-    </div>
-  )
-}
 
 
 /* Settings > Integrations > File storage: the switch, the pCloud connection and its test. */
