@@ -522,10 +522,10 @@ function buildLooks() {
   });
 }
 function surprise() {
-  const R = Math.random, pick = a => a[Math.floor(R() * a.length)], ids = SCENES.map(s => s[0]);
+  const R = Math.random, pick = a => a[Math.floor(R() * a.length)], ids = SCENES.map(s => s[0]).filter(id => id !== 'strobe');
   const s = fresh();
   s.layers[0] = layer(pick(ids), { amt: .35 + .5 * R(), scale: .25 + .5 * R(), seed: Math.floor(R() * 24), speed: R() < .75 ? 1 : 2 });
-  if (R() < .5) s.layers[1] = layer(pick(SCENES.filter(x => ['light', 'glitch', 'print', 'flow'].includes(x[3])).map(x => x[0])), { amt: .3 + .4 * R(), scale: .3 + .4 * R(), seed: Math.floor(R() * 24) });
+  if (R() < .5) s.layers[1] = layer(pick(SCENES.filter(x => ['light', 'glitch', 'print', 'flow', 'nature', 'tech'].includes(x[3]) && x[0] !== 'strobe').map(x => x[0])), { amt: .3 + .4 * R(), scale: .3 + .4 * R(), seed: Math.floor(R() * 24) });
   s.col.sat = (R() - .4) * .4; s.col.con = R() * .25; if (R() < .15) s.col.cyc = 1;
   if (R() < .5) s.fin.grain = .15 + .2 * R();
   s.fin.vig = R() * .4; if (R() < .4) s.fin.glow = .2 + .4 * R(); if (R() < .3) s.fin.split = .2 + .4 * R();
