@@ -405,7 +405,8 @@ export function StoreProvider({ children }) {
   const loadAll = useCallback(async (ws) => {
     const [w, m, p, e, inv, lib, fin, ntc, wl] = await Promise.all([
       supabase.from('workspaces').select('*').eq('id', ws).single(),
-      supabase.from('members').select('*').eq('workspace_id', ws),
+      // the team through team_members(): a colleague's phone and birthday only when they let you see them (member_privacy.sql)
+      supabase.rpc('team_members'),
       supabase.from('projects').select('id, data').eq('workspace_id', ws),
       supabase.from('events').select('id, data').eq('workspace_id', ws),
       supabase.from('invites').select('*').eq('workspace_id', ws),
@@ -686,7 +687,7 @@ export function StoreProvider({ children }) {
         if (!error) setJoinRequests(data || [])
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `workspace_id=eq.${ws}` }, async () => {
-        const { data } = await supabase.from('members').select('*').eq('workspace_id', ws)
+        const { data } = await supabase.rpc('team_members')
         if (data) setState((s) => {
           const next = { ...s, users: data.map(memberToUser) }
           prevRef.current = next
