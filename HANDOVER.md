@@ -37,6 +37,13 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: RoarLoop, the VJ family)
+- Alex sent, with no words, the Gumroad shop of the VJ Rex Roberts (rexaffects.gumroad.com): Resolume plugins that follow movement in video (tracking boxes, fire, liquid, particles of symbols, a frame diced into slices each with its own look, a wireframe room, a corridor of panels, plexus, a grid of the clip at different moments, transitions) and two packs of VJ loops (one of line geometry drawn by feedback). Read as: more of this kind.
+- A new family, VJ (third in the list), twelve effects of our own on those ideas, none of his names, code or pictures: Tracker, Ignite, Goo, Style slices, Glyph burst, Wire room, Windows, Panel corridor, Plexus, Video wall, Hypno lines, Luma blobs. 233 effects, 23 families. New shader helper `sty(number, p)`: ten quick looks of the picture, for effects that deal a different look to each piece. Ignite has eight flames, picked with Variation.
+- THE DIFFERENCE THAT MATTERS: his plugins follow MOVEMENT in a video or a camera. RoarLoop has one still picture, so ours follow its bright parts and outlines. To do what his do, RoarLoop would need a video or the camera as its input (a video element as the texture, the frame before kept for the difference). That is the big next step if Alex wants it; it also changes saving, since a video in is not a loop.
+- The network of the cloud environment "Alexkayne" now also allows rexaffects.gumroad.com and public-files.gumroad.com (Alex approved).
+- Checked in Chromium: all 233 compile; the twelve drawn and each one's seam measured from a saved file; thumbs.jpg made again.
+
 ## Where we stopped (2 Dec 2026: RoarLoop made lighter)
 - Alex: "βλέπω ότι αρχίζει και βαραίνει, υπάρχει τρόπος να το ελαφρύνουμε;". Two things were heavy and both are changed:
   - The stills of the effects. Opening a family compiled and drew up to 16 shaders just for the small pictures. They now come ready-made in `lab/roarloop/thumbs.jpg` (one picture, 17 across, in the order of SCENES), and an effect is compiled only when it is chosen. Measured in the test browser: opening all 22 families went from 57.5 s to 7.7 s. The stills show the sample picture, not Alex's own. **After adding, removing or moving an effect run `node scripts/roarloop-thumbs.cjs` and bump `thumbs.jpg?v=` in app.css**, or the stills will be shifted or missing.
