@@ -37,6 +37,12 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: RoarLoop, a full colour grade)
+- Alex: "μετά θέλω το κάθε βίντεο να του κάνω ρυθμίσεις όπως hue, χρώματα, brightness, contrast και άλλα πολλά τέτοια". Read as: a real grade for every loop he makes (it works on the whole picture, after the effects). If he meant a grade of its own for each of the three effects in the stack, that is the next step: the grade lives in POST (scenes.js) and would move into a pass per effect.
+- Colour (now open, right under This effect): thirteen ready grades (None, Black & white, Noir, Sepia, Teal & orange, Faded film, Cyber, Warm, Cold, Vivid, Pastel, Infrared, Acid; GRADES in app.js, each starts from a clean Colour), then Exposure, Contrast, Highlights, Shadows, Midtones, Fade, Saturation, Vibrance, Hue, Warmth, Green or magenta, Black and white, Hue turns per loop, Negative.
+- Tint (new group): Colourise with a colour he picks, Tint the shadows and highlights with two colours he picks, The picture's own colours, Fewer colours. Finish gained Sharpen and Soften.
+- The order in the shader is a colourist's: light, then colour, then tints, then fade, fewer colours, negative. All of it is kept in a look. Checked in Chromium: every grade drawn, the pickers, an MP4 saved with a grade on.
+
 ## Where we stopped (2 Dec 2026: RoarLoop, fifty-one effects)
 - Alex: "θέλω πολλά περισσότερα, 4 φορές επί με τα εφέ, πολλά περισσότερα σε ρυθμίσεις", look at the visuals that play all over the internet and make more effects that change the picture, think outside the box. "Αυτά η αρχή": he wants many effects, more will follow.
 - What a look round the web gave (Spotify's Canvas pages, VJ loop packs, tools that animate a cover): Canvas is 9:16 and 3 to 8 s with three kinds of loop (continuous, hard cut, rebound); motion tied to the track's BPM; datamosh, pixel sort, ASCII, CRT and analogue feedback; light leaks and reactive elements over the cover. Each of these is now in the app.
