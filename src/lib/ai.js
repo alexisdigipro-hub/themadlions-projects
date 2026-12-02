@@ -1,5 +1,7 @@
 import { ELEMENT_CATEGORIES } from './store.jsx'
 import { AiCutShort, parseAiJson } from './aiJson.js'
+import { freshModel } from './aiModel.js'
+
 
 /*
   Phase 1: the key lives only in this browser (Settings) and requests go
@@ -75,7 +77,7 @@ async function callClaude({ apiKey, model, prompt, system, maxTokens = 16000, cu
  */
 export async function aiBreakdown({ scenes, settings, onProgress }) {
   if (!settings.aiKey) throw new Error('Add your Anthropic API key in Settings first.')
-  const model = settings.aiModel || 'claude-sonnet-4-6'
+  const model = freshModel(settings.aiModel)
   const lang = aiLang(settings)
   const BATCH = 6
   const out = {}
@@ -122,7 +124,7 @@ function sanitizeElements(obj) {
 }
 
 export async function testKey(settings) {
-  const model = settings.aiModel || 'claude-sonnet-4-6'
+  const model = freshModel(settings.aiModel)
   const json = await callClaude({ apiKey: settings.aiKey, model, prompt: 'Reply with exactly {"ok":true}', system: systemPrompt(aiLang(settings)) })
   return json.ok === true
 }
@@ -185,7 +187,7 @@ async function imageBlock(file) {
  */
 export async function aiDocumentBreakdown({ settings, category, text, files = [], notes = '', wantShots = false, onProgress }) {
   if (!settings.aiKey) throw new Error('Add your Anthropic API key in Settings first.')
-  const model = settings.aiModel || 'claude-sonnet-4-6'
+  const model = freshModel(settings.aiModel)
   const lang = aiLang(settings)
   const content = []
   if (text?.trim()) content.push({ type: 'text', text: `DOCUMENT TEXT:\n${text.slice(0, 120000)}` })
@@ -263,7 +265,7 @@ export async function aiDocumentBreakdown({ settings, category, text, files = []
    the person fills it in by hand. */
 export async function aiReadReceipt({ settings, file }) {
   if (!settings.aiKey) throw new Error('Add your Anthropic API key in Settings first.')
-  const model = settings.aiModel || 'claude-sonnet-4-6'
+  const model = freshModel(settings.aiModel)
   const lang = aiLang(settings)
   const media = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await fileToBase64(file) } }

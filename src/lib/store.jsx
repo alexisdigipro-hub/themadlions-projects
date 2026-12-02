@@ -3,6 +3,7 @@ import { findInline, swapInline, uploadInline } from './thumbs.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { remote, supabase } from './supabase.js'
 import { toISODate } from './dates.js'
+import { AI_MODEL, freshModel } from './aiModel.js'
 
 /*
   Data layer.
@@ -151,7 +152,7 @@ export function emptyState() {
     worklog: [],
     finance: { transactions: [], recurring: [], invoices: [], settings: { currency: 'EUR', vatDefault: 24, taxRate: 22, fiscalYearStart: 1 } },
     settings: {
-      aiProvider: 'anthropic', aiKey: '', aiModel: 'claude-sonnet-4-6', mapsKey: '',
+      aiProvider: 'anthropic', aiKey: '', aiModel: AI_MODEL, mapsKey: '',
       logo: '', // data URL, square-ish, max 256px
       callsheet: { callTime: '07:00', wrapTime: '19:00', lunchAfterHours: 6, hospital: '', parking: '', tagline: '', footer: '', castOffset: 0, crewOffset: 0, showWeather: true, showSun: true },
       budgetCurrency: 'EUR', budgetContingency: 10,
@@ -445,7 +446,7 @@ export function StoreProvider({ children }) {
         invoices: finRows.filter((r) => r.kind === 'invoice').map((r) => ({ ...r.data, id: r.id })),
         settings: { ...emptyState().finance.settings, ...finSettings },
       },
-      settings: { ...emptyState().settings, ...(w.data.settings || {}), aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' },
+      settings: { ...emptyState().settings, ...(w.data.settings || {}), aiModel: freshModel(w.data.settings?.aiModel), aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' },
     }
     setInvites(inv.data || [])
     // only administrators read these; before join_requests.sql has run the table is missing, which is fine
