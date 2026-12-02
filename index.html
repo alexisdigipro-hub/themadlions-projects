@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <!-- maximum-scale=1: an iPhone zooms the page in when a box with text under 16px is tapped (the Home search, Alex 11:31) and leaves it zoomed and shifted sideways; this stops that zoom, and iOS still lets you pinch to zoom -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+    <!-- Content-Security-Policy (full service, 2 Dec 2026): only the hub's own scripts run (every library is bundled or
+         in public/vendor), so an injected <script> or a javascript: link does nothing; plugins and <base> are off.
+         Pictures, media, iframes and connections may reach any https address (Supabase, pCloud, Google, the AI). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:; frame-src 'self' https: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self' https:; manifest-src 'self'" />
     <meta name="theme-color" content="#17181c" />
     <meta name="description" content="THEMADLIONS Projects. Film production workspace: scripts, breakdowns, schedules, call sheets, calendar, locations, cast and crew." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
