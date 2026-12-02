@@ -7,6 +7,8 @@ import { invoiceUrl, publishShare, tokenOf } from '../lib/shares.js'
 import { invoiceEmail, invoiceEmailSaved, invoiceEmailStart, invoiceEmailToSave } from '../lib/deliveryEmail.js'
 import EmailWindow from './EmailWindow.jsx'
 import { addDays, fmtDate } from '../lib/dates.js'
+import { clientStatement } from '../lib/statement.js'
+import { downloadStatementPdf, previewStatementPdf, statementFile } from '../lib/statementPdf.js'
 
 const profileOf = (state) => ({ ...defaultInvoiceProfile(), ...(state.finance.settings.invoiceProfile || {}) })
 const clientsOf = (state) => state.finance.settings.invoiceClients || []
@@ -31,6 +33,7 @@ export function InvoicesTab() {
   const [draft, setDraft] = useState(null)
   const [isNew, setIsNew] = useState(false)
   const [panel, setPanel] = useState('') // '' | 'profile' | 'clients' | 'services'
+  const [stmt, setStmt] = useState(null) // the client whose statement is open (Alex, 2 Dec)
   const [shareBusy, setShareBusy] = useState('') // the invoice whose link is being made; only its button waits
   const [emailing, setEmailing] = useState(null) // { inv, url }: the invoice as an email (Alex, 28 Oct)
   const pName = (id) => state.projects.find((p) => p.id === id)?.title || ''
@@ -123,6 +126,7 @@ export function InvoicesTab() {
           <span className="muted">next #{invoiceNumberText(profile)}{!profile.stamp ? ' · no stamp yet' : ''}</span>
         </div>
         <div className="toolbar-actions">
+          <Button variant="ghost" onClick={() => setPanel('statements')}>Statements</Button>
           <Button variant="ghost" onClick={() => setPanel('clients')}>Clients</Button>
           <Button variant="ghost" onClick={() => setPanel('services')}>Services</Button>
           <Button variant="ghost" onClick={() => setPanel('profile')}>Company &amp; stamp</Button>
@@ -186,8 +190,14 @@ export function InvoicesTab() {
       <Modal open={panel === 'profile'} title="Company & stamp" wide onClose={() => setPanel('')}>
         <InvoiceProfileForm onDone={() => setPanel('')} />
       </Modal>
+      <Modal open={panel === 'statements'} title="Client statements" wide onClose={() => setPanel('')}>
+        <StatementPicker onPick={(c) => { setPanel(''); setStmt(c) }} />
+      </Modal>
+      <Modal open={!!stmt} title={stmt ? `Statement · ${stmt.name}` : ''} wide onClose={() => setStmt(null)}>
+        {stmt && <StatementWindow client={stmt} />}
+      </Modal>
       <Modal open={panel === 'clients'} title="Clients" wide onClose={() => setPanel('')}>
-        <ClientsManager />
+        <ClientsManager onStatement={(c) => { setPanel(''); setStmt(c) }} />
       </Modal>
       <Modal open={panel === 'services'} title="Services" wide onClose={() => setPanel('')}>
         <ServicesManager />
@@ -443,7 +453,7 @@ export function InvoiceProfileSettings() {
 }
 
 /* Saved clients — a card per client, picked into an invoice from the editor. */
-function ClientsManager() {
+function ClientsManager({ onStatement }) {
   const { state, update } = useStore()
   const toast = useToast()
   const clients = clientsOf(state)
@@ -469,7 +479,7 @@ function ClientsManager() {
           {clients.map((c) => (
             <div key={c.id} className="inv-card">
               <div><strong>{c.name}</strong><div className="muted small">{[c.vatNo && `VAT ${c.vatNo}`, c.email, c.phone].filter(Boolean).join(' · ')}</div>{c.address && <div className="muted small">{c.address}</div>}</div>
-              <div className="row-actions"><button onClick={() => setD({ ...c })}>Edit</button><Confirm onConfirm={() => remove(c.id)} label="Delete">×</Confirm></div>
+              <div className="row-actions"><button onClick={() => onStatement?.(c)}>Statement</button><button onClick={() => setD({ ...c })}>Edit</button><Confirm onConfirm={() => remove(c.id)} label="Delete">×</Confirm></div>
             </div>
           ))}
           <div className="row-actions"><Button variant="primary" onClick={() => setD(emptyClient())}>Add a client</Button></div>
@@ -536,6 +546,109 @@ function ServicesManager() {
           <div className="row-actions"><Button variant="ghost" onClick={() => setD(null)}>Cancel</Button><Button variant="primary" onClick={save}>Save service</Button></div>
         </>
       )}
+    </div>
+  )
+}
+
+/* Client statements (Alex, 2 Dec 2026): every client with invoices, the balance each one still owes, a tap opens it. */
+function StatementPicker({ onPick }) {
+  const { state } = useStore()
+  const fin = state.finance
+  const rows = useMemo(() => clientsOf(state)
+    .map((c) => ({ c, st: clientStatement(fin, c) }))
+    .filter((x) => x.st.count)
+    .sort((a, b) => b.st.balance - a.st.balance || b.st.invoiced - a.st.invoiced), [state, fin])
+  if (!rows.length) return <p className="muted small">No client has an invoice yet.</p>
+  return (
+    <ul className="plain stm-pick">
+      {rows.map(({ c, st }) => (
+        <li key={c.id}>
+          <button type="button" onClick={() => onPick(c)}>
+            <span className="stm-pick-name"><strong>{c.name}</strong><span className="muted small">{st.count} invoice{st.count === 1 ? '' : 's'} · {money(st.invoiced, st.currency)}</span></span>
+            <b className={st.balance > 0.004 ? 'stm-owed' : 'muted'}>{st.balance > 0.004 ? money(st.balance, st.currency) : 'Settled'}</b>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const RC_TYPES = [['payment', 'Payment'], ['withholding', 'Tax withheld'], ['fee', 'Bank charges']]
+
+/* One client's statement: what was invoiced, what they sent, what is still open, and the PDF to send them. Payments are
+   Finance receipts (from the bank), kept apart from Transactions so nothing counts twice; add or remove them here. */
+function StatementWindow({ client }) {
+  const { state, update } = useStore()
+  const toast = useToast()
+  const today = new Date().toISOString().slice(0, 10)
+  const [asOf, setAsOf] = useState(today)
+  const [lang, setLang] = useState('el')
+  const [busy, setBusy] = useState('')
+  const [all, setAll] = useState(false)
+  const [add, setAdd] = useState(null)
+  const st = useMemo(() => clientStatement(state.finance, client, asOf || today), [state.finance, client, asOf, today])
+  const profile = profileOf(state)
+  const cur = st.currency
+  const pays = useMemo(() => (state.finance.receipts || []).filter((r) => r.clientId === client.id).sort((a, b) => (b.date || '').localeCompare(a.date || '')), [state.finance.receipts, client.id])
+  const run = async (what, fn) => { if (busy) return; setBusy(what); try { await fn() } catch (e) { toast(e.message || 'Could not make the PDF.', 'error') } finally { setBusy('') } }
+  const share = () => run('share', async () => {
+    const file = await statementFile(st, profile, lang)
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: file.name }).catch(() => {})
+    else await downloadStatementPdf(st, profile, lang)
+  })
+  const savePay = () => {
+    const amount = Number(String(add.amount).replace(',', '.'))
+    if (!add.date || !(amount > 0)) return toast('Add the date and the amount.', 'error')
+    const r = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), clientId: client.id, date: add.date, amount, type: add.type, note: add.note.trim(), source: 'hub' }
+    update((s) => { s.finance.receipts = [...(s.finance.receipts || []), r]; return s })
+    toast('Payment added', 'ok'); setAdd(null)
+  }
+  const removePay = (id) => update((s) => { s.finance.receipts = (s.finance.receipts || []).filter((x) => x.id !== id); return s })
+  const kind = (t) => RC_TYPES.find(([k]) => k === (t || 'payment'))?.[1] || 'Payment'
+  return (
+    <div className="stm">
+      <div className="stm-bar">
+        <div className="segmented small">{[['el', 'Ελληνικά'], ['en', 'English']].map(([k, l]) => <button key={k} type="button" className={lang === k ? 'on' : ''} onClick={() => setLang(k)}>{l}</button>)}</div>
+        <label className="stm-asof"><span className="muted small">As of</span><Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></label>
+        <span className="grow" />
+        <Act icon="eye" label={busy === 'preview' ? 'Making the PDF…' : 'Preview'} className="act-round" onClick={() => run('preview', () => previewStatementPdf(st, profile, lang))} />
+        <Act icon="download" label={busy === 'pdf' ? 'Making the PDF…' : 'PDF'} className="act-round" onClick={() => run('pdf', () => downloadStatementPdf(st, profile, lang))} />
+        <Act icon="share" label={busy === 'share' ? 'Making the PDF…' : 'Send'} main onClick={share} />
+      </div>
+      <div className="stm-cards">
+        <div><span>Invoiced</span><b>{money(st.invoiced, cur)}</b><small>{st.count} invoice{st.count === 1 ? '' : 's'}</small></div>
+        <div><span>Received</span><b>{money(st.received, cur)}</b><small>{st.payments} payment{st.payments === 1 ? '' : 's'}{st.adjusted ? ` · ${money(st.adjusted, cur)} withheld` : ''}</small></div>
+        <div className="gold"><span>Balance due</span><b>{money(st.balance, cur)}</b><small>as of {fmtDate(st.asOf)}</small></div>
+      </div>
+      {st.mismatch && (
+        <p className="notice">The open invoices add up to {money(st.openSum, cur)}, the payments leave {money(st.balance, cur)}. Tick the paid invoices, or add the payment that is missing, so the two agree.</p>
+      )}
+      <h4 className="stm-h">Open invoices</h4>
+      {st.open.length ? (
+        <ul className="plain stm-list">
+          {st.open.map((o) => (
+            <li key={o.id}><strong>#{o.no}</strong><span className="muted">{fmtDate(o.date)}</span><span className="stm-desc">{o.text}</span><span className="muted small">{o.days} days</span><b>{money(o.open, cur)}{o.open < o.total - 0.004 && <small className="muted"> of {money(o.total, cur)}</small>}</b></li>
+          ))}
+        </ul>
+      ) : <p className="muted small">Nothing open.</p>}
+      <div className="stm-hrow"><h4 className="stm-h">Payments</h4><Button variant="ghost" onClick={() => setAdd({ date: today, amount: '', type: 'payment', note: '' })}>Add payment</Button></div>
+      {add && (
+        <div className="stm-add">
+          <Field label="Date"><Input type="date" value={add.date} onChange={(e) => setAdd({ ...add, date: e.target.value })} /></Field>
+          <Field label="Amount"><Input inputMode="decimal" value={add.amount} onChange={(e) => setAdd({ ...add, amount: e.target.value })} autoFocus /></Field>
+          <Field label="Kind"><Select value={add.type} onChange={(e) => setAdd({ ...add, type: e.target.value })} options={RC_TYPES} /></Field>
+          <Field label="Note"><Input value={add.note} placeholder="e.g. Inv 401, 405" onChange={(e) => setAdd({ ...add, note: e.target.value })} /></Field>
+          <div className="row-actions"><Button variant="ghost" onClick={() => setAdd(null)}>Cancel</Button><Button variant="primary" onClick={savePay}>Save payment</Button></div>
+        </div>
+      )}
+      {pays.length ? (
+        <ul className="plain stm-list">
+          {(all ? pays : pays.slice(0, 8)).map((r) => (
+            <li key={r.id}><span className="muted">{fmtDate(r.date)}</span><span className={`stm-kind k-${r.type || 'payment'}`}>{kind(r.type)}</span><span className="stm-desc">{r.note}</span><b>{money(r.amount, cur)}</b><DelAct onConfirm={() => removePay(r.id)} /></li>
+          ))}
+        </ul>
+      ) : <p className="muted small">No payments yet.</p>}
+      {pays.length > 8 && <div className="row-actions"><Button variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${pays.length}`}</Button></div>}
     </div>
   )
 }

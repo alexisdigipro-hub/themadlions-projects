@@ -150,7 +150,7 @@ export function emptyState() {
     chats: [],
     notices: [],
     worklog: [],
-    finance: { transactions: [], recurring: [], invoices: [], settings: { currency: 'EUR', vatDefault: 24, taxRate: 22, fiscalYearStart: 1 } },
+    finance: { transactions: [], recurring: [], invoices: [], receipts: [], settings: { currency: 'EUR', vatDefault: 24, taxRate: 22, fiscalYearStart: 1 } },
     settings: {
       aiProvider: 'anthropic', aiKey: '', aiModel: AI_MODEL, mapsKey: '',
       logo: '', // data URL, square-ish, max 256px
@@ -264,7 +264,7 @@ function migrate(parsed) {
   // migrations: new modules and fields added after the first release
   parsed.projects = (parsed.projects || []).map(migrateProject)
   parsed.users = (parsed.users || []).map((u) => ({ ...u, permissions: { ...defaultPermissions(u.role === 'admin' ? 'edit' : 'view'), ...(u.permissions || {}) } }))
-  return { ...emptyState(), ...parsed, library: { contacts: [], locations: [], drives: [], gear: [], ...(parsed.library || {}) }, finance: { ...emptyState().finance, ...(parsed.finance || {}), recurring: parsed.finance?.recurring || [], invoices: parsed.finance?.invoices || [], settings: { ...emptyState().finance.settings, ...(parsed.finance?.settings || {}) } }, settings: { ...emptyState().settings, ...(parsed.settings || {}), callsheet: { ...emptyState().settings.callsheet, ...(parsed.settings?.callsheet || {}) } } }
+  return { ...emptyState(), ...parsed, library: { contacts: [], locations: [], drives: [], gear: [], ...(parsed.library || {}) }, finance: { ...emptyState().finance, ...(parsed.finance || {}), recurring: parsed.finance?.recurring || [], invoices: parsed.finance?.invoices || [], receipts: parsed.finance?.receipts || [], settings: { ...emptyState().finance.settings, ...(parsed.finance?.settings || {}) } }, settings: { ...emptyState().settings, ...(parsed.settings || {}), callsheet: { ...emptyState().settings.callsheet, ...(parsed.settings?.callsheet || {}) } } }
 }
 
 /* ---------- context ---------- */
@@ -457,6 +457,8 @@ export function StoreProvider({ children }) {
         transactions: finRows.filter((r) => r.kind === 'tx').map((r) => ({ ...r.data, id: r.id })),
         recurring: finRows.filter((r) => r.kind === 'recurring').map((r) => ({ ...r.data, id: r.id })),
         invoices: finRows.filter((r) => r.kind === 'invoice').map((r) => ({ ...r.data, id: r.id })),
+        // money a client sent against invoices, from the bank (2 Dec 2026): kept apart from transactions, so nothing counts twice
+        receipts: finRows.filter((r) => r.kind === 'receipt').map((r) => ({ ...r.data, id: r.id })),
         settings: { ...emptyState().finance.settings, ...finSettings },
       },
       settings: { ...emptyState().settings, ...(w.data.settings || {}), aiModel: freshModel(w.data.settings?.aiModel), aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' },
@@ -675,6 +677,13 @@ export function StoreProvider({ children }) {
               if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
               const r = { ...payload.new.data, id: payload.new.id }
               fin.recurring = (fin.recurring || []).some((t) => t.id === r.id) ? fin.recurring.map((t) => (t.id === r.id ? r : t)) : [...(fin.recurring || []), r]
+            }
+          } else if (kind === 'receipt') {
+            if (payload.eventType === 'DELETE') fin.receipts = (fin.receipts || []).filter((t) => t.id !== payload.old.id)
+            else {
+              if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
+              const v = { ...payload.new.data, id: payload.new.id }
+              fin.receipts = (fin.receipts || []).some((t) => t.id === v.id) ? fin.receipts.map((t) => (t.id === v.id ? v : t)) : [...(fin.receipts || []), v]
             }
           } else if (kind === 'invoice') {
             if (payload.eventType === 'DELETE') fin.invoices = (fin.invoices || []).filter((t) => t.id !== payload.old.id)
@@ -930,6 +939,24 @@ export function StoreProvider({ children }) {
       const iIds = new Set(iAfter.map((v) => v.id))
       Object.values(iBefore).filter((v) => !iIds.has(v.id)).forEach((v) =>
         schedule('fid:' + v.id, async () => {
+          const { error } = await supabase.from('finance').delete().eq('id', v.id)
+          if (error) throw error
+        }, 0),
+      )
+      const rcBefore = Object.fromEntries((prev.finance?.receipts || []).map((t) => [t.id, t]))
+      const rcAfter = next.finance?.receipts || []
+      rcAfter.forEach((v) => {
+        if (rcBefore[v.id] && (rcBefore[v.id] === v || JSON.stringify(rcBefore[v.id]) === JSON.stringify(v))) return
+        myWrites.current.add(v.id)
+        schedule('frc:' + v.id, async () => {
+          const { error } = await supabase.from('finance').upsert({ id: v.id, workspace_id: ws, kind: 'receipt', data: v })
+          if (error) throw new Error(error.code === '23514' ? 'Run supabase/receipts.sql in the SQL editor to keep client payments.' : error.message)
+          setTimeout(() => myWrites.current.delete(v.id), 4000)
+        })
+      })
+      const rcIds = new Set(rcAfter.map((v) => v.id))
+      Object.values(rcBefore).filter((v) => !rcIds.has(v.id)).forEach((v) =>
+        schedule('frcd:' + v.id, async () => {
           const { error } = await supabase.from('finance').delete().eq('id', v.id)
           if (error) throw error
         }, 0),
