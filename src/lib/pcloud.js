@@ -16,6 +16,7 @@ async function call(action, body, { raw = false } = {}) {
   if (!token) throw new Error('Sign in again to upload.')
   const form = body instanceof FormData
   if (form) body.set('action', action)
+  if (form && body.get('file')) return sendPiece(body, token)
   let res
   try {
     res = await fetch(`${SUPABASE_URL}/functions/v1/pcloud`, {
@@ -34,6 +35,34 @@ async function call(action, body, { raw = false } = {}) {
     throw new Error(out?.error || out?.message || `The pCloud function answered ${res.status}.`)
   }
   return out
+}
+
+/* A piece of an upload goes by XMLHttpRequest, so a piece that hangs is noticed (2 Dec 2026: pCloud left the first
+   piece of a new upload hanging for two minutes, the page stood at 0% and Alex took it for dead and stopped it). No
+   byte leaving for 25 s, or no answer 40 s after the last byte left (the function answers in about a second), ends
+   the piece with an error; whoever sent it tries again, as for any refused piece. A slow line is not cut off: only
+   silence is. */
+function sendPiece(fd, token) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest()
+    let timer = null
+    const arm = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => { x.abort(); fail(new Error(why)) }, ms) }
+    x.open('POST', `${SUPABASE_URL}/functions/v1/pcloud`)
+    x.setRequestHeader('Authorization', `Bearer ${token}`)
+    x.setRequestHeader('apikey', SUPABASE_KEY)
+    x.upload.onprogress = () => arm(25000, 'The upload stalled.')
+    x.upload.onload = () => arm(40000, 'pCloud did not answer in time.')
+    x.onerror = () => { clearTimeout(timer); fail(new Error('Could not reach the pCloud function.')) }
+    x.onload = () => {
+      clearTimeout(timer)
+      let out = null
+      try { out = JSON.parse(x.responseText) } catch {}
+      if (x.status < 200 || x.status >= 300 || !out || out.error) fail(new Error(out?.error || out?.message || `The pCloud function answered ${x.status}.`))
+      else ok(out)
+    }
+    arm(25000, 'The upload stalled.')
+    x.send(fd)
+  })
 }
 
 export const pcloudPing = () => call('ping', {})
