@@ -6,14 +6,15 @@
    What a body can use: uv (0..1), p (centred on the Centre, y from -.5 to .5), CA (width / height), SC (the Scale
    slider as a factor, .5 to 2), uScale (0..1), uAmt (Strength 0..1), uAng (Angle, radians), uSeed (Variation),
    img(uv), imgP(p), lum, rot, mir, ss (a smoothstep that also takes its edges the other way round), h21, h22, hash1,
-   lnoise(p, seed), flow(p, travel, seed), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
+   lnoise(p, seed), flow(p, travel, seed), imgS(uv, slide), blurP(p, radius), edgeP(p, step), bayer(cell), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
 (() => {
 'use strict';
 
 const CATS = [
   ['flow', 'Flow', 'Ροή'], ['depth', 'Depth', 'Βάθος'], ['mirror', 'Mirror', 'Καθρέφτες'], ['glitch', 'Glitch', 'Glitch'],
   ['print', 'Print', 'Τύπωμα'], ['light', 'Light', 'Φως'], ['colour', 'Colour', 'Χρώμα'],
-  ['club', 'Club', 'Club'], ['shape', 'Shapes', 'Σχήματα'], ['nature', 'Elements', 'Στοιχεία'], ['space', 'Space', 'Διάστημα'], ['tech', 'Tech', 'Tech'], ['art', 'Art', 'Τέχνη']
+  ['club', 'Club', 'Club'], ['shape', 'Shapes', 'Σχήματα'], ['nature', 'Elements', 'Στοιχεία'], ['space', 'Space', 'Διάστημα'], ['tech', 'Tech', 'Tech'], ['art', 'Art', 'Τέχνη'],
+  ['lens', 'Lens', 'Φακός'], ['retro', 'Retro', 'Retro'], ['organic', 'Organic', 'Οργανικά'], ['solid', '3D', '3D'], ['op', 'Pattern', 'Μοτίβα'], ['beam', 'Stage light', 'Φώτα σκηνής'], ['warp', 'Warp', 'Παραμόρφωση'], ['motion', 'Motion', 'Κίνηση']
 ];
 /* id, English, Greek, category */
 const SCENES = [
@@ -47,11 +48,37 @@ const SCENES = [
   ['thermal', 'Thermal', 'Θερμική', 'tech'], ['nightvision', 'Night vision', 'Νυχτερινή', 'tech'], ['matrix', 'Code rain', 'Βροχή κώδικα', 'tech'], ['datalines', 'Data lines', 'Γραμμές data', 'tech'],
   ['ridges', 'Ridges', 'Κορυφές', 'tech'], ['radar', 'Radar', 'Radar', 'tech'],
   ['watercolor', 'Watercolour', 'Ακουαρέλα', 'art'], ['shatter', 'Shatter', 'Θραύσματα', 'art'], ['fisheye', 'Bulge', 'Φακός', 'art'], ['double', 'Double exposure', 'Διπλή έκθεση', 'art'],
-  ['emboss', 'Relief', 'Ανάγλυφο', 'art']
+  ['emboss', 'Relief', 'Ανάγλυφο', 'art'],
+  ['tiltshift', 'Tilt shift', 'Tilt shift', 'lens'], ['rack', 'Rack focus', 'Εστίαση', 'lens'], ['anamorphic', 'Anamorphic', 'Αναμορφικό', 'lens'], ['flare', 'Lens flare', 'Flare', 'lens'],
+  ['halation', 'Halation', 'Άλως φιλμ', 'lens'], ['dreamy', 'Dream', 'Όνειρο', 'lens'], ['ghost', 'Double vision', 'Διπλή όραση', 'lens'], ['spinblur', 'Spin blur', 'Στροβίλισμα', 'lens'],
+  ['whip', 'Whip pan', 'Whip pan', 'lens'], ['vertigo', 'Vertigo', 'Ίλιγγος', 'lens'], ['handheld', 'Handheld', 'Στο χέρι', 'lens'], ['burn', 'Film burn', 'Κάψιμο', 'lens'],
+  ['gameboy', 'Pocket game', 'Παιχνιδομηχανή', 'retro'], ['eightbit', '8-bit', '8-bit', 'retro'], ['vector', 'Vector', 'Vector', 'retro'], ['dither', 'Dither', 'Dither', 'retro'],
+  ['comic', 'Comic', 'Κόμικ', 'retro'], ['newsprint', 'Newsprint', 'Εφημερίδα', 'retro'], ['blueprint', 'Blueprint', 'Μπλε σχέδιο', 'retro'], ['chalk', 'Chalk', 'Κιμωλία', 'retro'],
+  ['xerox', 'Photocopy', 'Φωτοτυπία', 'retro'], ['stitch', 'Cross stitch', 'Κέντημα', 'retro'], ['bricks', 'Toy bricks', 'Τουβλάκια', 'retro'], ['super8', 'Super 8', 'Super 8', 'retro'],
+  ['marble', 'Marble', 'Μάρμαρο', 'organic'], ['oilslick', 'Oil slick', 'Πετρέλαιο', 'organic'], ['droplets', 'Droplets', 'Σταγόνες', 'organic'], ['inkbleed', 'Ink', 'Μελάνι', 'organic'],
+  ['drips', 'Drips', 'Στάξιμο', 'organic'], ['bubbles', 'Bubbles', 'Φούσκες', 'organic'], ['tide', 'Tide', 'Παλίρροια', 'organic'], ['veins', 'Veins', 'Φλέβες', 'organic'],
+  ['smear', 'Smear', 'Μουτζούρα', 'organic'], ['wind', 'Wind', 'Άνεμος', 'organic'], ['magma', 'Magma', 'Μάγμα', 'organic'], ['cells', 'Cells', 'Κύτταρα', 'organic'],
+  ['cylinder', 'Cylinder', 'Κύλινδρος', 'solid'], ['flipcard', 'Flip', 'Γύρισμα', 'solid'], ['carousel', 'Carousel', 'Καρουζέλ', 'solid'], ['floor', 'Floor', 'Πάτωμα', 'solid'],
+  ['corridor', 'Corridor', 'Διάδρομος', 'solid'], ['waveplane', 'Wave plane', 'Κυματιστό', 'solid'], ['doors', 'Doors', 'Πόρτες', 'solid'], ['iris', 'Iris', 'Ίριδα', 'solid'],
+  ['zigzag', 'Map fold', 'Χάρτης', 'solid'], ['blocks', 'Blocks', 'Όγκοι', 'solid'], ['pagecurl', 'Page', 'Σελίδα', 'solid'], ['ribbon', 'Ribbon', 'Κορδέλα', 'solid'],
+  ['moire', 'Moiré', 'Moiré', 'op'], ['zebra', 'Zebra', 'Ζέβρα', 'op'], ['sunburst', 'Sunburst', 'Ήλιος', 'op'], ['weave', 'Weave', 'Ύφανση', 'op'],
+  ['hatch', 'Crosshatch', 'Διαγράμμιση', 'op'], ['stipple', 'Stipple', 'Στίξη', 'op'], ['bands', 'Bands', 'Ζώνες', 'op'], ['chevron', 'Chevron', 'Ζιγκ ζαγκ', 'op'],
+  ['scales', 'Scales', 'Λέπια', 'op'], ['brick', 'Brickwork', 'Τούβλα', 'op'], ['argyle', 'Diamonds', 'Ρόμβοι', 'op'], ['pluses', 'Plus signs', 'Σταυροί', 'op'],
+  ['target', 'Target', 'Στόχος', 'op'], ['circlelines', 'Circle lines', 'Ομόκεντρα', 'op'],
+  ['spotlights', 'Spotlights', 'Προβολείς', 'beam'], ['flashlight', 'Torch', 'Φακός χεριού', 'beam'], ['gobo', 'Gobo', 'Gobo', 'beam'], ['uv', 'Blacklight', 'UV', 'beam'],
+  ['neonsign', 'Neon sign', 'Επιγραφή νέον', 'beam'], ['windowlight', 'Window light', 'Φως παραθύρου', 'beam'], ['rainbow', 'Rainbow', 'Ουράνιο τόξο', 'beam'], ['curtains', 'Curtains', 'Κουρτίνες', 'beam'],
+  ['fireworks', 'Fireworks', 'Πυροτεχνήματα', 'beam'], ['glitter', 'Glitter', 'Γκλίτερ', 'beam'], ['discolights', 'Disco lights', 'Φώτα ντίσκο', 'beam'], ['lightpaint', 'Light painting', 'Ζωγραφική με φως', 'beam'],
+  ['twirl', 'Twirl', 'Στρίψιμο', 'warp'], ['pinch', 'Pinch', 'Τσίμπημα', 'warp'], ['stretch', 'Pixel stretch', 'Τέντωμα', 'warp'], ['slitscan', 'Slit scan', 'Slit scan', 'warp'],
+  ['glassblocks', 'Glass blocks', 'Υαλότουβλα', 'warp'], ['frosted', 'Frosted glass', 'Αμμοβολή', 'warp'], ['fluted', 'Fluted glass', 'Ραβδωτό γυαλί', 'warp'], ['bend', 'Bend', 'Λύγισμα', 'warp'],
+  ['zoomsteps', 'Zoom steps', 'Σκαλιά zoom', 'warp'], ['rollers', 'Rollers', 'Κύλινδροι', 'warp'], ['twiststrips', 'Twist', 'Στρίφωμα', 'warp'], ['flyeye', 'Fly eye', 'Μάτι μύγας', 'warp'],
+  ['cellspin', 'Cell spin', 'Γύρισμα κελιών', 'warp'], ['quake', 'Quake', 'Σεισμός', 'warp'],
+  ['scroll', 'Scroll', 'Κύλιση', 'motion'], ['spin', 'Spin', 'Περιστροφή', 'motion'], ['pendulum', 'Pendulum', 'Εκκρεμές', 'motion'], ['heartbeat', 'Heartbeat', 'Καρδιά', 'motion'],
+  ['bounceball', 'Bounce', 'Μπάλα', 'motion'], ['zoomloop', 'Zoom in', 'Βουτιά', 'motion'], ['clockwipe', 'Clock wipe', 'Ρολόι', 'motion'], ['jumpcut', 'Jump cuts', 'Κοψίματα', 'motion'],
+  ['stutter', 'Stutter', 'Τραύλισμα', 'motion'], ['filmroll', 'Film roll', 'Καρούλι', 'motion'], ['rowscroll', 'Rows', 'Σειρές', 'motion'], ['parallax', 'Parallax', 'Παράλλαξη', 'motion']
 ];
 
 const HEAD = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes, uCen; uniform float uImgA, uPh, uAmt, uScale, uAng, uSeed, uFlip; uniform vec4 uPic; uniform vec3 uPal[5];
+uniform sampler2D uTex; uniform vec2 uRes, uCen; uniform float uImgA, uPh, uAmt, uScale, uAng, uSeed, uFlip, uEdge, uMix, uBlend, uMask, uSoft; uniform vec4 uPic; uniform vec3 uPal[5];
 varying vec2 vUv;
 const float TAU = 6.28318530718;
 float CA, SC;
@@ -73,12 +100,20 @@ float lnoise(vec2 q, float seed){ const float Z=1.5; float z=uPh*Z+seed+uSeed*7.
 float flow(vec2 q, vec2 vel, float seed){ float z=seed+uSeed*7.;
   float n=mix(fbm(vec3(q-vel*uPh,z)), fbm(vec3(q-vel*(uPh-1.),z)), uPh);
   return (n-.5)/sqrt(uPh*uPh+(1.-uPh)*(1.-uPh))+.5; }
-vec2 mir(vec2 u){ return 1.-abs(mod(u,2.)-1.); }
+vec2 mir(vec2 u){ return uEdge>.5 ? fract(u) : 1.-abs(mod(u,2.)-1.); }
 vec2 cov(vec2 uv){ vec2 s=vec2(1.); if(CA>uImgA) s.y=uImgA/CA; else s.x=CA/uImgA;
   vec2 q=rot(uPic.w)*((uv-.5)*vec2(CA,1.))/uPic.x; q/=vec2(CA,1.); q.x*=uFlip; return q*s+.5-uPic.yz; }
 vec3 img(vec2 uv){ return texture2D(uTex, mir(cov(uv))).rgb; }
 vec2 U(vec2 q){ return (q+uCen)/vec2(CA,1.)+.5; }
 vec3 imgP(vec2 q){ return img(U(q)); }
+/* the picture slid along itself: a slide of 2 brings it back, because it meets its own mirror at the edges */
+vec3 imgS(vec2 uv, vec2 sh){ return texture2D(uTex, mir(cov(uv)+sh)).rgb; }
+vec3 blurP(vec2 q, float r){ vec3 a=imgP(q);
+  for(int i=0;i<8;i++){ float t=float(i)*.7854; a+=imgP(q+vec2(cos(t),sin(t))*r)+imgP(q+vec2(cos(t+.39),sin(t+.39))*r*.5); }
+  return a/17.; }
+float edgeP(vec2 q, float e){ return abs(lum(imgP(q+vec2(e,0.)))-lum(imgP(q-vec2(e,0.))))+abs(lum(imgP(q+vec2(0.,e)))-lum(imgP(q-vec2(0.,e)))); }
+float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
+float bayer(vec2 a){ return b2(.5*a)*.25+b2(a); }
 vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.25,x));
   c=mix(c,uPal[2],smoothstep(.25,.5,x)); c=mix(c,uPal[3],smoothstep(.5,.75,x)); return mix(c,uPal[4],smoothstep(.75,1.,x)); }
 float glyph(float n, vec2 q){ q=floor(q*vec2(4.,-4.)+2.5);
@@ -88,8 +123,21 @@ vec3 scene(vec2 uv, vec2 p, float th){ vec3 col;
 `;
 const TAIL = `
   return col; }
+/* What every effect shares: how much of it goes over what was there (Mix), how the two combine (Blend), and where (Mask). */
 void main(){ CA=uRes.x/uRes.y; SC=exp2((uScale-.5)*2.); vec2 p=(vUv-.5)*vec2(CA,1.)-uCen;
-  gl_FragColor=vec4(clamp(scene(vUv,p,uPh*TAU),0.,1.),1.); }`;
+  vec3 c=clamp(scene(vUv,p,uPh*TAU),0.,1.); vec3 b=img(vUv); vec3 o=c;
+  if(uBlend>.5){
+    if(uBlend<1.5) o=1.-(1.-b)*(1.-c); else if(uBlend<2.5) o=b*c; else if(uBlend<3.5) o=min(b+c,1.);
+    else if(uBlend<4.5) o=mix(2.*b*c,1.-2.*(1.-b)*(1.-c),step(.5,b)); else if(uBlend<5.5) o=abs(b-c);
+    else if(uBlend<6.5) o=max(b,c); else o=min(b,c); }
+  float m=uMix;
+  if(uMask>.5){ float r=length(p)/(.5*min(CA,1.)); float s=uSoft*.5+.01; float k;
+    if(uMask<1.5) k=1.-ss(.7-s,.7+s,r); else if(uMask<2.5) k=ss(.7-s,.7+s,r);
+    else if(uMask<3.5) k=ss(-s,s,p.y); else if(uMask<4.5) k=1.-ss(-s,s,p.y);
+    else if(uMask<5.5) k=1.-ss(-s,s,p.x); else if(uMask<6.5) k=ss(-s,s,p.x);
+    else if(uMask<7.5) k=ss(.5-s,.5+s,lum(b)); else k=1.-ss(.5-s,.5+s,lum(b));
+    m*=k; }
+  gl_FragColor=vec4(mix(b,o,m),1.); }`;
 
 const BODY = {
   /* ---- flow ---- */
@@ -744,12 +792,459 @@ const BODY = {
   float e=.004*SC; vec2 ld=vec2(cos(th+uAng),sin(th+uAng));
   float gx=lum(imgP(p+vec2(e,0.)))-lum(imgP(p-vec2(e,0.))), gy=lum(imgP(p+vec2(0.,e)))-lum(imgP(p-vec2(0.,e)));
   float s=dot(vec2(gx,gy),ld)*6.*(.5+uAmt); vec3 c=imgP(p);
-  col=mix(c*(.7+s*1.5),(vec3(.5+s)+pow(max(s,0.),2.)*2.)*mix(vec3(1.),pal(.7),.3),.35+.5*uAmt);`
+  col=mix(c*(.7+s*1.5),(vec3(.5+s)+pow(max(s,0.),2.)*2.)*mix(vec3(1.),pal(.7),.3),.35+.5*uAmt);`,
+  /* ---- lens: what a camera and its glass do ---- */
+  tiltshift: `
+  float d=abs(p.y-.25*sin(th)*uAmt)/(.18*SC);
+  col=blurP(p,ss(.6,1.8,d)*.03*(.4+uAmt));
+  col=mix(vec3(lum(col)),col,1.25);`,
+  rack: `
+  float b=.03*uAmt*(.5+.5*cos(th))*SC;
+  col=blurP(p,b)*.6+blurP(p,b*.5)*.4;
+  col+=max(blurP(p,b*1.7)-.72,0.)*1.5*ss(0.,.01,b);`,
+  anamorphic: `
+  vec2 q=p*vec2(1.-.03*uAmt*sin(th),1.); vec3 st=vec3(0.);
+  for(int i=0;i<16;i++){ float o=(float(i)-7.5)/7.5; vec3 s=imgP(q+vec2(o*.35*SC,0.)); st+=s*ss(.6,.95,lum(s))*(1.-abs(o)); }
+  col=imgP(q)+st/8.*vec3(.35,.6,1.)*uAmt*1.6*(.7+.3*sin(th));`,
+  flare: `
+  vec3 c=imgP(p); vec2 L=vec2(cos(th+uAng)*CA,sin(th+uAng))*.3; vec2 d=p-L;
+  vec3 f=vec3(1.,.9,.7)*(exp(-dot(d,d)*30.)*1.2+exp(-abs(d.y)*90.)*exp(-abs(d.x)*3.)*.6);
+  for(int k=0;k<4;k++){ float fk=float(k); float r=length(p+L*(.4+.45*fk)); float R=(.04+.03*fk)*SC;
+    f+=pal(.5+.12*fk)*ss(R,R-.01,r)*(.25+.75*ss(R-.03,R,r))*.3; }
+  col=c+f*uAmt;`,
+  halation: `
+  vec2 o=(vec2(lnoise(vec2(1.,2.),3.),lnoise(vec2(4.,7.),8.))-.5)*.006*uAmt;
+  vec3 c=imgP(p+o); vec3 b=blurP(p+o,.02*SC);
+  col=c+vec3(1.,.25,.1)*ss(.55,.95,lum(b))*uAmt*.7*(.8+.2*sin(th));
+  col=mix(col,col*vec3(1.05,1.,.93),.5);`,
+  dreamy: `
+  vec3 c=imgP(p*(1.-.02*uAmt*(.5+.5*sin(th)))); vec3 b=blurP(p,.035*SC);
+  col=1.-(1.-c)*(1.-b*uAmt*.8*(.75+.25*sin(th)));
+  col=mix(vec3(lum(col)),col,1.15)+.04*uAmt;`,
+  ghost: `
+  vec2 o=vec2(cos(th+uAng),sin(th+uAng))*uAmt*.04*SC;
+  vec3 a=imgP(p), b=imgP(p+o), c=imgP(p-o);
+  col=mix(a,(b+c)*.5,.5)+(b-c)*vec3(.25,0.,-.25);`,
+  spinblur: `
+  vec3 a=vec3(0.); float k=uAmt*.35*(.5+.5*sin(th))*SC;
+  for(int i=0;i<16;i++){ a+=imgP(rot(k*(float(i)/15.-.5))*p); }
+  col=a/16.;`,
+  whip: `
+  float t=clamp((uPh-.35)/.3,0.,1.); float e=t*t*(3.-2.*t); float len=uAmt*.5*6.*t*(1.-t);
+  vec3 a=vec3(0.);
+  for(int i=0;i<12;i++){ a+=imgS(uv,vec2(2.*e+(float(i)/11.-.5)*len*.25,0.)); }
+  col=a/12.;`,
+  vertigo: `
+  float k=uAmt*.5*sin(th);
+  col=imgP(p*(1.-k*.3)*(1.+k*dot(p,p)*1.6*SC));`,
+  handheld: `
+  vec2 o=(vec2(lnoise(vec2(.3,1.),1.),lnoise(vec2(2.,.7),5.))-.5)*uAmt*.08;
+  col=imgP(rot((lnoise(vec2(5.,5.),9.)-.5)*uAmt*.08)*p*(1.-.06*uAmt)+o);`,
+  burn: `
+  float n=flow(p*1.5*SC,vec2(1.5,.3),3.);
+  float e=ss(.82-.25*uAmt,1.1,n+abs(p.x)/CA*.5)*.85;
+  col=1.-(1.-imgP(p))*(1.-clamp(vec3(1.,.45,.1)*e*1.3+vec3(1.,.9,.6)*e*e*.8,0.,1.));`,
+
+  /* ---- retro ---- */
+  gameboy: `
+  float n=mix(70.,160.,uScale); vec2 g=floor(p*n);
+  float l=lum(imgP((g+.5)/n))+(bayer(g)-.5)*.3+.06*uAmt*sin(th-g.y*.2);
+  col=mix(vec3(.06,.22,.06),vec3(.61,.74,.06),floor(clamp(l,0.,.999)*4.)/3.);
+  vec2 f=fract(p*n); col*=.9+.1*step(.12,f.x)*step(.12,f.y);`,
+  eightbit: `
+  float n=mix(50.,120.,uScale); vec2 g=floor(p*n);
+  vec3 c=imgP((g+.5)/n)+(bayer(g)-.5)*.18+.12*uAmt*sin(th+g.x*.1+g.y*.13);
+  col=floor(clamp(c,0.,.999)*3.)/2.;`,
+  vector: `
+  float e=edgeP(p,.003*SC), e2=edgeP(p,.008*SC);
+  col=mix(vec3(.2,1.,.4),pal(.9),.3)*(ss(.08,.3,e*(1.+3.*uAmt))*1.3+ss(.05,.4,e2)*.35)*(.85+.15*sin(th*5.+p.y*20.));
+  col+=imgP(p)*.06;`,
+  dither: `
+  vec2 g=floor(uv*uRes/(2.+floor(uScale*4.)));
+  float l=lum(imgP(p))+.2*uAmt*sin(th+p.x*4.-p.y*3.);
+  col=mix(uPal[0]*.4,uPal[4]*1.1+.05,step(bayer(g),l));`,
+  comic: `
+  vec3 c=imgP(p); c=floor(c*4.+.5)/4.; c=mix(vec3(lum(c)),c,1.5);
+  float n=mix(50.,110.,uScale);
+  float dots=ss(0.,.1,length(fract(rot(.5)*p*n)-.5)-.45*sqrt(max(1.-lum(c),0.))*(1.+.15*uAmt*sin(th)));
+  col=c*mix(.72,1.,dots)*(1.-ss(.1,.3,edgeP(p,.003)*2.));`,
+  newsprint: `
+  float n=mix(50.,120.,uScale); float l=lum(imgP(p));
+  float d=length(fract(rot(.785+.1*uAmt*sin(th))*p*n)-.5);
+  col=mix(vec3(.1,.09,.08),vec3(.93,.9,.82),ss(0.,.08,d-.45*sqrt(max(1.-l,0.))));
+  col*=.95+.08*fbm(vec3(uv*uRes/5.,1.));`,
+  blueprint: `
+  float e=edgeP(p,.0025*SC); vec2 g=abs(fract(p*10.)-.5); vec2 g2=abs(fract(p*2.)-.5);
+  float grid=ss(.47,.5,max(g.x,g.y))*.2+ss(.485,.5,max(g2.x,g2.y))*.25;
+  col=vec3(.05,.22,.5)*(.9+.2*fbm(vec3(p*3.,1.)))+vec3(.85,.93,1.)*(ss(.06,.25,e*(1.+2.*uAmt))*(.6+.4*sin(th-p.x*3.))+grid);`,
+  chalk: `
+  float e=edgeP(p,.003*SC); float n=fbm(vec3(uv*uRes/3.,floor(uPh*8.)+uSeed));
+  col=vec3(.09,.13,.11)*(.9+.2*fbm(vec3(p*3.,2.)))+vec3(.95)*ss(.05,.25,e*(1.+2.*uAmt))*ss(.25,.6,n)*1.1+pal(.8)*lum(imgP(p))*.08;`,
+  xerox: `
+  float l=lum(imgP(p)); float n=h21(floor(uv*uRes/2.)+floor(uPh*12.)); float t=.5+.15*sin(th)*uAmt;
+  float streak=ss(.55,.9,fbm(vec3(uv.x*40.,uv.y*.5+floor(uPh*6.),1.)));
+  col=vec3(.93,.93,.9)*ss(t-.08,t+.08,l+(n-.5)*.35)*(1.-streak*.6)+.03;`,
+  stitch: `
+  float n=mix(30.,70.,uScale); vec2 g=p*n; vec2 id=floor(g); vec2 f=fract(g)-.5;
+  vec3 c=imgP((id+.5)/n); c=floor(c*5.+.5)/5.;
+  float x=min(abs(f.x-f.y),abs(f.x+f.y));
+  float m=ss(.2,.12,x)*ss(.5,.42,max(abs(f.x),abs(f.y)));
+  col=mix(vec3(.9,.87,.8)*(.92+.08*h21(id)),c*(.85+.25*ss(.12,0.,x))*(1.+.1*uAmt*sin(th+id.x*.3+id.y*.2)),m);`,
+  bricks: `
+  float n=mix(14.,40.,uScale); vec2 g=p*n; vec2 id=floor(g); vec2 f=fract(g)-.5;
+  vec3 c=imgP((id+.5)/n); c=floor(c*5.+.5)/5.; float r=length(f);
+  c*=1.+ss(.3,.27,r)*((f.y-f.x)*.5+.06)-ss(.27,.31,r)*ss(.36,.31,r)*.25;
+  c*=ss(.5,.46,max(abs(f.x),abs(f.y)))*.25+.75;
+  col=c*(1.+.15*uAmt*sin(th*2.-length(id/n)*8.));`,
+  super8: `
+  vec2 q=p*1.12+(vec2(lnoise(vec2(1.,3.),2.),lnoise(vec2(6.,2.),7.))-.5)*.015*uAmt;
+  vec3 c=imgP(q); c=mix(c,lum(c)*vec3(1.1,.95,.75),.4); c*=1.+(hash1(floor(uPh*18.))-.5)*.12*uAmt;
+  vec2 dd=abs(q)-vec2(CA,1.)*.5*vec2(.86,.92); float sd=length(max(dd,0.))+min(max(dd.x,dd.y),0.)-.02;
+  col=c*ss(.004,-.004,sd);
+  col=mix(col,vec3(.9,.85,.7),step(abs(p.x+CA*.47)-.016,0.)*step(abs(fract(p.y*2.+.5)-.5)-.12,0.)*.9);
+  col+=(h21(floor(uv*uRes/2.)+floor(uPh*24.))-.5)*.08*uAmt;`,
+
+  /* ---- organic ---- */
+  marble: `
+  vec2 q=p*1.5*SC;
+  for(int i=0;i<3;i++){ float fi=float(i)*3.; q+=(vec2(lnoise(q*1.3,fi),lnoise(q*1.3+7.,fi+1.))-.5)*uAmt*.8; }
+  col=imgP(q/(1.5*SC));`,
+  oilslick: `
+  vec3 c=imgP(p); float l=lum(c);
+  vec3 ir=.5+.5*cos(TAU*(l*2.+lnoise(p*2.*SC,3.)*1.5*uAmt+uPh+vec3(0.,.33,.67)));
+  col=mix(c,ir*(.35+.9*l),.35+.6*uAmt);`,
+  droplets: `
+  col=blurP(p,.012)*.85;
+  for(int L=0;L<2;L++){ float fl=float(L); float n=5.*SC*(1.+fl*.7); vec2 q=p*n+fl*3.7; vec2 id=floor(q); vec2 f=fract(q)-.5;
+    float h=h21(id+fl*9.); vec2 o=(h22(id+2.)-.5)*.5; float r=(.12+.2*h)*(.75+.25*sin(th+h*TAU)); float d=length(f-o);
+    if(d<r && h>.35){ vec2 nr=(f-o)/r;
+      col=imgP(p-nr*r/n*1.6*uAmt)*1.08*(.75+.25*ss(1.,.8,d/r))+pow(max(0.,1.-length(nr-vec2(-.35,.35))),3.)*.5; } }`,
+  inkbleed: `
+  vec3 c=imgP(p); float n=lnoise(p*4.*SC,2.)*.6+fbm(vec3(p*14.,uSeed))*.4; float k=.35+.3*uAmt*sin(th);
+  col=mix(mix(uPal[0],vec3(.05,.05,.12),.5),vec3(.96,.94,.9),ss(k-.06,k+.06,lum(c)+(n-.5)*.7*uAmt));
+  col=mix(col,col*c*1.6,.25);`,
+  drips: `
+  float n=floor(mix(10.,40.,uScale)); float x=uv.x*n; float h=hash1(floor(x)); float w=ss(.5,.2,abs(fract(x)-.5));
+  float len=uAmt*.45*(.3+.7*h)*(.5+.5*sin(th*(1.+floor(h*2.))+h*TAU));
+  col=img(vec2(uv.x,uv.y+len*w*ss(1.,0.,uv.y)*.8));
+  col*=1.-.15*w*ss(len,0.,1.-uv.y);`,
+  bubbles: `
+  col=imgP(p);
+  for(int L=0;L<3;L++){ float fl=float(L); float n=(4.+2.*fl)*SC; float x=p.x*n+fl*.37; float h=hash1(floor(x)+fl*17.);
+    float yy=fract(p.y*.6-uPh*(1.+fl)+h);
+    vec2 d=vec2(fract(x)-.5+.2*sin(th+h*TAU),(yy-.5)*n/.6); float r=.18+.2*h; float dl=length(d);
+    if(dl<r && h>.3){ vec2 nr=d/r; float e=dl/r;
+      col=mix(imgP(p-nr*e*e*.05*uAmt),.5+.5*cos(TAU*(e*1.5+h+vec3(0.,.33,.67))),ss(.7,1.,e)*.5*uAmt)+pow(max(0.,1.-length(nr-vec2(-.4,.4))),4.)*.6; } }`,
+  tide: `
+  float lvl=-.05+.25*sin(th)*uAmt+.02*sin(p.x*10.*SC+th*2.)+.01*sin(p.x*23.-th*3.);
+  if(p.y<lvl){ float dp=lvl-p.y;
+    col=imgP(vec2(p.x+sin(dp*50.-th*2.)*.01*uAmt,p.y))*vec3(.45,.75,.95)*(1.-dp*.6)+ss(.012,0.,dp)*.5; }
+  else col=imgP(p);`,
+  veins: `
+  float n=abs(lnoise(p*3.*SC,2.)-.5)*2., n2=abs(lnoise(p*7.*SC,6.)-.5)*2.;
+  float v=ss(.08,0.,n)+ss(.05,0.,n2)*.6;
+  col=imgP(p)*(1.-.35*uAmt)+mix(vec3(1.,.15,.2),pal(.9),.4)*v*uAmt*(.6+.4*sin(th*2.-length(p)*8.))*1.2;`,
+  smear: `
+  vec2 dir=normalize(vec2(lnoise(p*2.*SC,1.),lnoise(p*2.*SC+5.,3.))-.5+1e-4); vec3 a=vec3(0.);
+  for(int i=0;i<14;i++){ a+=imgP(p+dir*(float(i)/13.-.5)*uAmt*.14); }
+  col=a/14.;`,
+  wind: `
+  vec3 a=vec3(0.); float tw=0.; vec2 d=vec2(cos(uAng),sin(uAng));
+  float len=uAmt*.2*SC*(.6+.4*lnoise(vec2(p.y*6.,1.),4.));
+  for(int i=0;i<16;i++){ float f=float(i)/15.; vec3 s=imgP(p-d*len*f); float w=(1.-f)*(.3+lum(s)); a+=s*w; tw+=w; }
+  col=mix(imgP(p),a/tw,.85);`,
+  magma: `
+  float n=abs(lnoise(p*2.5*SC,3.)-.5)*2., n2=abs(lnoise(p*6.*SC+3.,8.)-.5)*2.;
+  float cr=ss(.14,0.,n)+ss(.08,0.,n2)*.5;
+  vec3 c=imgP(p); c=mix(c,vec3(lum(c))*vec3(.35,.3,.3),.6*uAmt);
+  col=c*(1.-.4*cr*uAmt)+mix(vec3(1.,.3,0.),vec3(1.,.85,.3),clamp(cr,0.,1.))*cr*uAmt*(.8+.2*sin(th*2.))*1.3;`,
+  cells: `
+  float n=4.*SC; vec2 q=p*n; vec2 i=floor(q), f=fract(q); float md=9., md2=9.; vec2 mc=vec2(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 o=.5+.4*sin(th+TAU*h22(i+g)); vec2 r=g+o-f; float d=dot(r,r);
+    if(d<md){ md2=md; md=d; mc=i+g+o; } else if(d<md2) md2=d; }
+  vec2 cc=mc/n; float e=sqrt(md2)-sqrt(md);
+  col=imgP(cc+(p-cc)*(1.-.5*uAmt))*mix(.3,1.,ss(0.,.12,e));
+  col+=pal(.85)*ss(.12,.04,sqrt(md))*.35+pal(.7)*ss(.1,0.,e)*.25;`,
+
+  /* ---- solid: the picture as a thing in space ---- */
+  cylinder: `
+  float R=.42*min(CA,1.)*mix(.7,1.2,uScale); float x=p.x/R;
+  if(abs(x)<1.){ float a=asin(x); float z=cos(a);
+    col=texture2D(uTex,mir(vec2((a+th)/3.14159265,p.y+.5))).rgb*(.35+.75*z)+pow(z,20.)*.12*uAmt; }
+  else col=imgP(p)*.15;`,
+  flipcard: `
+  float c=cos(th), ac=max(abs(c),1e-3); float x=p.x/ac;
+  vec2 q=vec2(x,p.y*(1.+x*sin(th)*.5*uAmt))/(.8*mix(.8,1.15,uScale)); vec2 b=vec2(CA,1.)*.5;
+  if(abs(q.x)<b.x && abs(q.y)<b.y) col=(c>0. ? imgP(q) : imgP(vec2(-q.x,q.y)).bgr)*(.45+.55*ac);
+  else col=imgP(p)*.12;`,
+  carousel: `
+  col=imgP(p)*.12;
+  for(int j=0;j<10;j++){ float k=mod(float(j),5.); float a=th+k*TAU/5.; float z=cos(a);
+    if((j<5 && z<0.) || (j>=5 && z>=0.)){ float s=(.55+.25*z)*SC;
+      vec2 hf=vec2(.23,.31)*s*min(CA,1.)/.8; vec2 q=(p-vec2(sin(a)*.34*CA,0.))/(hf*2.);
+      if(abs(q.x)<.5 && abs(q.y)<.5) col=imgP(q*vec2(.7*min(CA,1.),.95))*(.35+.65*(z*.5+.5)); } }`,
+  floor: `
+  float hz=.1;
+  if(p.y<hz){ float dy=hz-p.y; float z=.25/dy;
+    col=texture2D(uTex,mir(vec2(p.x*z*1.2+.5,z*.6*SC+uPh*2.))).rgb*ss(0.,.12,dy); }
+  else col=blurP(p,.02)*.5;
+  col+=pal(.9)*exp(-abs(p.y-hz)*40.)*.4*uAmt;`,
+  corridor: `
+  vec2 q=rot(uAng)*p; vec2 a=abs(q)/vec2(max(CA,1.)*.9,1.); float d=max(a.x,a.y)+1e-4; float z=.3*SC/d;
+  float u=a.x>a.y ? q.y/q.x : q.x/q.y;
+  col=texture2D(uTex,mir(vec2(u*.5+.5,z*.5+uPh*2.))).rgb*ss(0.,.3,d)*(a.x>a.y ? .75 : 1.);
+  col=mix(pal(.15)*.4,col,ss(0.,.25,d))+pal(.9)*ss(.12,0.,d)*.3*uAmt;`,
+  waveplane: `
+  float z=1./(1.25-p.y*1.4); float x=p.x*z; float h=sin(x*6.*SC+th)*sin(z*5.-th)*.06*uAmt;
+  col=imgP(vec2(x*.6,(z-1.3)*.5+h))*(.8+h*5.)*ss(4.5,2.,z);`,
+  doors: `
+  float o=uAmt*.5*(.5-.5*cos(th))*CA*.5; float s=sign(p.x); float x=abs(p.x);
+  if(x>o) col=imgP(vec2(p.x-s*o,p.y))*(1.-.4*ss(.03,0.,x-o));
+  else col=(blurP(p*.85,.02)*.5+pal(.85)*.25)*(.6+.4*x/max(o,1e-3));`,
+  iris: `
+  float R=mix(.75,.08,uAmt*(.5-.5*cos(th)))*min(CA,1.)*SC; float a=atan(p.y,p.x)+(1.-R)*1.2;
+  float seg=TAU/7.; float aa=mod(a,seg)-seg*.5; float d=length(p)*cos(aa);
+  col=mix(pal(.6)*(.1+.14*fract(a/seg)),imgP(p),ss(R,R-.004,d));`,
+  zigzag: `
+  float n=floor(mix(3.,8.,uScale)); vec2 g=uv*n; vec2 f=fract(g); vec2 dir=mod(floor(g),2.)*2.-1.; float a=uAmt*(.5+.5*sin(th));
+  col=img(uv+vec2(dir.y*(f.y-.5),dir.x*(f.x-.5))*a*.02)*(1.+(dir.x*(f.x-.5)+dir.y*(f.y-.5))*a*.7-a*.15);
+  col*=1.-.25*a*(ss(.03,0.,f.x)+ss(.03,0.,f.y));`,
+  blocks: `
+  float n=mix(10.,34.,uScale); vec2 g=p*n; vec2 id=floor(g); float hit=0.; col=vec3(0.);
+  for(int jj=0;jj<5;jj++){ vec2 cid=id-vec2(0.,4.-float(jj)); vec3 cc=imgP((cid+.5)/n);
+    float hg=lum(cc)*uAmt*4.*(.7+.3*sin(th-cid.x*.3));
+    if(hit<.5 && g.y>=cid.y && g.y<cid.y+1.+hg){ col=cc*(g.y>=cid.y+hg ? 1. : .55); hit=1.; } }
+  vec2 f=fract(g); col*=1.-.2*ss(.44,.5,abs(f.x-.5));`,
+  pagecurl: `
+  float t=(.5-.5*cos(th))*uAmt; float cx=mix(CA*.5+.1,-CA*.5-.1,t); float R=.08*SC; float d=p.x-cx;
+  if(d<0.) col=imgP(p);
+  else if(d<R){ float a=asin(d/R); col=imgP(vec2(cx+a*R,p.y))*(1.-.4*d/R);
+    float xb=cx+(3.14159265-a)*R; if(xb<CA*.5) col=mix(col,vec3(lum(imgP(vec2(xb,p.y))))*.5+.45,.92); }
+  else col=blurP(p,.01)*.45*(1.-.4*ss(R*2.5,R,d));`,
+  ribbon: `
+  float y0=.18*sin(p.x*4.*SC+th)*uAmt; float tw=cos(p.x*3.*SC-th); float yy=(p.y-y0)/(.22*max(abs(tw),.08));
+  if(abs(yy)<1.){ col=texture2D(uTex,mir(vec2(uv.x+uPh*2.,.5+yy*.35*sign(tw)))).rgb*(.45+.55*abs(tw)); if(tw<0.) col=col.gbr*.8; }
+  else col=imgP(p)*.15;`,
+
+  /* ---- op: pattern and optical art ---- */
+  moire: `
+  float n=mix(40.,110.,uScale);
+  float a=sin((rot(.3*sin(th)*uAmt+uAng)*p).y*n*3.14159265);
+  float b=sin(length(p-vec2(.1*sin(th),.1*cos(th)))*n*3.14159265);
+  vec3 c=imgP(p); col=mix(c*.25,c*1.3,ss(-.2,.2,a*b));`,
+  zebra: `
+  float l=lum(imgP(p));
+  float s=sin((rot(uAng)*p).y*mix(30.,90.,uScale)*3.14159265+(l-.5)*uAmt*12.+th);
+  col=mix(uPal[0]*.2,mix(vec3(.96),uPal[4],.4),ss(-.15,.15,s));`,
+  sunburst: `
+  float a=atan(p.y,p.x); float n=floor(mix(6.,20.,uScale)); float x=(a/TAU+.5)*n+uPh*2.;
+  vec3 c=imgP(p);
+  col=mod(floor(x),2.)<.5 ? c : mix(c,pal(.85)*lum(c)*1.8+pal(.6)*.15,uAmt);
+  col*=1.-.2*ss(.45,.5,abs(fract(x)-.5));`,
+  weave: `
+  float n=mix(6.,20.,uScale); vec2 g=p*n; vec2 id=floor(g); vec2 f=fract(g)-.5; float over=mod(id.x+id.y,2.);
+  float al=over<.5 ? f.x : f.y; float ac=over<.5 ? f.y : f.x;
+  col=imgP(p+vec2(sin(th+id.y),cos(th+id.x))*.006*uAmt)*(.55+.55*cos(al*3.14159265))*ss(.5,.42,abs(ac));`,
+  hatch: `
+  float l=lum(imgP(p)); float n=mix(50.,120.,uScale)*3.14159265; float w=.12*uAmt*sin(th); float ink=0.;
+  ink=max(ink,step(l,.75)*ss(.2,.5,sin((rot(.6+w)*p).y*n)));
+  ink=max(ink,step(l,.5)*ss(.2,.5,sin((rot(-.6-w)*p).y*n)));
+  ink=max(ink,step(l,.28)*ss(0.,.4,sin(p.y*n)));
+  col=mix(vec3(.95,.93,.87),uPal[0]*.35,ink);`,
+  stipple: `
+  vec2 g=floor(uv*uRes/(1.5+uScale*3.));
+  col=mix(vec3(.95,.93,.88),uPal[0]*.3,step(lum(imgP(p))*1.05,h21(g+floor(uPh*8.)*step(.3,uAmt))));`,
+  bands: `
+  vec3 c=imgP(p); float k=lum(c)*mix(3.,10.,uScale)+uPh*2.;
+  col=mod(floor(k),2.)<.5 ? c : mix(c,1.-c,uAmt);
+  col*=1.-.3*ss(.46,.5,abs(fract(k)-.5));`,
+  chevron: `
+  float n=mix(4.,14.,uScale); float k=(p.y+abs(fract(p.x*n)-.5)/n)*n*1.5+uPh*2.;
+  col=imgP(p+vec2((mod(floor(k),2.)*2.-1.)*uAmt*.05*sin(th),0.));
+  col*=1.-.25*ss(.44,.5,abs(fract(k)-.5));`,
+  scales: `
+  float n=mix(5.,16.,uScale); vec2 g=p*n; float sh=mod(floor(g.y),2.)*.5; g.x+=sh; vec2 id=floor(g);
+  float d=length((fract(g)-vec2(.5,1.))*vec2(1.,.9));
+  col=imgP(vec2(id.x+.5-sh,id.y+.5)/n)*(ss(.75,.3,d)*.5+.6)*(1.+.2*uAmt*sin(th*2.-id.y*.6+id.x*.3))*(1.-.5*ss(.7,.8,d));`,
+  brick: `
+  float n=mix(4.,12.,uScale); vec2 g=p*vec2(n,n*2.); float dirn=mod(floor(g.y),2.)*2.-1.; g.x+=dirn*(.25+uPh);
+  vec2 f=fract(g);
+  col=mix(vec3(.08),imgP(p+vec2(dirn*.03*uAmt*sin(th),0.))*(.85+.3*(f.y-.5)),ss(0.,.06,f.x)*ss(0.,.1,f.y));`,
+  argyle: `
+  float n=mix(4.,12.,uScale); vec2 q=rot(.785)*p*n; vec2 id=floor(q); vec2 f=fract(q)-.5; float par=mod(id.x+id.y,2.);
+  float s=1.-.5*uAmt*(.5+.5*sin(th+par*3.14159265));
+  col=imgP(rot(-.785)*(id+.5+f*s)/n)*(par<.5 ? 1. : .8)*ss(.5,.46,max(abs(f.x),abs(f.y)));`,
+  pluses: `
+  float n=mix(10.,36.,uScale); vec2 g=p*n; vec2 id=floor(g); vec2 f=abs(fract(g)-.5); vec3 c=imgP((id+.5)/n);
+  float sz=.42*sqrt(lum(c)+.05)*(1.-.4*uAmt*(.5+.5*sin(th*2.-length(id/n)*9.)));
+  col=mix(uPal[0]*.1,c*1.25,max(step(f.x,.1)*step(f.y,sz),step(f.y,.1)*step(f.x,sz)));`,
+  target: `
+  float par=mod(floor(length(p)*mix(4.,14.,uScale)-uPh*2.),2.);
+  vec3 c=imgP(p*(1.+(par*2.-1.)*uAmt*.1));
+  col=par<.5 ? c : mix(c,c.gbr,uAmt*.7);`,
+  circlelines: `
+  float l=lum(imgP(p));
+  float s=sin(length(p)*mix(60.,160.,uScale)*3.14159265-th*2.);
+  col=mix(uPal[0]*.15,mix(vec3(.96,.94,.88),uPal[4],.3),ss(-.2,.2,s+l*2.-1.));`,
+
+  /* ---- beam: stage lighting ---- */
+  spotlights: `
+  vec3 c=imgP(p); vec3 lc=vec3(0.);
+  for(int k=0;k<4;k++){ float fk=float(k); vec2 q=rot(.5*sin(th*(1.+mod(fk,2.))+fk*1.7)*(.4+uAmt))*(p-vec2((fk/3.-.5)*CA*.9,.55));
+    lc+=mix(pal(.5+.5*fract(fk*.37)),vec3(1.),.3)*ss(.22*SC,0.,abs(q.x)/max(-q.y,1e-3))*step(q.y,0.)*exp(q.y*.6); }
+  col=c*(.25+lc*1.4)+lc*.18*uAmt;`,
+  flashlight: `
+  float d=length(p-vec2(sin(th)*CA*.3,sin(th*2.)*.25)); float m=ss(.3*SC,.12*SC,d);
+  col=imgP(p)*(.06+1.2*m*(.6+uAmt*.6))+vec3(1.,.95,.8)*m*.05;`,
+  gobo: `
+  float r=length(p)/min(CA,1.); float a=atan(p.y,p.x);
+  float m=step(0.,sin(a*6.+th))*step(0.,sin(r*40.*SC-th*2.)+.3)*ss(.5,.46,r)*ss(.06,.1,r);
+  col=imgP(p)*(.18+1.3*m)+pal(.85)*m*.12*uAmt;`,
+  uv: `
+  vec3 c=imgP(p); float l=lum(c); float q=floor(l*5.)/4.;
+  vec3 neon=q<.25 ? vec3(.05,0.,.2) : q<.5 ? vec3(.5,0.,1.) : q<.75 ? vec3(1.,.1,.7) : q<1. ? vec3(.1,1.,.6) : vec3(1.,1.,.3);
+  col=mix(c,neon*(.8+.2*sin(th+l*6.))+vec3(.6,.2,1.)*ss(.1,.4,edgeP(p,.003)),.4+.6*uAmt);`,
+  neonsign: `
+  float fl=mix(1.,step(.25,hash1(floor(uPh*16.)))*.8+.2,uAmt*.8);
+  vec3 g=pal(.55+.45*sin(p.x*3.+th)); g/=max(max(g.r,g.g),max(g.b,.2));
+  col=imgP(p)*.08+g*(ss(.07,.3,edgeP(p,.003*SC))*1.6+ss(.02,.3,edgeP(p,.012*SC))*.35)*fl;`,
+  windowlight: `
+  vec2 q=rot(-.5+uAng)*p;
+  float m=ss(.35,.65,.5+.5*sin(q.y*mix(10.,30.,uScale)+sin(th)*1.5))*ss(-.6,.2,q.x+.3*sin(th));
+  col=imgP(p)*(.3+1.1*m*(.5+uAmt))*mix(vec3(1.),vec3(1.,.9,.7),m);`,
+  rainbow: `
+  vec3 c=imgP(p); vec2 q=rot(.5+uAng)*p; float pos=q.x-(uPh*2.4-1.2); float band=ss(.25*SC,0.,abs(pos));
+  col=c+(.5+.5*cos(TAU*(pos*2./SC+q.y*.5+vec3(0.,.33,.67))))*band*band*uAmt*.9*(.5+lum(c));`,
+  curtains: `
+  float x=p.x*3.*SC+lnoise(vec2(p.x*2.,p.y*.5),2.)*2.;
+  float f=pow(.5+.5*sin(x*3.+th+lnoise(vec2(p.x*4.,1.),5.)*4.),3.);
+  col=imgP(p)*(1.-.35*uAmt)+mix(vec3(.1,1.,.5),pal(.8),.5)*f*ss(-.5,.4,p.y)*uAmt*.9+vec3(.6,.2,1.)*f*f*ss(0.,.5,p.y)*.3*uAmt;`,
+  fireworks: `
+  col=imgP(p)*(1.-.5*uAmt);
+  for(int b=0;b<3;b++){ float fb=float(b); float t=fract(uPh+fb/3.);
+    vec2 q=p-vec2((hash1(fb*5.1)-.5)*CA*.6,(hash1(fb*9.7)-.3)*.5-t*t*.1); float R=(1.-exp(-t*5.))*.3*SC;
+    float a=atan(q.y,q.x); float ai=floor((a/TAU+.5)*28.); float hh=hash1(ai+fb*31.); float an=(ai+.5)/28.*TAU-3.14159265;
+    float d=length(q-R*(.6+.4*hh)*vec2(cos(an),sin(an)));
+    col+=mix(pal(.9),.5+.5*cos(TAU*(fb*.33+vec3(0.,.33,.67))),.6)*min(.0008/(d*d+.0002),2.)*(1.-t)*(1.-t)*uAmt; }`,
+  glitter: `
+  col=imgP(p); vec2 g=floor(uv*uRes/(3.+uScale*5.)); float h=h21(g);
+  col+=mix(vec3(1.),pal(.9),.4)*pow(.5+.5*sin(th*(1.+floor(h*4.))+h*TAU),14.)*step(.82-.25*uAmt,h21(g+3.))*(.4+lum(col))*1.6;`,
+  discolights: `
+  vec3 L=vec3(0.);
+  for(int k=0;k<5;k++){ float fk=float(k);
+    vec2 o=vec2(sin(th*(1.+mod(fk,2.))+fk*2.1)*CA*.4,cos(th*(1.+mod(fk+1.,3.))+fk*1.3)*.4); vec2 d=p-o;
+    L+=(.5+.5*cos(TAU*(fk*.2+vec3(0.,.33,.67))))*exp(-dot(d,d)*10./SC); }
+  col=imgP(p)*(.25+L*1.3*(.5+uAmt));`,
+  lightpaint: `
+  float g=0.;
+  for(int i=0;i<48;i++){ float f=float(i)/48.; float s=(uPh+f*.35)*TAU;
+    vec2 d=p-vec2(sin(s*3.+uAng)*CA*.38,sin(s*2.)*.38); g+=.00035*SC/(dot(d,d)+.00012)*f; }
+  col=imgP(p)*(1.-.5*uAmt)+mix(vec3(1.,.8,.4),pal(.9),.5)*min(g,3.)*uAmt*.6;`,
+
+  /* ---- warp ---- */
+  twirl: `
+  float r=length(p);
+  col=imgP(rot(uAmt*2.5*cos(th)*log(r*4./SC+.3))*p);`,
+  pinch: `
+  float t=clamp(length(p)/(.5*SC),0.,1.);
+  col=imgP(p*mix(pow(t+1e-3,uAmt*.8*sin(th)),1.,ss(.7,1.,t)));`,
+  stretch: `
+  vec2 d=vec2(cos(uAng),sin(uAng)); float s=dot(p,d); float line=.25*sin(th)*SC;
+  col=imgP(p-d*(s-line)*ss(0.,.02,s-line)*uAmt);`,
+  slitscan: `
+  col=imgP(rot(.3*sin(th-uv.y*4.*uAmt))*p*(1.+.15*sin(th-uv.y*6.*uAmt+1.)));`,
+  glassblocks: `
+  float n=mix(4.,14.,uScale); vec2 g=p*n; vec2 id=floor(g); vec2 f=fract(g)-.5; float e=max(abs(f.x),abs(f.y));
+  col=imgP(p+(h22(id)-.5)*.06*uAmt*(1.+.5*sin(th+h21(id)*TAU))+f*abs(f)*uAmt/n);
+  col=col*(1.-.35*ss(.42,.5,e))+ss(.46,.5,e)*.12*(.5+.5*sin(th+id.x+id.y));`,
+  frosted: `
+  vec2 g=floor(uv*uRes/2.);
+  vec2 o=(vec2(h21(g),h21(g+7.))-.5)*.05*uAmt*(.7+.3*sin(th));
+  col=imgP(p+o+(vec2(lnoise(p*5.*SC,1.),lnoise(p*5.*SC+3.,4.))-.5)*.03*uAmt)*1.03+.03;`,
+  fluted: `
+  float n=mix(10.,50.,uScale); vec2 q=rot(uAng)*p; float f=fract(q.x*n)-.5;
+  col=imgP(p+rot(-uAng)*vec2(sin(f*3.14159265)*uAmt*1.8/n+.015*uAmt*sin(th+floor(q.x*n)*.4),0.))*(.9+.2*cos(f*TAU));`,
+  bend: `
+  float k=uAmt*1.2*sin(th); vec2 q=rot(uAng)*p; q.y+=k*q.x*q.x*1.2; q.x*=1.+k*q.y*.4;
+  col=imgP(rot(-uAng)*q);`,
+  zoomsteps: `
+  float m=mix(3.,9.,uScale); float d=max(abs(p.x)/(CA*.5),abs(p.y)/.5)*m; float k=floor(d);
+  col=imgP(p*(1.-k*.07*uAmt*(1.+.5*sin(th+k*.8))));
+  col*=1.-.3*ss(.46,.5,abs(fract(d)-.5));`,
+  rollers: `
+  float n=floor(mix(3.,12.,uScale)); float y=uv.y*n; float i=floor(y); float f=fract(y)*2.-1.; float a=asin(clamp(f,-1.,1.));
+  vec2 tc=cov(vec2(uv.x,(i+.5)/n)); tc.y+=a/3.14159265*.5/n+(mod(i,2.)*2.-1.)*sin(th)*.1*uAmt;
+  col=texture2D(uTex,mir(tc)).rgb*(.35+.75*cos(a));`,
+  twiststrips: `
+  float n=floor(mix(6.,24.,uScale)); float y=uv.y*n; float i=floor(y); float f=fract(y)-.5;
+  float c=cos(th+i*uAmt); float ac=max(abs(c),1e-3);
+  if(abs(f)<ac*.5) col=img(vec2(uv.x,(i+.5+f/c)/n))*(.4+.6*ac);
+  else col=uPal[0]*.06;`,
+  flyeye: `
+  float n=floor(mix(3.,10.,uScale)); vec2 g=p*n; vec2 id=floor(g+.5); vec2 f=g-id; float d=length(f);
+  col=imgP(f*vec2(max(CA,1.),1.)*(1.+d*d)+id/n*.5*uAmt+vec2(sin(th),cos(th))*.03*uAmt);
+  col*=ss(.5,.44,max(abs(f.x),abs(f.y)))*(1.-d*.4);`,
+  cellspin: `
+  float n=floor(mix(3.,10.,uScale)); vec2 g=p*n+.5; vec2 id=floor(g); vec2 f=fract(g)-.5;
+  float a=th*(mod(id.x+id.y,2.)*2.-1.);
+  col=imgP((id+rot(a)*f*(1.-.3*abs(sin(a*2.))*uAmt))/n)*ss(.5,.46,max(abs(f.x),abs(f.y)));`,
+  quake: `
+  float st=floor(uPh*24.);
+  vec2 o=(vec2(hash1(st),hash1(st+9.))-.5)*uAmt*.05*(.5+.5*sin(th*2.))*SC;
+  col=vec3(imgP(p+o).r,imgP(p+o*.6).g,imgP(p-o*.4).b);`,
+
+  /* ---- motion ---- */
+  scroll: `
+  vec2 dir=floor(vec2(cos(uAng),sin(uAng))*1.4+.5);
+  col=imgS(uv,uPh*2.*dir)*(1.+.08*uAmt*sin(th));`,
+  spin: `
+  col=imgP(rot(th)*p*mix(1.,.55,uAmt)/mix(.8,1.25,uScale));`,
+  pendulum: `
+  col=imgP(rot(.5*uAmt*sin(th))*(p*.92-vec2(0.,.5))+vec2(0.,.5));`,
+  heartbeat: `
+  float f=fract(uPh*(1.+floor(uScale*3.99))); float k=exp(-f*14.)+.7*exp(-pow((f-.22)*14.,2.));
+  col=imgP(p*(1.-.08*uAmt*k))*(1.+.15*k*uAmt)+vec3(.2,0.,0.)*k*uAmt*.5;`,
+  bounceball: `
+  float R=.2*SC*min(CA,1.)/.8;
+  vec2 c=vec2((abs(fract(uPh+.25)*2.-1.)-.5)*max(CA-2.*R,0.),abs(sin(th*1.5))*max(1.-2.*R,0.)-.5+R);
+  vec2 q=(p-c)/R; float d=dot(q,q);
+  col=imgP(p)*.14*(1.-.5*exp(-dot(p-vec2(c.x,-.5),p-vec2(c.x,-.5))*30.));
+  if(d<1.){ float z=sqrt(1.-d); col=imgP(q*.5*min(CA,1.)*.9)*(.45+.7*z)+pow(max(0.,1.-length(q-vec2(-.35,.4))),3.)*.35*uAmt; }`,
+  zoomloop: `
+  float S=1.+2.*uAmt+SC*.5;
+  col=mix(imgP(p*exp(-uPh*log(S))),imgP(p*exp(-(uPh-1.)*log(S))),uPh);`,
+  clockwipe: `
+  float a=fract(atan(p.x,p.y)/TAU+.5); float w=fract(uPh*2.);
+  vec3 A=imgP(p); vec3 B=mix(1.-A,pal(lum(A)),.5); float m=step(a,w);
+  col=uPh<.5 ? mix(A,B,m*uAmt) : mix(mix(A,B,uAmt),A,m);
+  col+=ss(.006,0.,abs(a-w))*.4;`,
+  jumpcut: `
+  float st=mod(floor(uPh*floor(mix(4.,16.,uScale))),4.);
+  vec2 o=st<1. ? vec2(0.) : st<2. ? vec2(.12,.06) : st<3. ? vec2(-.1,.1) : vec2(.05,-.12);
+  float z=st<1. ? 1. : st<2. ? .6 : st<3. ? .45 : .75;
+  col=imgP(p*mix(1.,z,uAmt)+o*uAmt);`,
+  stutter: `
+  float n=floor(mix(6.,20.,uScale)); float t=floor(uPh*n)/n*TAU;
+  col=imgP(rot(.15*uAmt*sin(t))*p*(1.-.2*uAmt*(.5+.5*cos(t)))+vec2(sin(t),sin(t*2.))*.06*uAmt);`,
+  filmroll: `
+  vec2 j=vec2((lnoise(vec2(2.,5.),3.)-.5)*.01*uAmt,0.);
+  col=imgS(uv+j,vec2(0.,uPh*2.));
+  col*=ss(.01,.022,abs(fract(cov(uv).y+uPh*2.+.5)-.5));
+  col=mix(col,vec3(.02),step(.47,abs(uv.x-.5))*step(.3,abs(fract(uv.y*6.+uPh*4.)-.5)));
+  col*=1.+(hash1(floor(uPh*18.))-.5)*.1*uAmt;`,
+  rowscroll: `
+  float n=floor(mix(3.,12.,uScale)); float i=floor(uv.y*n);
+  col=imgS(uv,vec2((mod(i,2.)*2.-1.)*uPh*2.*floor(1.+uAmt*2.),0.));
+  col*=1.-.3*ss(.46,.5,abs(fract(uv.y*n)-.5));`,
+  parallax: `
+  col=imgP(p);
+  for(int k=0;k<5;k++){ float fk=float(k); vec3 s=imgP(p+vec2(sin(th),cos(th)*.4)*uAmt*.03*(fk-2.));
+    col=mix(col,s,ss(fk/5.-.02,fk/5.+.05,lum(s))); }`
 };
 
 /* The last pass, over whatever the effects made: beat, colour and finish. Its motion follows the same rule. */
 const POST = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uC3, uC4, uC5, uF1, uB; uniform vec3 uPal[5], uCz, uShC, uHiC;
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uC3, uC4, uC5, uF1, uB, uX1, uX2, uCam; uniform vec3 uPal[5], uCz, uShC, uHiC;
 varying vec2 vUv;
 const float TAU = 6.28318530718;
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
@@ -759,9 +1254,15 @@ vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.2
   c=mix(c,uPal[2],smoothstep(.25,.5,x)); c=mix(c,uPal[3],smoothstep(.5,.75,x)); return mix(c,uPal[4],smoothstep(.75,1.,x)); }
 void main(){
   float env = uB.x>0. ? exp(-5.*fract(uPh*uB.x)) : 0.;
-  vec2 c=vUv-.5;
+  vec2 c=vUv-.5; float t=uPh*TAU; float as=uRes.x/uRes.y;
+  if(uX1.x>.5){ if(uX1.x<1.5) c.x=-abs(c.x); else if(uX1.x<2.5) c.y=abs(c.y); else c=vec2(-abs(c.x),abs(c.y)); }
+  /* the camera over everything: a slow push, a drift, a roll, and a small kick of a turn on the beat */
+  float ra=uCam.w*.3*sin(t)+env*uX2.z*.08; float cr=cos(ra), sr=sin(ra);
+  vec2 q=c*vec2(as,1.); q=vec2(cr*q.x-sr*q.y,sr*q.x+cr*q.y);
+  q*=1.-uCam.x*.25*(.5-.5*cos(t))-.12*max(abs(uCam.y),max(abs(uCam.z),abs(uCam.w)))-.04*uX2.z;
+  q+=vec2(uCam.y*sin(t),uCam.z*cos(t))*.1; c=q/vec2(as,1.);
+  if(uX1.z>0.){ float n=floor(mix(240.,24.,uX1.z)); vec2 g=vec2(n*as,n); c=(floor(c*g)+.5)/g; }
   c*=1.-env*uB.z*.09-uB.w*.03;
-  float t=uPh*TAU;
   c+=vec2(sin(t*7.)+sin(t*13.+1.), cos(t*9.)+sin(t*17.+2.))*uB.w*.007;
   vec2 uv=c+.5; vec2 d=c*uF1.y*.035;
   vec3 col=vec3(texture2D(uTex,uv+d).r, texture2D(uTex,uv).g, texture2D(uTex,uv-d).b);
@@ -786,7 +1287,7 @@ void main(){
   col=mix(vec3(lum(col)),col,1.+uC1.z);
   float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b));
   col=mix(vec3(lum(col)),col,1.+uC3.x*(1.-clamp(mx-mn,0.,1.)));
-  col=hueRot(col,uC1.w+uC2.x*t);
+  col=hueRot(col,uC1.w+uC2.x*t+uX2.x*floor(uPh*uB.x)/max(uB.x,1.)*TAU);
   col=mix(col,vec3(lum(col)),uC4.z);
   col=mix(col,uCz*(lum(col)*1.5+.04),uC4.w);
   float l1=clamp(lum(col),0.,1.);
@@ -795,8 +1296,11 @@ void main(){
   col=mix(col,col*.8+.15,uC3.w);
   if(uC5.y>0.){ float n=floor(mix(20.,2.,uC5.y)); col=floor(clamp(col,0.,1.)*n+.5)/n; }
   col=mix(col,1.-col,uC2.w);
+  col=mix(col,1.-col,uX2.y*step(fract(uPh*uB.x),.12)*step(.5,uB.x));
+  col*=1.+(h21(vec2(floor(uPh*48.),3.))-.5)*uX1.w*.4;
   col*=1.-uScan*.4*(.5+.5*sin(vUv.y*360.*TAU));
   col*=1.-uF1.z*dot(c,c)*1.9;
+  col*=smoothstep(uX1.y*.22-.002,uX1.y*.22+.002,.5-abs(vUv.y-.5)+step(uX1.y,0.));
   col+=(h21(vUv*uRes+floor(uPh*600.)*.37)-.5)*uF1.w*.28;
   gl_FragColor=vec4(clamp(col,0.,1.),1.); }`;
 

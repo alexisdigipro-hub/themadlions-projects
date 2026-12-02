@@ -37,6 +37,22 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: RoarLoop, more settings)
+- Alex, right after the 100 effects: "και θέλω κι άλλες ρυθμίσεις". Added, all kept in a look:
+  - Each effect: Start point (where in its loop it begins), Mix (how much of it goes over what is under it), Strength over the loop (Steady, Breathing, On the beat), Blend with what is under it (Normal, Screen, Multiply, Add, Overlay, Difference, Lighten, Darken), Where it shows (Everywhere, Centre, Edges, Top, Bottom, Left, Right, Bright parts, Dark parts) with Mask softness. Mix, Blend and Mask live in the shared end of every effect's shader (TAIL in scenes.js), so all 202 have them.
+  - Camera (new group, over everything): Push in, Drift across, Drift up, Roll.
+  - Finish: Cinema bars, Pixels, Flicker, Symmetry (Off, Left right, Up down, Four ways).
+  - Beat: Kick turn, New hue on every beat (the hue steps round once over the loop's beats, so it closes), Negative on every beat.
+  - Picture: Past the edges (Mirror or Tile). Save: Higher quality, bigger file.
+- Checked in Chromium: a second effect on Screen in the centre only, strength on the beat, camera, symmetry, bars, the beat extras, a look brought back with all of it, an MP4 at the higher quality with every frame.
+
+## Where we stopped (2 Dec 2026: RoarLoop, two hundred and two effects)
+- Alex: "βάλε μου άλλα 100". Done: 100 more effects in eight new families, 202 in all, 21 families.
+- Lens: Tilt shift, Rack focus, Anamorphic, Lens flare, Halation, Dream, Double vision, Spin blur, Whip pan, Vertigo, Handheld, Film burn. Retro: Pocket game, 8-bit, Vector, Dither, Comic, Newsprint, Blueprint, Chalk, Photocopy, Cross stitch, Toy bricks, Super 8. Organic: Marble, Oil slick, Droplets, Ink, Drips, Bubbles, Tide, Veins, Smear, Wind, Magma, Cells. 3D: Cylinder, Flip, Carousel, Floor, Corridor, Wave plane, Doors, Iris, Map fold, Blocks, Page, Ribbon. Pattern: Moiré, Zebra, Sunburst, Weave, Crosshatch, Stipple, Bands, Chevron, Scales, Brickwork, Diamonds, Plus signs, Target, Circle lines. Stage light: Spotlights, Torch, Gobo, Blacklight, Neon sign, Window light, Rainbow, Curtains, Fireworks, Glitter, Disco lights, Light painting. Warp: Twirl, Pinch, Pixel stretch, Slit scan, Glass blocks, Frosted glass, Fluted glass, Bend, Zoom steps, Rollers, Twist, Fly eye, Cell spin, Quake. Motion: Scroll, Spin, Pendulum, Heartbeat, Bounce, Zoom in, Clock wipe, Jump cuts, Stutter, Film roll, Rows, Parallax.
+- New shader helpers in scenes.js: imgS(uv, slide) (the picture slid along itself: a slide of 2 closes the loop, because it meets its own mirror), blurP, edgeP, bayer. A name to avoid in a body: `half` is a reserved word in this shader language.
+- With 202 effects the first opening of a family compiles up to 14 shaders for its thumbnails. If Alex says it feels slow on his computer, the fix is to keep ready-made thumbnails for the demo picture and compile an effect only when it is chosen.
+- Checked in Chromium: all 202 compile and draw; the seam of each of the 100 new ones measured from a saved file.
+
 ## Where we stopped (2 Dec 2026: RoarLoop, a hundred and two effects)
 - Alex: "θέλω κι άλλα εφέ, 2 φορές από όσα έχουμε, ψάξε να δεις τα βίντεο που παίζουν σε stock που φτιάχνουν VJ loops". He also said yes, for good, to putting RoarLoop's changes live without asking (hub PR with a green build, merged; then the site's main), in this session's words: "Ναι, και πάντα για το RoarLoop".
 - What the VJ shops sell (Resolume's footage store: WireTunnel, Grid, Tunnels, TUNNELLED, TunnelVision, InternalCircuitry; VJ Loops Farm's Fire & Smoke and Cyber Rave; Adobe Stock's wireframe and warp tunnel loops): tunnels of wire, 3D grids, particles, the circle in the middle, circuits and HUDs, fire and smoke, strobe with kaleidoscope. Their loops are made from nothing; ours start from the picture, so each of these was written to carry the picture.

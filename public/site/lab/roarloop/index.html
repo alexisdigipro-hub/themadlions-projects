@@ -4,7 +4,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
-<meta name="description" content="RoarLoop: drop a picture and it becomes a seamless animated loop. A hundred and two effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.">
+<meta name="description" content="RoarLoop: drop a picture and it becomes a seamless animated loop. Two hundred and two effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.">
 <link rel="canonical" href="https://themadlions.com/lab/roarloop/">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -12,8 +12,8 @@
 <meta property="og:title" content="RoarLoop · The Mad Lions Lab">
 <meta property="og:description" content="Drop a picture, get a seamless animated loop.">
 <title>RoarLoop</title>
-<link rel="stylesheet" href="app.css?v=4">
-<!--seo:app--><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RoarLoop","url":"https://themadlions.com/lab/roarloop/","description":"RoarLoop: drop a picture and it becomes a seamless animated loop. A hundred and two effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.","applicationCategory":"MultimediaApplication","operatingSystem":"Web","image":"https://themadlions.com/lab/roarloop.jpg","screenshot":"https://themadlions.com/lab/roarloop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"inLanguage":["en","el"],"author":{"@id":"https://themadlions.com/#org"},"publisher":{"@type":"Organization","@id":"https://themadlions.com/#org","name":"The Mad Lions","url":"https://themadlions.com/"}}</script><!--/seo:app-->
+<link rel="stylesheet" href="app.css?v=6">
+<!--seo:app--><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RoarLoop","url":"https://themadlions.com/lab/roarloop/","description":"RoarLoop: drop a picture and it becomes a seamless animated loop. Two hundred and two effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.","applicationCategory":"MultimediaApplication","operatingSystem":"Web","image":"https://themadlions.com/lab/roarloop.jpg","screenshot":"https://themadlions.com/lab/roarloop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"inLanguage":["en","el"],"author":{"@id":"https://themadlions.com/#org"},"publisher":{"@type":"Organization","@id":"https://themadlions.com/#org","name":"The Mad Lions","url":"https://themadlions.com/"}}</script><!--/seo:app-->
 <!--seo:crumbs--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"The Mad Lions","item":"https://themadlions.com/"},{"@type":"ListItem","position":2,"name":"Lab","item":"https://themadlions.com/lab/"},{"@type":"ListItem","position":3,"name":"RoarLoop","item":"https://themadlions.com/lab/roarloop/"}]}]}</script><!--/seo:crumbs-->
 </head>
 <body>
@@ -61,6 +61,10 @@
         <div id="g-fx"></div>
         <div class="pair"><span class="lbl" data-t="speed">Speed</span><div id="speed"></div></div>
         <div id="rev"></div>
+        <div class="pair"><span class="lbl" data-t="mod">Strength over the loop</span><div id="mod"></div></div>
+        <div class="pair"><span class="lbl" data-t="blend">Blend with what is under it</span><div id="blend"></div></div>
+        <div class="pair"><span class="lbl" data-t="mask">Where it shows</span><div id="mask"></div></div>
+        <div id="g-fxm"></div>
       </details>
 
       <details class="sec" open>
@@ -84,17 +88,26 @@
         <summary data-t="beat">Beat</summary>
         <div class="pair"><span class="lbl" data-t="bn">Beats per loop</span><div id="bn"></div></div>
         <div id="g-beat"></div>
+        <div id="bhue"></div>
+        <div id="binv"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="cam">Camera</summary>
+        <div id="g-cam"></div>
       </details>
 
       <details class="sec">
         <summary data-t="fin">Finish</summary>
         <div id="g-fin"></div>
+        <div class="pair"><span class="lbl" data-t="sym">Symmetry</span><div id="sym"></div></div>
       </details>
 
       <details class="sec">
         <summary data-t="pic">Picture</summary>
         <div id="g-pic"></div>
         <div id="flip"></div>
+        <div class="pair"><span class="lbl" data-t="edge">Past the edges</span><div id="edge"></div></div>
       </details>
 
       <details class="sec">
@@ -133,6 +146,7 @@
           <div id="fps"></div>
           <div id="rep"></div>
         </div>
+        <div id="hq"></div>
         <p class="note" id="outNote"></p>
         <button class="btn big" id="export" type="button" data-t="export">Save the loop as MP4</button>
         <button class="btn ghost wide" id="still" type="button" data-t="still">Save this frame</button>
@@ -146,7 +160,7 @@
   </main>
 </div>
 <script src="mp4-muxer.js"></script>
-<script src="scenes.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="scenes.js?v=6"></script>
+<script src="app.js?v=6"></script>
 <script src="../../stats.js" defer></script>
 </body></html>
