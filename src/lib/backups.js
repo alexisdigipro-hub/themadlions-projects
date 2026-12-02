@@ -32,6 +32,8 @@ export function snapshotToState(snap) {
     finance: {
       transactions: fin.filter((r) => r.kind === 'tx').map(withId),
       recurring: fin.filter((r) => r.kind === 'recurring').map(withId),
+      invoices: fin.filter((r) => r.kind === 'invoice').map(withId),
+      receipts: fin.filter((r) => r.kind === 'receipt').map(withId),
       settings: finSettings,
     },
     worklog: rows(s.worklog).map((r) => ({ ...(r.data || {}), id: r.id, userId: r.user_id })),
