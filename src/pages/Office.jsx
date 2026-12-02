@@ -154,7 +154,7 @@ function Library({ embedded, slot }) {
           {mobile ? (
             <DbFilter value={projectFilter === 'all' ? '' : projectFilter} onChange={(e) => setParams(!e.target.value || e.target.value === 'all' ? {} : { p: e.target.value })} options={[['', 'All projects'], ...projects.map((p) => [p.id, p.title || 'Untitled'])]} label="Project" />
           ) : (
-            <Select value={projectFilter} onChange={(e) => setParams(e.target.value === 'all' ? {} : { p: e.target.value })} options={[['all', 'All projects'], ...projects.map((p) => [p.id, p.title || 'Untitled'])]} />
+            <Select aria-label="Project" value={projectFilter} onChange={(e) => setParams(e.target.value === 'all' ? {} : { p: e.target.value })} options={[['all', 'All projects'], ...projects.map((p) => [p.id, p.title || 'Untitled'])]} />
           )}
           <DbSearch value={q} onChange={(e) => setQ(e.target.value)} />
           </>
