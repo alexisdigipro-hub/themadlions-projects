@@ -4,6 +4,7 @@ import { aspectRatio, vfov } from './camera'
 import { aimAt, figAt, POSE_HEIGHT } from './motion'
 import { clamp, DEG, uid } from './util'
 import { EXAMPLES, RULES } from './examples'
+import { lang } from './i18n'
 
 /** The scene from a written description: Claude answers with a small JSON, the code turns it into figures, paths and keyframes. */
 
@@ -172,7 +173,7 @@ async function call(key: string, text: string, cur: Project, withFallback: boole
   const body: Record<string, unknown> = {
     model: MODEL,
     max_tokens: 16000,
-    system: SYSTEM + learned(),
+    system: (lang === 'en' ? SYSTEM.replace('one or two sentences in Greek', 'one or two sentences in English').replace('(usually in Greek)', '(in any language)') : SYSTEM) + learned(),
     messages: [{ role: 'user', content: `Frame: ${cur.shot.aspect}. Scene description:\n${text}` }],
   }
   // if the model declines, the API hands the same request to a fallback model inside this call

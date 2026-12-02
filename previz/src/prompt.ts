@@ -4,8 +4,22 @@ import { aspectRatio, camAt, shotsOf, vfov, type CamState } from './camera'
 import { figAt, pathLength, POSE_HEIGHT } from './motion'
 import { DEG, sec } from './util'
 
-const FIRST_LINE =
-  'Follow the camera movement of @Video1 exactly; use it for camera motion and blocking only, ignore its look, materials and lighting.'
+const firstLine = (tag: string) =>
+  `Follow the camera movement of ${tag} exactly; use it for camera motion and blocking only, ignore its look, materials and lighting. Do not copy its grey mannequins: replace them with the real characters.`
+
+/** Short form: the reference video carries motion and timing, so the text only names things. */
+let BRIEF = false
+
+/** What each uploaded reference is for, one line each. */
+function roles(p: Project): string[] {
+  const out: string[] = []
+  for (const f of [...p.figures].sort((a, b) => a.label.localeCompare(b.label)))
+    if (f.ref?.trim()) out.push(`${f.ref.trim()} defines ${f.label}${f.name ? ` (${f.name})` : ''}: face, body and wardrobe. Keep ${f.label} identical in every shot.`)
+  if (p.shot.locRef?.trim()) out.push(`${p.shot.locRef.trim()} defines the location and set design only.`)
+  if (p.shot.audioRef?.trim()) out.push(`${p.shot.audioRef.trim()} drives the rhythm; moves and cuts land on its beats.`)
+  if (p.shot.look?.trim()) out.push(`Look: ${p.shot.look.trim()}`)
+  return out
+}
 
 const POSE_EN: Record<Pose, string> = { stand: 'standing', sit: 'sitting', walk: 'walking', run: 'running', kneel: 'kneeling' }
 
@@ -307,7 +321,7 @@ function line(p: Project, t0: number, tShown: number, firstEase: Ease, lastEase:
     const h0 = heightClass(a.start, subj, t0)
     const h1 = heightClass(a.end, subj, t1)
     const y = `camera about ${metres(a.end.pos.y)} high`
-    parts.push(h0 === h1 ? `${h1} (${y})` : `${h0} to ${h1}`)
+    parts.push(h0 === h1 ? (BRIEF ? h1 : `${h1} (${y})`) : `${h0} to ${h1}`)
   } else {
     const h1 = heightClass(a.end, subj, t1)
     if (heightClass(a.start, subj, t0) === h1) parts.push(h1 === 'overhead' ? 'overhead top-down view throughout' : `${h1} throughout`)
@@ -329,7 +343,7 @@ function line(p: Project, t0: number, tShown: number, firstEase: Ease, lastEase:
     if (sh) parts.push(`over ${sh.label}'s shoulder, ${sh.label} soft in the foreground with their back to camera`)
     const v0 = viewOf(a.start, subj, t0)
     const v1 = viewOf(a.end, subj, t1)
-    parts.push(v0 === v1 ? `seeing ${subj.label} in ${v1}` : `going from ${subj.label}'s ${v0} to ${v1}`)
+    if (!BRIEF) parts.push(v0 === v1 ? `seeing ${subj.label} in ${v1}` : `going from ${subj.label}'s ${v0} to ${v1}`)
   }
   if (!a.moves.length) {
     const on = a.subject ? ` on ${a.subject.label}` : ''
@@ -337,7 +351,7 @@ function line(p: Project, t0: number, tShown: number, firstEase: Ease, lastEase:
   }
   const [m0, ...rest] = a.moves
   const tail = rest.length ? ' while ' + list(rest.map((m) => m.ger)) : ''
-  return `${range}: ${speedWord(a)}${m0.base}${tail}${easeWords(firstEase, lastEase)}, ${parts.join(', ')}.`
+  return `${range}: ${speedWord(a)}${m0.base}${tail}${BRIEF ? '' : easeWords(firstEase, lastEase)}, ${parts.join(', ')}.`
 }
 
 function nearestInFrame(p: Project, s: CamState, t: number, aspect: number): Figure | null {
@@ -385,8 +399,8 @@ function blocking(p: Project): string[] {
     const len = pathLength(f)
     const at0 = place(p, f, 0)
     if (!f.path || len < 0.3) {
-      const face = at0 === 'out of frame' ? '' : `, ${facingOf(p, f, 0)}`
-      out.push(`${who}: ${POSE_EN[f.pose]} ${at0}${face}${held}, stays in place for the whole shot.`)
+      const face = at0 === 'out of frame' || BRIEF ? '' : `, ${facingOf(p, f, 0)}`
+      out.push(`${who}: ${POSE_EN[f.pose]} ${at0}${face}${held}${BRIEF ? '.' : ', stays in place for the whole shot.'}`)
       continue
     }
     const { t0, t1 } = f.path
@@ -440,7 +454,8 @@ function merged(p: Project, spans: Span[]): { t0: number; t1: number; end: numbe
 }
 
 /** The English prompt for Seedance / MAGI-2, built from the keyframes and the figures' paths. */
-export function buildPrompt(p: Project): string {
+export function buildPrompt(p: Project, opts: { short?: boolean } = {}): string {
+  BRIEF = !!opts.short
   const keys = p.keys
   const dur = p.shot.duration
   const shots = shotsOf(keys)
@@ -448,7 +463,8 @@ export function buildPrompt(p: Project): string {
   const head = multi
     ? `${shots.length} shots with hard cuts, ${sec(dur)} seconds in total, ${p.shot.aspect}.`
     : `One continuous ${sec(dur)} second shot, ${p.shot.aspect}, no cuts.`
-  const lines: string[] = [FIRST_LINE, '', `${head}${handheld(p.shot.shake)}`]
+  const r = roles(p)
+  const lines: string[] = [firstLine(p.shot.videoRef?.trim() || '@Video1'), ...r, '', `${head}${BRIEF && !p.shot.shake ? '' : handheld(p.shot.shake)}`]
   const bl = blocking(p)
   if (bl.length) lines.push('', 'Blocking:', ...bl)
   lines.push('', multi ? 'Shots:' : 'Camera:')
@@ -464,7 +480,7 @@ export function buildPrompt(p: Project): string {
       if (dur - last > 0.05) spans.push({ t0: last, t1: dur, ease: 'linear', end: dur })
     }
     for (const g of merged(p, spans)) lines.push(line(p, g.t0, g.t1, g.first, g.last))
-    lines.push('', 'Keep the motion smooth and continuous, with no cuts and no extra camera moves.')
+    lines.push('', BRIEF ? 'No cuts, no extra camera moves.' : 'Keep the motion smooth and continuous, with no cuts and no extra camera moves.')
   } else {
     shots.forEach((g, i) => {
       const tS = i === 0 ? 0 : g[0].t
@@ -482,7 +498,7 @@ export function buildPrompt(p: Project): string {
         lines.push(line(p, m.t0, m.t1, m.first, m.last, Math.min(m.end, stop), label))
       })
     })
-    lines.push('', 'Cut only at the times listed, with hard cuts and no transitions. Keep the characters, wardrobe, lighting and location identical in every shot, and no extra camera moves inside a shot.')
+    lines.push('', BRIEF ? 'Hard cuts only at the times listed. Same characters, wardrobe and location in every shot.' : 'Cut only at the times listed, with hard cuts and no transitions. Keep the characters, wardrobe, lighting and location identical in every shot, and no extra camera moves inside a shot.')
   }
   return lines.join('\n').replace(/[\u2013\u2014]/g, '-')
 }

@@ -93,6 +93,7 @@ function cleanShape(s, depth) {
   const o = { id: SID(s.id, uid()), type, name: STR(s.name, 80), x: NUM(s.x), y: NUM(s.y), w: NUM(s.w, 1), h: NUM(s.h, 1), r: NUM(s.r, 0, 0, 1e6), rot: NUM(s.rot, 0, -360, 360),
     a0: NUM(s.a0, 135, -3600, 3600), a1: NUM(s.a1, 225, -3600, 3600), g: s.g ? SID(s.g, null) : null, vis: s.vis !== false, lock: !!s.lock,
     fill: cleanPart(s.fill, base.fill), stroke: cleanPart(s.stroke, base.stroke) };
+  { const mir = SID(s.mir, ''); if (mir) o.mir = mir; } // Resolve: which screen this one mirrors
   if (type === 'poly') { o.pts = Array.isArray(s.pts) ? s.pts.slice(0, 4000).map(p => [NUM(p && p[0], 0, -10, 10), NUM(p && p[1], 0, -10, 10)]) : []; if (s.reg && typeof s.reg === 'object') o.reg = { n: NUM(s.reg.n, 6, 3, 24), star: NUM(s.reg.star, 0, 0, .9) }; }
   if (type === 'combo') { o.op = ['unite', 'subtract', 'intersect', 'exclude'].includes(s.op) ? s.op : 'unite'; o.kids = (depth || 0) < 4 && Array.isArray(s.kids) ? s.kids.slice(0, 1000).map(k => { const c = cleanShape(k, (depth || 0) + 1); c.u = NUM(k && k.u, 0, -100, 100); c.v = NUM(k && k.v, 0, -100, 100); c.uw = NUM(k && k.uw, 1, -100, 100); c.vh = NUM(k && k.vh, 1, -100, 100); return c; }) : []; }
   return o;
@@ -1153,6 +1154,13 @@ function renderSel() {
   // 4 Combine
   if (ss.length >= 2) h += sub('combine', 'Combine into one', `<div class="cmb">${[['unite', 'Unite', '<path d="M4 4h10v6h6v10H10v-6H4z"/>'], ['subtract', 'Subtract', '<path d="M4 4h10v6h-4v4H4z"/><path d="M10 10h10v10H10z" stroke-dasharray="2 2"/>'], ['intersect', 'Intersect', '<path d="M4 4h10v10H4z" stroke-dasharray="2 2"/><path d="M10 10h10v10H10z" stroke-dasharray="2 2"/><path d="M10 10h4v4h-4z" fill="currentColor"/>'], ['exclude', 'Exclude', '<path d="M4 4h10v6h-4v4H4zM14 10h6v10H10v-6h4z"/>']].map(([k, t, ic]) => `<button class="pill" data-comb="${k}" title="${t}: the bottom shape ${k === 'subtract' ? 'minus the ones above it' : k === 'intersect' ? 'only where all overlap' : k === 'exclude' ? 'without where they overlap' : 'joined with the others'}"><svg class="i" viewBox="0 0 24 24">${ic}</svg>${t}</button>`).join('')}</div>
     <p class="hint" style="margin-top:8px">They become one shape with the bottom one's colour. Release brings them back.</p>`, 'combine');
+  // DaVinci Resolve: the RoarMask plugin reads names, mirror pairs and folders (flash groups)
+  if (one && hasFill && s.type !== 'line' && s.type !== 'arc') {
+    const others = S.shapes.filter(x => x.id !== s.id && ['rect', 'ellipse', 'poly', 'combo'].includes(x.type)), gp = grpOf(s);
+    h += sub('resolve', 'DaVinci Resolve', `<div class="row"><label class="fld wide"><span>Mirror of</span><select id="sMir" aria-label="Mirror of">
+      <option value="">Auto (same size, other side)</option>${others.map(x => `<option value="${esc(x.id)}"${s.mir === x.id ? ' selected' : ''}>${esc(x.name || TYPE_NAME[x.type])}</option>`).join('')}</select></label></div>
+      <p class="hint">In Resolve this screen is <b>${esc(s.name || TYPE_NAME[s.type])}</b>${gp ? `, flash group <b>${esc(gp.name)}</b>` : ''}. Folders become flash groups. Export › DaVinci Resolve for the plugin.</p>`, 'arrange');
+  }
   // 5 Arrange: align, flip, mirror, order, folders
   h += sub('arrange', 'Arrange', `<div class="lbl" style="margin-bottom:6px">Align ${one ? 'to the screen' : 'to each other'}</div>
     <div class="row">${[['L', 'aL', 'Left'], ['C', 'aC', 'Centre'], ['R', 'aR', 'Right'], ['T', 'aT', 'Top'], ['M', 'aM', 'Middle'], ['B', 'aB', 'Bottom']].map(([k, ic, t]) => `<button class="round sm" data-align="${k}" title="${t}">${ICON[ic]}</button>`).join('')}
@@ -1199,6 +1207,13 @@ function wireSel(ss) {
   el.querySelectorAll('[data-comb]').forEach(b => b.addEventListener('click', () => combineSel(b.dataset.comb)));
   q('cRel') && q('cRel').addEventListener('click', () => releaseCombo(ss[0]));
   q('aGrp') && q('aGrp').addEventListener('click', groupSel);
+  const mi = q('sMir'); if (mi) mi.addEventListener('change', () => {
+    const a = ss[0], was = a.mir && S.shapes.find(x => x.id === a.mir);
+    if (was && was.mir === a.id) delete was.mir;
+    if (mi.value) { a.mir = mi.value; const b = S.shapes.find(x => x.id === mi.value); if (b) { if (b.mir) { const c = S.shapes.find(x => x.id === b.mir); if (c && c.mir === b.id) delete c.mir; } b.mir = a.id; } }
+    else delete a.mir;
+    commit('Mirror pair'); renderSel();
+  });
   q('aFill') && q('aFill').addEventListener('click', fillScreen);
   el.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => flipSel(b.dataset.flip)));
   el.querySelectorAll('[data-mirror]').forEach(b => b.addEventListener('click', () => mirrorCopy(b.dataset.mirror)));
@@ -1551,6 +1566,19 @@ function svgExport() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${d.w}" height="${d.h}" viewBox="0 0 ${d.w} ${d.h}"${d.hard ? ' shape-rendering="crispEdges"' : ''}><title>${a(d.name)}</title>${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>\n`;
 }
 function exportSvg() { offer(`${safe(S.doc.name)}_${S.doc.w}x${S.doc.h}.svg`, new Blob([svgExport()], { type: 'image/svg+xml' }), 'Export SVG'); }
+function showResolve() {
+  S.sel = []; renderAll(); draw();
+  const d = S.doc, n = S.shapes.filter(x => ['rect', 'ellipse', 'poly', 'combo'].includes(x.type) && x.vis !== false && x.fill && x.fill.m !== 'none').length;
+  openModal(`<h2>DaVinci Resolve<button class="round sm" data-close title="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
+    <p class="hint" style="font-size:14px;line-height:1.5">The RoarMask plugin puts a video into each screen of your mask, mirrors it to the other side and flashes the screens on the beat, all in Resolve's Edit page.</p>
+    <ol class="rsteps"><li><b>Get the plugin</b> below, unzip it and double-click <i>Install Mac</i> or <i>Install Windows</i>.</li>
+      <li>In Resolve: <b>Workspace › Scripts › RoarMask</b>, sign in with this same Roar Account. Your masks are all there.</li>
+      <li>Pick <b>${esc(d.name)}</b> (${d.w} × ${d.h}, ${n} screen${n === 1 ? '' : 's'}) and press <b>«Φτιάξε τα effects»</b>. Set the timeline to ${d.w} × ${d.h}.</li></ol>
+    <p class="hint">Screen names, <b>Mirror of</b> and folders (flash groups) are read from here, so name your screens first.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><a class="pill main" href="resolve/RoarMask_Resolve.zip" download>Get the plugin (.zip)</a>
+      <a class="pill" href="resolve/Egkatastasi.png" target="_blank" rel="noopener">How to install</a><a class="pill" href="resolve/Odigies.png" target="_blank" rel="noopener">How to use</a></div>
+    <p class="hint" style="margin-top:10px">DaVinci Resolve 18 or newer, Mac or Windows. Not signed in? Save the Project file (.json) and use «Από αρχείο» in the plugin.</p>`);
+}
 function saveJson() {
   const blob = new Blob([JSON.stringify({ app: 'RoarMask', v: 2, doc: S.doc, shapes: S.shapes, refSrc: S.doc.ref ? REF.src : undefined }, null, 1)], { type: 'application/json' });
   offer(`${safe(S.doc.name)}.json`, blob, 'Save project');
@@ -1900,6 +1928,7 @@ $('#lDown').addEventListener('click', () => order('bwd'));
 setPane('l', panes.l); setPane('r', panes.r); if (folds._side) setSide(false);
 $('#exportPng').addEventListener('click', exportPng);
 $('#saveJson').addEventListener('click', saveJson);
+$('#resolveBtn').addEventListener('click', showResolve);
 $('#btnProjects').addEventListener('click', openHome);
 $('#docName').addEventListener('input', e => { S.doc.name = e.target.value; });
 $('#docName').addEventListener('change', () => commit('Rename mask'));
