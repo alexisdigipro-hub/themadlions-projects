@@ -877,7 +877,7 @@ function DeliveriesPage() {
                 <div className="deliv-upload" role="status">
                   <div className="deliv-upload-row">
                     <span className="deliv-upload-name">{upload.names.length > 1 ? `File ${upload.i + 1} of ${upload.names.length} · ${upload.names[upload.i]}` : upload.names[0]}</span>
-                    <span className="deliv-upload-pct">{upload.p >= 1 ? 'Making the link…' : `${Math.round(upload.p * 100)}% of ${upload.size > 1e9 ? `${(upload.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(upload.size / 1e6))} MB`}${uploadLeft(upload)}`}</span>
+                    <span className="deliv-upload-pct">{upload.p >= 1 ? 'Making the link…' : upload.p <= 0 ? `Starting… ` : `${upload.p < 0.1 ? (upload.p * 100).toFixed(1) : Math.round(upload.p * 100)}% of ${upload.size > 1e9 ? `${(upload.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(upload.size / 1e6))} MB`}${uploadLeft(upload)}`}</span>
                     <button type="button" className="link small" onClick={() => upload.ctrl.abort()}>Stop</button>
                   </div>
                   <div className="deliv-upload-bar"><i style={{ width: `${Math.round(upload.p * 100)}%` }} /></div>

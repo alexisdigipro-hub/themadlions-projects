@@ -285,6 +285,23 @@ async function stream(req: Request) {
   }
 }
 
+// One piece written to a pCloud upload. pCloud sometimes leaves the first write of a new upload hanging (2 Dec 2026:
+// two minutes, then "connection closed before message completed", so the page stood at 0% and looked dead); a write
+// that has not answered in 25 s is dropped and sent again, up to three times. Writing the same bytes at the same
+// place twice is harmless.
+async function writePiece(url: URL, bytes: ArrayBuffer): Promise<{ result: number; error?: string }> {
+  let last = 'pCloud did not answer'
+  for (let t = 0; t < 3; t++) {
+    try {
+      const res = await fetch(url, { method: 'PUT', body: bytes, signal: AbortSignal.timeout(25000) })
+      return await res.json().catch(() => ({ result: -1, error: `pCloud answered ${res.status}` }))
+    } catch (e) {
+      last = (e as Error)?.name === 'TimeoutError' ? 'pCloud did not answer in time' : 'pCloud dropped the connection'
+    }
+  }
+  return { result: -1, error: last }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: { ...CORS, 'Access-Control-Allow-Headers': CORS['Access-Control-Allow-Headers'] + ', range', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS' } })
   // a signed picture, video or download for Database > pCloud (no sign-in: the signature is the permission)
@@ -378,8 +395,7 @@ Deno.serve(async (req) => {
       url.searchParams.set('access_token', TOKEN)
       url.searchParams.set('uploadid', String(uploadid))
       url.searchParams.set('uploadoffset', String(offset))
-      const res = await fetch(url, { method: 'PUT', body: await file.arrayBuffer() })
-      const out = await res.json().catch(() => ({ result: -1, error: `pCloud answered ${res.status}` }))
+      const out = await writePiece(url, await file.arrayBuffer())
       if (out.result !== 0) return json({ error: out.error ? `pCloud: ${out.error}` : `pCloud error ${out.result}`, code: out.result }, 502)
       return json({ ok: true })
     }
@@ -598,8 +614,7 @@ Deno.serve(async (req) => {
         url.searchParams.set('access_token', FULL)
         url.searchParams.set('uploadid', String(uploadid))
         url.searchParams.set('uploadoffset', String(offset))
-        const res = await fetch(url, { method: 'PUT', body: await file.arrayBuffer() })
-        const out = await res.json().catch(() => ({ result: -1, error: `pCloud answered ${res.status}` }))
+        const out = await writePiece(url, await file.arrayBuffer())
         if (out.result !== 0) return json({ error: out.error ? `pCloud: ${out.error}` : `pCloud error ${out.result}` }, 502)
         return json({ ok: true })
       }
@@ -853,8 +868,7 @@ Deno.serve(async (req) => {
       url.searchParams.set('access_token', tokenFor(String(body.path || '')))
       url.searchParams.set('uploadid', String(uploadid))
       url.searchParams.set('uploadoffset', String(offset))
-      const res = await fetch(url, { method: 'PUT', body: await file.arrayBuffer() })
-      const out = await res.json().catch(() => ({ result: -1, error: `pCloud answered ${res.status}` }))
+      const out = await writePiece(url, await file.arrayBuffer())
       if (out.result !== 0) return json({ error: out.error ? `pCloud: ${out.error}` : `pCloud error ${out.result}`, code: out.result }, 502)
       return json({ ok: true })
     }

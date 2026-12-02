@@ -37,6 +37,11 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: a pCloud upload that stood at 0%)
+- Alex: "it does not upload again" (2.3 GB, 0%). The logs showed it: pCloud left the first piece (upload_write at offset 0) hanging for two minutes, then the function got "connection closed before message completed", the page tried again and the rest went up at about a piece a second. He had stopped two earlier tries before the two minutes were up.
+- src/lib/pcloud.js sendPiece: every piece with a file goes by XMLHttpRequest; no byte leaving for 25 s, or no answer 40 s after the last byte left, ends the piece with an error and the existing retries send it again. A slow line is not cut, only silence. The bar reads "Starting…" before the first piece and one decimal under 10% (8 MB of 2.3 GB is 0.3%, which used to read 0%).
+- supabase/functions/pcloud/index.ts has writePiece (a 25 s limit and three tries inside the function too) in the repo but it is NOT deployed: deploy it with the function's next deploy. The page's own watch above does the job meanwhile.
+
 ## Where we stopped (2 Dec 2026: find a project by typing, in Outbox)
 - Outbox > New delivery and New cost estimation: Project is src/components/ProjectPicker.jsx (type part of the name, Greek accents and capitals ignored, arrows and Enter, the list A to Z) in place of the plain select, whose list of every project was too long to find one in. Use it wherever a project is picked from all projects.
 - Alex thought one project was missing from the list: the list holds every project he may open (visibleProjects), nothing is filtered. He was asked which one.
