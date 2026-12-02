@@ -183,7 +183,7 @@ function DeliveriesPage() {
      sidebar. Marked once the rows are actually on screen, not on mount. */
   useEffect(() => {
     if (rows === undefined) return
-    localStorage.setItem('tml_share_read', new Date().toISOString())
+    try { localStorage.setItem('tml_share_read', new Date().toISOString()) } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event('tml-share-read'))
   }, [rows])
 
