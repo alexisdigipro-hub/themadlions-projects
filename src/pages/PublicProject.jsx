@@ -4,6 +4,7 @@ import { PinGate, ShareProblem, usePublicShare } from '../components/PublicGate.
 import { respondToDelivery } from '../lib/shares.js'
 import { applyThemeChoice } from '../lib/skin.js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../lib/supabaseConfig.js'
+import { safeUrl } from '../lib/safeUrl.js'
 
 // capitals without Greek accents (Alex, 18 Nov: "if you make it capitals yourself, take the accents off"): ΓΙΩΡΓΟΣ, not ΓΙΏΡΓΟΣ
 const upper = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u0307\u0309-\u036f]/g, '').toUpperCase()
@@ -143,7 +144,7 @@ export default function PublicProject() {
             {d.notes && <p className="pjh-notes">{d.notes}</p>}
             {d.links?.length > 0 && (
               <div className="pjh-links">
-                {d.links.map((l, i) => <a key={i} className="pjh-link" href={l.url} target="_blank" rel="noreferrer noopener"><b>{l.title}</b><span className="pjh-dim">{[l.kind, l.note].filter(Boolean).join(' · ')}</span></a>)}
+                {d.links.map((l, i) => <a key={i} className="pjh-link" href={safeUrl(l.url)} target="_blank" rel="noreferrer noopener"><b>{l.title}</b><span className="pjh-dim">{[l.kind, l.note].filter(Boolean).join(' · ')}</span></a>)}
               </div>
             )}
           </Panel>

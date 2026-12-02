@@ -14,6 +14,7 @@ import { invoiceTotals } from '../lib/invoice.js'
 import { ReceiptView } from '../components/Receipt.jsx'
 import { Grip, moveItem, useDragSort } from '../components/DragSort.jsx'
 import { FinancePinGate, FinancePinSettings } from '../components/FinancePin.jsx'
+import { safeUrl } from '../lib/safeUrl.js'
 
 /* The tabs, a glass capsule like the Database's (Alex, 10 Oct): Overview, Invoices (back in Finance, out
    of the side menu), Transactions, Team, then the year and Settings on their own at the end. Recurring
@@ -489,7 +490,7 @@ function FinancePage({ start }) {
                       <td className={`num ${t.type === 'income' ? 'under' : ''}`}>{t.type === 'income' ? '+' : '−'}{money(t.net, cur)}</td>
                       <td className="num muted">{t.vatPct ? money(vatOf(t), cur) : ''}</td>
                       <td className="num">{money(grossOf(t), cur)}</td>
-                      <td className="small">{DOCS.find(([v]) => v === t.doc)?.[1]}{t.docLink && <a className="link" href={t.docLink} target="_blank" rel="noreferrer"> ↗</a>}</td>
+                      <td className="small">{DOCS.find(([v]) => v === t.doc)?.[1]}{t.docLink && <a className="link" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer"> ↗</a>}</td>
                       <td>
                         <select className="input select tiny" value={t.status} onChange={(e) => setStatus(t, e.target.value)}>
                           {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}

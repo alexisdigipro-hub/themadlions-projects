@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { uid } from '../../lib/store.jsx'
+import { safeUrl } from '../../lib/safeUrl.js'
 
 const KINDS = ['Google Drive', 'Google Doc', 'Google Sheet', 'Frame.io', 'Reference', 'Contract', 'Permit', 'Other']
 
@@ -94,7 +95,7 @@ export default function Notes({ hideEmpty = false, startLink = 0, startNotes = 0
           <ul className="link-list">
             {links.map((l) => (
               <li key={l.id}>
-                <a href={l.url} target="_blank" rel="noreferrer">
+                <a href={safeUrl(l.url)} target="_blank" rel="noreferrer">
                   <strong>{l.title}</strong>
                   <span className="muted small">{l.kind}{l.note ? ` · ${l.note}` : ''}</span>
                 </a>

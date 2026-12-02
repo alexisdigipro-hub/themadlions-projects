@@ -18,6 +18,7 @@ import { matchText } from '../lib/library.js'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { deliveryEmail } from '../lib/deliveryEmail.js'
 import EmailWindow from '../components/EmailWindow.jsx'
+import { safeUrl } from '../lib/safeUrl.js'
 
 /* The stages a new delivery can be (Alex, 12 Oct, written his way): RoughCut, PreFinal Cut, Final Deliverables
    (Final Cut taken out, Alex 27 Oct: "it has no meaning"). Older deliveries made as a Final Cut, final files, a
@@ -764,7 +765,7 @@ function DeliveriesPage() {
                 <div className="deliv-tools">
                   {one && <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(r.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>}
                   {one && r.isDelivery && <button className="deliv-tool" title="Email" aria-label="Email" onClick={() => setEmailing(r)}>{tool(ICO.mail, 'Email')}</button>}
-                  {one && <a className="deliv-tool" href={r.url} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
+                  {one && <a className="deliv-tool" href={safeUrl(r.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
                   {editable && r.isDelivery && singleTarget && <button className="deliv-tool" title="Update" aria-label="Update" onClick={() => openDelivery(r)}>{tool(ICO.edit, 'Update')}</button>}
                   {/* held until paid (Alex, 10 Nov): Paid opens the files, Hold until paid takes the links off */}
                   {editable && r.isDelivery && singleTarget && r.data?.stage === 'deliverables' && (r.data?.payLock
@@ -795,7 +796,7 @@ function DeliveriesPage() {
                           </span>
                           <span className="deliv-person-tools">
                             <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(p.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>
-                            <a className="deliv-tool" href={p.url} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>
+                            <a className="deliv-tool" href={safeUrl(p.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>
                             {editable && p.opens !== undefined && (
                               <button className="deliv-tool" title={p.shut ? 'Reopen' : 'Close'} aria-label={p.shut ? 'Reopen' : 'Close'} onClick={() => setShut(p.ref, !p.shut, true)}>{tool(p.shut ? ICO.unlock : ICO.lock, p.shut ? 'Reopen' : 'Close')}</button>
                             )}
@@ -860,7 +861,7 @@ function DeliveriesPage() {
                 <ul className="deliv-files">
                   {draft.files.map((f, i) => (
                     <li key={`${f.url}-${i}`}>
-                      <span><a href={f.url} target="_blank" rel="noreferrer">{f.name}</a></span>
+                      <span><a href={safeUrl(f.url)} target="_blank" rel="noreferrer">{f.name}</a></span>
                       <small className="muted">{f.size > 1e9 ? `${(f.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(f.size / 1e6))} MB`}</small>
                       {remote && <span className="deliv-file-acts">
                         <button type="button" className="btn btn-default btn-sm" disabled={!!upload} onClick={() => { setReplacing(i); replaceRef.current?.click() }} title="Upload a new file in its place; the client's link stays the same">Replace</button>
