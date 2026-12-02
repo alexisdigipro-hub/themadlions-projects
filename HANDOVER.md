@@ -37,6 +37,17 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: RoarLoop in the Lab)
+- Alex sent the sales page of Photism (audio-reactive visuals, $29) and asked for "the same", then narrowed it: a standalone app, online if it suits, where you throw in a picture and it makes the animation loop, living in the Lab. Then: "κάνε merge στο main και βάλε κάρτα στο Lab", "κάντο όπως έχουμε όλα τα υπόλοιπα του lab".
+- RoarLoop (Experiment 15), https://themadlions.com/lab/roarloop/, source `public/site/lab/roarloop/` (index.html, app.css, app.js, no build, no account, nothing uploaded). Our own scenes and name; nothing of Photism's is copied.
+  - A picture (drop, choose or paste) becomes a WebGL texture; twelve fragment-shader scenes in app.js (BODY): Liquid, Breathe, Infinite, Kaleido, Tunnel, Ripple, Prism, Slices, Tiles, Dots, and Aurora and Halo, which are built from five colours of the picture (a small k-means, `palette`). Every scene is driven by one phase 0 to 1 and moves only on whole turns of it (the noise is two takes crossfaded, `lnoise`), so the last frame meets the first. A new scene must keep that rule; check it by exporting and comparing the last frame with the first.
+  - Controls: Strength, loop length 2 to 12 s, format (Original, 1:1, 4:5, 9:16, 16:9), 720p or 1080p, the loop played 1, 2, 4 or 8 times in the file. English and Greek (the browser's language, EL / EN button).
+  - Saving renders frame by frame with WebCodecs into an MP4 (mp4-muxer 5.2.2 vendored as mp4-muxer.js, MIT, its licence beside it): H.264 first, a fixed quality per frame where the encoder has it, and a file is kept only if it holds every frame (an encoder given a bitrate may skip frames); then VP9 in MP4; a browser with no VideoEncoder records the canvas with MediaRecorder instead. WebCodecs needs https.
+  - Checked in Chromium on a computer and at 390 px: every scene draws, an upload, an export (H.264 High, 60 of 60 frames, exactly 2.0 s), the seam of all twelve scenes no bigger than an ordinary frame step. Not run in Safari, Firefox or on a real phone.
+  - Its icon is an infinity sign in the family style (scripts/lab-icons: make.py, out.js, roarloop.svg). Inside the app the accent is lime (#c6ff3d).
+- Also: the Lab page (tile 15, Experiment 15, "Fifteen apps", Greek), the home page's Lab strip (tile 15, `lab.lp`; the open tile's flex went from 9 to 11 so it keeps its width with fifteen tiles, and the long names were already a little cut at 1440 px), Studio (LAB_APPS and the browser apps list, path /lab/roarloop/), site-seo (APPS, sitemap, llms), stats.js on the app's page.
+- Left open: the loop does not react to sound (Photism does); Alex asked for a picture into a loop. Say so if he asks for music.
+
 ## Where we stopped (2 Dec 2026: the four decisions, live)
 Alex said yes to all four and "fix whatever else is needed":
 - AI: src/lib/aiModel.js AI_MODEL claude-opus-5-5 is the default; freshModel reads any saved Claude 3 / 4 model (the old default claude-sonnet-4-6) as it, so nothing has to be changed in Settings.

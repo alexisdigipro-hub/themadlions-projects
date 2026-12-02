@@ -14,6 +14,7 @@ M = {
  'roarref':     ('RoarRef', '<rect x="14" y="20" width="20" height="60" rx="7"/><rect x="40" y="20" width="20" height="60" rx="7"/><rect x="66" y="20" width="20" height="60" rx="7"/>'),
  'roarcast':    ('RoarCast', '<rect x="16" y="16" width="29" height="29" rx="8"/><rect x="55" y="16" width="29" height="29" rx="8"/><rect x="16" y="55" width="29" height="29" rx="8"/><rect x="55" y="55" width="29" height="29" rx="8"/>'),
  'roarmind':    ('RoarMind', '<circle cx="44" cy="44" r="27"/><path d="M64 64l21 21"/>'),
+ 'roarloop':    ('RoarLoop', '<path d="M50 50C42 38 34 30 25 30a20 20 0 0 0 0 40c9 0 17-8 25-20s16-20 25-20a20 20 0 0 1 0 40c-9 0-17-8-25-20z"/>'),
  'roargrab':    ('RoarGrab', '<path d="M50 14v46M32 44l18 18 18-18"/><path d="M18 84h64"/>'),
 }
 def svg(k, r=22):
