@@ -1,3 +1,4 @@
+import ProjectPicker from '../components/ProjectPicker.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
@@ -820,7 +821,7 @@ function DeliveriesPage() {
           <div className="stack">
             <div className={draft.stage === 'deliverables' && !labels.ready ? 'row-2' : 'row-3'}>
               <Field label="Stage"><Select value={draft.stage} onChange={(e) => setStage(e.target.value)} options={STAGES.some((s) => s[0] === draft.stage) ? STAGES : [...STAGES, OLD_STAGES.find((s) => s[0] === draft.stage) || [draft.stage, stageLabel(draft.stage)]]} /></Field>
-              <Field label="Project"><Select value={draft.projectId} onChange={(e) => pickProject(e.target.value)} options={[['', 'Not in the app'], ...projects.map((p) => [p.id, p.title])]} /></Field>
+              <Field label="Project"><ProjectPicker value={draft.projectId} onChange={pickProject} projects={projects} /></Field>
               {/* the record label's folder in "Projects - FinalCuts" (Alex, 27 Oct), read from pCloud; fixed once files are up */}
               {draft.stage === 'deliverables' && labels.ready && (
                 <Field label="Label">
@@ -995,7 +996,7 @@ function DeliveriesPage() {
             {etab === 'content' && (<>
             {/* tidied (Alex, 19 Oct): no explanations, the fields side by side, the opening note one line */}
             <div className="row-3">
-              <Field label="Project"><Select value={edraft.projectId} onChange={(e) => pickEstimateProject(e.target.value)} options={[['', 'Not in the app'], ...projects.map((p) => [p.id, p.title])]} /></Field>
+              <Field label="Project"><ProjectPicker value={edraft.projectId} onChange={pickEstimateProject} projects={projects} /></Field>
               <Field label="Title"><Input value={edraft.title} onChange={(e) => setE('title', e.target.value)} placeholder="Northwind Summer Film" /></Field>
               <Field label="Client"><Input value={edraft.client} onChange={(e) => setE('client', e.target.value)} /></Field>
             </div>

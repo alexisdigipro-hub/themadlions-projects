@@ -37,6 +37,10 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: find a project by typing, in Outbox)
+- Outbox > New delivery and New cost estimation: Project is src/components/ProjectPicker.jsx (type part of the name, Greek accents and capitals ignored, arrows and Enter, the list A to Z) in place of the plain select, whose list of every project was too long to find one in. Use it wherever a project is picked from all projects.
+- Alex thought one project was missing from the list: the list holds every project he may open (visibleProjects), nothing is filtered. He was asked which one.
+
 ## Where we stopped (2 Dec 2026: Finance tidied, first pass)
 - Alex: Finance had grown a mess of buttons, hard to read; the year did nothing on Invoices; make it fresher and more direct. Overview is NOT to be touched until he says what he wants there.
 - One bar per tab, class .fin-tool (NOT .fin-bar, which is the Overview chart's bar): what to show (a segmented), a search, the count and sums, then the few actions; what is used less sits behind a round dots button, src/components/MoreMenu.jsx (items [{ label, note?, onClick }]).
