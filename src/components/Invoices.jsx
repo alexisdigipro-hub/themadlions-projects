@@ -64,6 +64,17 @@ export function InvoicesTab() {
     setDraft(null)
   }
   const remove = (id) => update((s) => { s.finance.invoices = (s.finance.invoices || []).filter((x) => x.id !== id); return s })
+  // The round tick on each invoice marks it paid, or back to sent, without opening it (Alex, 2 Dec).
+  const togglePaid = (inv) => {
+    const paid = inv.status !== 'paid'
+    update((s) => {
+      const list = s.finance.invoices || []
+      const i = list.findIndex((x) => x.id === inv.id)
+      if (i >= 0) list[i] = { ...list[i], status: paid ? 'paid' : 'sent', paidOn: paid ? today : '' }
+      return s
+    })
+    toast(paid ? `#${inv.number} marked paid.` : `#${inv.number} back to unpaid.`)
+  }
   // The stamp is applied to every invoice: an invoice made before a stamp was uploaded still gets
   // the current one when it prints, so Alex can upload once and it shows on all of them.
   const withCompany = (inv) => {
@@ -146,7 +157,11 @@ export function InvoicesTab() {
             const t = invoiceTotals(inv)
             const over = inv.dueDate && inv.status !== 'paid' && inv.dueDate < today
             return (
-              <li key={inv.id} className="inv-tile">
+              <li key={inv.id} className={`inv-tile${inv.status === 'paid' ? ' is-paid' : ''}`}>
+                <button type="button" className={`inv-paid${inv.status === 'paid' ? ' done' : ''}`} onClick={() => togglePaid(inv)}
+                  aria-pressed={inv.status === 'paid'} aria-label={inv.status === 'paid' ? `#${inv.number} is paid. Mark as unpaid` : `Mark #${inv.number} as paid`} title={inv.status === 'paid' ? 'Paid. Tap to mark unpaid' : 'Mark as paid'}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </button>
                 <button type="button" className="inv-tile-main" onClick={() => edit(inv)}>
                   <span className="inv-tile-top"><strong>#{inv.number}</strong><span className={`inv-badge s-${inv.status}`}>{INVOICE_STATUS.find(([v]) => v === inv.status)?.[1] || 'Draft'}</span><b className="inv-tile-sum">{money(t.total, inv.currency)}</b></span>
                   <span className="inv-tile-sub">{[inv.recipient?.name, pName(inv.projectId)].filter(Boolean).join(' · ') || '—'}</span>

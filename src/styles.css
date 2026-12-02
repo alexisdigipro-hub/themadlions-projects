@@ -9218,3 +9218,14 @@ th.num .th-sort { width: 100%; text-align: right; }
 .data-alert-text ul { margin: 6px 0; padding-left: 18px; }
 .data-alert-hint { display: block; opacity: .75; font-size: 13px; }
 @media (max-width: 820px) { .data-alert { flex-direction: column; gap: 10px; } }
+
+/* Invoices: a round tick before each invoice marks it paid without opening it (Alex, 2 Dec) */
+.inv-paid { flex: none; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent); background: transparent; color: transparent; cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .1s; }
+.inv-paid:hover { border-color: var(--ok); color: color-mix(in srgb, var(--ok) 60%, transparent); }
+.inv-paid:active { transform: scale(.92); }
+.inv-paid.done { border-color: var(--ok); background: var(--ok); color: #fff; }
+html[data-theme] body ul.inv-tiles > li.inv-tile { position: relative; }
+@media (max-width: 819px) {
+  html[data-theme] body ul.inv-tiles > li.inv-tile { padding-left: 54px; }
+  .inv-paid { position: absolute; left: 12px; top: 12px; }
+}
