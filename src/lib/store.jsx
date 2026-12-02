@@ -402,18 +402,30 @@ export function StoreProvider({ children }) {
     return () => sub.subscription.unsubscribe()
   }, [])
 
+  /* every row of a workspace's table, a page at a time: the database hands out at most 1,000 rows a request, and
+     Finance passed that (1,815 rows), so part of it, the settings row with the invoice profile and stamp among it,
+     never reached the app, and the next settings save wrote the defaults over it (Alex, 2 Dec 2026) */
+  const allRows = async (table, cols, ws) => {
+    const out = []
+    for (let from = 0; ; from += 1000) {
+      const r = await supabase.from(table).select(cols).eq('workspace_id', ws).order('id').range(from, from + 999)
+      if (r.error) return { data: null, error: r.error }
+      out.push(...(r.data || []))
+      if (!r.data || r.data.length < 1000) return { data: out, error: null }
+    }
+  }
   const loadAll = useCallback(async (ws) => {
     const [w, m, p, e, inv, lib, fin, ntc, wl] = await Promise.all([
       supabase.from('workspaces').select('*').eq('id', ws).single(),
       // the team through team_members(): a colleague's phone and birthday only when they let you see them (member_privacy.sql)
       supabase.rpc('team_members'),
-      supabase.from('projects').select('id, data').eq('workspace_id', ws),
-      supabase.from('events').select('id, data').eq('workspace_id', ws),
+      allRows('projects', 'id, data', ws),
+      allRows('events', 'id, data', ws),
       supabase.from('invites').select('*').eq('workspace_id', ws),
-      supabase.from('library').select('id, kind, data').eq('workspace_id', ws),
-      supabase.from('finance').select('id, kind, data').eq('workspace_id', ws),
-      supabase.from('notices').select('id, data').eq('workspace_id', ws),
-      supabase.from('worklog').select('id, user_id, data').eq('workspace_id', ws),
+      allRows('library', 'id, kind, data', ws),
+      allRows('finance', 'id, kind, data', ws),
+      allRows('notices', 'id, data', ws),
+      allRows('worklog', 'id, user_id, data', ws),
     ])
     if (w.error) throw w.error
     const libRows = lib.error ? [] : lib.data || [] // library table may not exist yet (library.sql not run)
@@ -924,7 +936,11 @@ export function StoreProvider({ children }) {
       )
       if (JSON.stringify(prev.finance?.settings) !== JSON.stringify(next.finance?.settings)) {
         schedule('fs', async () => {
-          const { error } = await supabase.from('finance').upsert({ id: 'settings:' + ws, workspace_id: ws, kind: 'settings', data: next.finance.settings })
+          // laid over what the database holds, never in place of it: a screen that did not load a setting (an old open
+          // tab, a slow load) cannot wipe it any more, as the invoice profile and stamp were once (2 Dec 2026)
+          const { data: cur, error: e0 } = await supabase.from('finance').select('data').eq('id', 'settings:' + ws).maybeSingle()
+          if (e0) throw e0
+          const { error } = await supabase.from('finance').upsert({ id: 'settings:' + ws, workspace_id: ws, kind: 'settings', data: { ...(cur?.data || {}), ...next.finance.settings } })
           if (error) throw error
         })
       }
