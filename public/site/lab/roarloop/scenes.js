@@ -6,12 +6,12 @@
    What a body can use: uv (0..1), p (centred on the Centre, y from -.5 to .5), CA (width / height), SC (the Scale
    slider as a factor, .5 to 2), uScale (0..1), uAmt (Strength 0..1), uAng (Angle, radians), uSeed (Variation),
    img(uv), imgP(p), lum, rot, mir, ss (a smoothstep that also takes its edges the other way round), h21, h22, hash1,
-   lnoise(p, seed), flow(p, travel, seed), voro(p, travel) (packed cells; sets vR, vId, vE), gloss(p, normal, dark, th) (dark polished glass that mirrors the picture), chromeE(p, normal, th) (polished chrome), imgS(uv, slide), blurP(p, radius), edgeP(p, step), bayer(cell), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
+   lnoise(p, seed), flow(p, travel, seed), voro(p, travel) (packed cells; sets vR, vId, vE), gloss(p, normal, dark, th) (dark polished glass that mirrors the picture), chromeE(p, normal, th) (polished chrome), sty(number, p) (ten quick looks of the picture), imgS(uv, slide), blurP(p, radius), edgeP(p, step), bayer(cell), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
 (() => {
 'use strict';
 
 const CATS = [
-  ['flow', 'Flow', 'Ροή'], ['shine', 'Shine', 'Γυαλάδα'], ['depth', 'Depth', 'Βάθος'], ['mirror', 'Mirror', 'Καθρέφτες'], ['glitch', 'Glitch', 'Glitch'],
+  ['flow', 'Flow', 'Ροή'], ['shine', 'Shine', 'Γυαλάδα'], ['vj', 'VJ', 'VJ'], ['depth', 'Depth', 'Βάθος'], ['mirror', 'Mirror', 'Καθρέφτες'], ['glitch', 'Glitch', 'Glitch'],
   ['print', 'Print', 'Τύπωμα'], ['light', 'Light', 'Φως'], ['colour', 'Colour', 'Χρώμα'],
   ['club', 'Club', 'Club'], ['shape', 'Shapes', 'Σχήματα'], ['nature', 'Elements', 'Στοιχεία'], ['space', 'Space', 'Διάστημα'], ['tech', 'Tech', 'Tech'], ['art', 'Art', 'Τέχνη'],
   ['lens', 'Lens', 'Φακός'], ['retro', 'Retro', 'Retro'], ['organic', 'Organic', 'Οργανικά'], ['solid', '3D', '3D'], ['op', 'Pattern', 'Μοτίβα'], ['beam', 'Stage light', 'Φώτα σκηνής'], ['warp', 'Warp', 'Παραμόρφωση'], ['motion', 'Motion', 'Κίνηση']
@@ -56,6 +56,9 @@ const SCENES = [
   ['chromeliquid', 'Liquid chrome', 'Υγρό χρώμιο', 'shine'], ['blacksilk', 'Black silk', 'Μαύρο μετάξι', 'shine'], ['holo', 'Holographic', 'Ολογραφικό', 'shine'], ['inkmarble', 'Ink marble', 'Μελάνι σε νερό', 'shine'],
   ['chromemirror', 'Chrome mirror', 'Καθρέφτης χρωμίου', 'shine'], ['spikes', 'Spikes', 'Καρφιά', 'shine'], ['chromewaves', 'Chrome waves', 'Κύματα χρωμίου', 'shine'], ['prismburst', 'Prism burst', 'Έκρηξη πρίσματος', 'shine'],
   ['nebula', 'Nebula', 'Νεφέλωμα', 'space'], ['starshower', 'Star shower', 'Αστεράκια', 'space'], ['ocean', 'Night ocean', 'Νυχτερινή θάλασσα', 'space'],
+  ['tracker', 'Tracker', 'Ανιχνευτής', 'vj'], ['ignite', 'Ignite', 'Ανάφλεξη', 'vj'], ['goo', 'Goo', 'Γλίτσα', 'vj'], ['styleslice', 'Style slices', 'Φέτες στυλ', 'vj'],
+  ['glyphburst', 'Glyph burst', 'Σύμβολα', 'vj'], ['wireroom', 'Wire room', 'Δωμάτιο από σύρμα', 'vj'], ['windowtrail', 'Windows', 'Παράθυρα', 'vj'], ['panels', 'Panel corridor', 'Διάδρομος οθονών', 'vj'],
+  ['plexus', 'Plexus', 'Plexus', 'vj'], ['videowall', 'Video wall', 'Τοίχος οθονών', 'vj'], ['hypno', 'Hypno lines', 'Ύπνωση', 'vj'], ['lumablobs', 'Luma blobs', 'Κηλίδες φωτός', 'vj'],
   ['whip', 'Whip pan', 'Whip pan', 'lens'], ['vertigo', 'Vertigo', 'Ίλιγγος', 'lens'], ['handheld', 'Handheld', 'Στο χέρι', 'lens'], ['burn', 'Film burn', 'Κάψιμο', 'lens'],
   ['gameboy', 'Pocket game', 'Παιχνιδομηχανή', 'retro'], ['eightbit', '8-bit', '8-bit', 'retro'], ['vector', 'Vector', 'Vector', 'retro'], ['dither', 'Dither', 'Dither', 'retro'],
   ['comic', 'Comic', 'Κόμικ', 'retro'], ['newsprint', 'Newsprint', 'Εφημερίδα', 'retro'], ['blueprint', 'Blueprint', 'Μπλε σχέδιο', 'retro'], ['chalk', 'Chalk', 'Κιμωλία', 'retro'],
@@ -143,6 +146,19 @@ float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
 float bayer(vec2 a){ return b2(.5*a)*.25+b2(a); }
 vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.25,x));
   c=mix(c,uPal[2],smoothstep(.25,.5,x)); c=mix(c,uPal[3],smoothstep(.5,.75,x)); return mix(c,uPal[4],smoothstep(.75,1.,x)); }
+/* Ten quick looks of the picture, by number (0..9): cut-out, thermal, outlines, dots, blueprint, solarised, inked,
+   three tones, negative, relief. For effects that deal a different look to every piece of the frame. */
+vec3 sty(float k, vec2 q){ vec3 c=imgP(q); float l=lum(c);
+  if(k<.5) return vec3(step(.5,l));
+  if(k<1.5) return l<.33 ? mix(vec3(0.,0.,.3),vec3(.7,0.,.6),l*3.) : l<.66 ? mix(vec3(.7,0.,.6),vec3(1.,.5,0.),(l-.33)*3.) : mix(vec3(1.,.5,0.),vec3(1.,1.,.8),(l-.66)*3.);
+  if(k<2.5) return vec3(ss(.05,.3,edgeP(q,.003)));
+  if(k<3.5) return ss(0.,.1,.45*sqrt(l)-length(fract(q*60.)-.5))*c*1.4;
+  if(k<4.5) return vec3(.05,.2,.5)+vec3(.8,.9,1.)*ss(.05,.25,edgeP(q,.003));
+  if(k<5.5) return abs(sin(c*4.712389));
+  if(k<6.5) return floor(c*4.+.5)/4.*(1.-ss(.08,.25,edgeP(q,.003)));
+  if(k<7.5) return pal(l);
+  if(k<8.5) return 1.-c;
+  return vec3(.5+(lum(imgP(q+.004))-lum(imgP(q-.004)))*4.); }
 float glyph(float n, vec2 q){ q=floor(q*vec2(4.,-4.)+2.5);
   if(clamp(q.x,0.,4.)==q.x && clamp(q.y,0.,4.)==q.y){ if(mod(floor(n/exp2(q.x+5.*q.y)),2.)>=1.) return 1.; } return 0.; }
 float ht(vec2 q, float ang, float val, float n){ float r=.72*sqrt(max(val,0.)); return ss(r, r-.12, length(fract(rot(ang)*q*n)-.5)); }
@@ -1387,7 +1403,94 @@ const BODY = {
     vec3 c=imgP(vec2(p.x+w*.06*uAmt*(1.+dy*4.),hz+dy*(1.+w*.5*uAmt)));
     col=c*mix(vec3(.25,.4,.75),vec3(.6),.3)*(.75-dy*.4)+pow(max(w*2.+.2,0.),6.)*lum(c)*2.5*uAmt;
     col+=step(.985,h21(floor(vec2(p.x*z*40.,z*30.))))*pow(.5+.5*sin(th*3.+z*5.),6.)*.5*uAmt*ss(0.,.1,dy); }
-  col+=pal(.85)*exp(-abs(p.y-hz)*60.)*.35*uAmt;`
+  col+=pal(.85)*exp(-abs(p.y-hz)*60.)*.35*uAmt;`,
+  /* ---- vj: tools of the live-visuals trade, driven by the bright parts and the outlines of the picture ---- */
+  tracker: `
+  col=imgP(p)*(1.-.35*uAmt); float st=floor(uPh*8.); float n=mix(3.,7.,uScale);
+  for(int L=0;L<2;L++){ float fl=float(L); float m=n*(1.+fl*.8); vec2 g=p*m+fl*.37; vec2 id=floor(g); vec2 f=fract(g)-.5;
+    float h=h21(id+fl*7.+st*step(.5,h21(id+3.)));
+    if(lum(imgP((id+.5-fl*.37)/m))>.42+.3*h21(id+9.)){
+      vec2 o=(h22(id+5.)-.5)*.2+.03*vec2(sin(th*2.+h*TAU),cos(th*3.+h*5.)); vec2 sz=vec2(.28)+.18*vec2(h,h21(id+1.));
+      vec2 d=abs(f-o)-sz; float box=max(d.x,d.y);
+      col=mix(col,sty(floor(h*10.),p),step(box,0.)*uAmt*.9);
+      col+=ss(.02,0.,abs(box))*.8+ss(.035,0.,abs(box))*step(-.1,min(d.x,d.y));
+      col+=step(abs(f.x-o.x+sz.x-.1),.1)*step(abs(f.y-o.y-sz.y-.035),.015)*.9;
+      col+=ss(.012,0.,min(abs(f.x-o.x),abs(f.y-o.y)))*step(length(f-o),.06)*.8; } }`,
+  ignite: `
+  float look=mod(uSeed,8.); float heat=0.; float w=flow(p*3.,vec2(0.,2.),3.)-.5;
+  for(int i=0;i<10;i++){ float k=float(i)/10.; vec2 q=p-vec2(w*.14*k,k*.28*SC);
+    heat+=(edgeP(q,.004)+ss(.7,1.,lum(imgP(q)))*.3)*(1.-k)*(1.-k); }
+  heat*=uAmt*1.5*(.5+flow(p*5.,vec2(0.,4.),7.));
+  vec3 a=vec3(1.,.2,0.), b=vec3(1.,.9,.3);
+  if(look>.5){ a=vec3(.5,.05,0.); b=vec3(1.,.4,.1); } if(look>1.5){ a=vec3(.8,.5,.05); b=vec3(1.,.95,.6); }
+  if(look>2.5){ a=vec3(.3); b=vec3(1.); } if(look>3.5){ a=vec3(.7,0.,.15); b=vec3(1.,.5,.6); }
+  if(look>4.5){ a=vec3(0.,.25,1.); b=vec3(.7,1.,1.); } if(look>5.5){ a=vec3(.5,0.,1.); b=vec3(1.,.5,.9); }
+  if(look>6.5){ a=vec3(0.,.8,.5); b=vec3(.6,.5,1.); }
+  col=imgP(p)*(1.-.5*uAmt)*(1.-ss(.2,1.,heat)*.5)+mix(a,b,ss(.3,1.2,heat))*ss(.05,.8,heat)*1.3;`,
+  goo: `
+  vec3 c=imgP(p); float w=flow(p*4.*SC,vec2(.3,-1.),2.);
+  float fld=lum(blurP(p,.02))+(w-.5)*.6; float t=.5-.25*uAmt;
+  float rid=abs(sin(fld*22.+w*6.));
+  vec3 g=mix(pal(.35),pal(.9),rid)*(.5+.6*rid)+pow(1.-rid,3.)*.5;
+  col=mix(c*(1.-.6*uAmt),g,ss(t,t+.06,fld));`,
+  styleslice: `
+  float n=floor(mix(3.,14.,uScale)); vec2 q=rot(uAng)*p; float st=floor(uPh*4.);
+  float x=q.x*n+.35*sin(th+q.y*2.)*uAmt; float i=floor(x); float f=fract(x);
+  float k=floor(hash1(i*7.3+st*step(.5,hash1(i+2.)))*10.);
+  col=sty(k,p+rot(-uAng)*vec2(0.,(hash1(i+st)-.5)*.1*uAmt))*(ss(0.,.03,f)*ss(1.,.97,f)*.3+.7);`,
+  glyphburst: `
+  col=imgP(p)*(1.-.3*uAmt);
+  for(int L=0;L<3;L++){ float fl=float(L); float m=(9.+fl*5.)*SC; vec2 g=p*m+fl*3.1; vec2 id=floor(g); float h=h21(id+fl*5.);
+    float t=fract(uPh*(1.+mod(fl,2.))+h); vec2 f=(fract(g)-.5-vec2(cos(h*TAU),sin(h*TAU))*t*.38)/.2;
+    float k=floor(h21(id+2.)*8.);
+    float ch=k<1. ? 4096. : k<2. ? 65600. : k<3. ? 332772. : k<4. ? 15255086. : k<5. ? 23385164. : k<6. ? 15252014. : k<7. ? 13199452. : 11512810.;
+    col+=mix(vec3(.4,1.,.7),pal(.9),.4)*glyph(ch,f)*(1.-t)*ss(.35,.6,lum(imgP((id+.5-fl*3.1)/m)))*uAmt*1.4; }`,
+  wireroom: `
+  vec2 fr=vec2(CA,1.)*.5; vec2 a=abs(p)/fr; float d=max(a.x,a.y)+1e-4; float bw=.42*mix(.7,1.2,uScale);
+  vec3 hc=mix(vec3(.4,1.,.9),pal(.9),.35);
+  if(d<bw){ vec2 u=p/(fr*bw); vec2 g=abs(fract(u*2.+.5)-.5);
+    col=imgP(u*fr)*.4+hc*ss(.03,0.,min(g.x,g.y))*(.5+uAmt*(.5+.5*sin(th*2.))); }
+  else { float z=3.*bw/d; float al=a.x>a.y ? p.y/(fr.y*d) : p.x/(fr.x*d);
+    float l1=ss(.02*z/d*.35,0.,abs(fract(z)-.5)), l2=ss(.012/d,0.,abs(fract(al*2.+.5)-.5));
+    float pulse=ss(.25,0.,abs(fract(z*.25-uPh*2.)-.5));
+    col=hc*(l1+l2)*(.35+1.6*pulse*uAmt)+hc*mod(floor(z)+floor(al*2.+4.),2.)*.1*uAmt*(.4+pulse); }`,
+  windowtrail: `
+  col=imgP(p)*.1;
+  for(int i=0;i<7;i++){ float k=float(6-i); float tt=th-k*.22*(.5+uAmt);
+    vec2 c=vec2(sin(tt)*CA*.22,sin(tt*2.)*.16); vec2 hs=vec2(.34*min(CA,1.3),.26)*SC; vec2 d=abs(p-c)-hs;
+    if(max(d.x,d.y)<0.){ float dim=k<.5 ? 1. : .55;
+      col=p.y-c.y>hs.y-.045 ? mix(vec3(.1,.2,.6),pal(.6),.5)*dim : imgP((p-c)/(hs*2.)*vec2(CA,1.)*.9)*dim;
+      col=mix(vec3(.8)*dim,col,ss(0.,.006,min(-d.x,-d.y))); } }`,
+  panels: `
+  vec2 q=rot(uAng)*p; vec2 a=abs(q)/vec2(max(CA,1.)*.95,1.); float d=max(a.x,a.y)+1e-4; float z=.3/d;
+  float u=a.x>a.y ? q.y/q.x : q.x/q.y; float side=a.x>a.y ? (q.x>0. ? 0. : 1.) : (q.y>0. ? 2. : 3.);
+  vec2 g=vec2(u*2.*SC+2.,z*1.2+uPh*8.); vec2 id=vec2(floor(g.x),mod(floor(g.y),8.)); vec2 f=fract(g)-.5;
+  float h=h21(id+side*13.); float pulse=ss(.3,0.,abs(fract(z*.15-uPh*2.)-.5));
+  vec3 c=h>.75 ? imgP(f*.6+(h22(id)-.5)*.6) : pal(.5+.5*h)*.8;
+  col=c*step(.4-.25*uAmt,h)*ss(.5,.42,max(abs(f.x),abs(f.y)))*ss(0.,.3,d)*(.6+.9*pulse)+pal(.95)*ss(.15,0.,d)*.6;`,
+  plexus: `
+  col=imgP(p)*(1.-.55*uAmt); float ln=0., nd=0.;
+  for(int i=0;i<10;i++){ float fi=float(i);
+    vec2 a=vec2(sin(th*(1.+mod(fi,2.))+fi*2.4)*CA*.42,cos(th*(1.+mod(fi+1.,3.))+fi*1.7)*.42);
+    nd+=ss(.014,.006,length(p-a))+ss(.004,0.,abs(max(abs(p.x-a.x-.05),abs(p.y-a.y-.04))-.022))*.7;
+    for(int j=0;j<10;j++){ if(j>i){ float fj=float(j);
+      vec2 b=vec2(sin(th*(1.+mod(fj,2.))+fj*2.4)*CA*.42,cos(th*(1.+mod(fj+1.,3.))+fj*1.7)*.42);
+      vec2 ab=b-a; float len=length(ab);
+      if(len<.5*SC){ float t=clamp(dot(p-a,ab)/(len*len),0.,1.); ln+=ss(.004,0.,length(p-a-ab*t))*(1.-len/(.5*SC)); } } } }
+  col+=mix(vec3(.3,1.,.7),pal(.9),.35)*(ln*.8+nd*1.2)*(.4+uAmt);`,
+  videowall: `
+  float n=floor(mix(2.,6.,uScale)); vec2 g=uv*n; vec2 id=floor(g); vec2 f=fract(g); float h=h21(id); float t=th+h*TAU;
+  vec2 q=rot(.08*sin(t))*((f-.5)*vec2(CA,1.))*(1.-.25*(.5+.5*sin(t)))+vec2(sin(t),cos(t*2.))*.04;
+  col=mix(imgP(q),sty(floor(h21(id+4.)*10.),q),uAmt)*ss(0.,.02,f.x)*ss(0.,.02,f.y)*ss(1.,.98,f.x)*ss(1.,.98,f.y);`,
+  hypno: `
+  float lp=lum(imgP(p)); col=imgP(p)*.12*(1.-uAmt*.5); float r=length(p), a=atan(p.y,p.x); float n=floor(mix(3.,9.,uScale));
+  for(int i=0;i<18;i++){ float k=float(i)/18.;
+    float rr=(.06+.5*k)*(1.+.25*sin(a*n+th*(1.+mod(float(i),2.))+k*6.+uAng));
+    col+=(.5+.5*cos(TAU*(k+uPh+vec3(0.,.33,.67))))*ss(.004,0.,abs(r-rr))*(.5+.5*k)*mix(1.,lp*2.,.4)*(.5+uAmt); }`,
+  lumablobs: `
+  float l=lum(blurP(p,.012*SC))+(lnoise(p*3.,2.)-.5)*.2*uAmt; float t=.5+.15*sin(th);
+  col=mix(mix(vec3(.02),vec3(.95),ss(t-.01,t+.01,l)),imgP(p),.25*(1.-uAmt));
+  col+=pal(.9)*ss(.03,0.,abs(l-t))*1.2+pal(.6)*ss(.02,0.,abs(l-t-.15))*.6;`
 };
 
 /* The last pass, over whatever the effects made: beat, colour and finish. Its motion follows the same rule. */
