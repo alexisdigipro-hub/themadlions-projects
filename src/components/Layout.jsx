@@ -8,6 +8,7 @@ import { useToast } from './ui.jsx'
 import { backupDue, pcloudBackup } from '../lib/pcloud.js'
 import { syncTeamCrew } from '../lib/teamCrew.js'
 import { remote } from '../lib/supabase.js'
+import DataAlerts from './DataAlerts.jsx'
 import { listenSwipes, swipeTabs } from '../lib/swipeTabs.js'
 import { applyTeamLook, localLook } from '../lib/teamLook.js'
 import { useArrowPages } from '../lib/arrowTabs.js'
@@ -267,6 +268,7 @@ export default function Layout() {
       </aside>
 
       <main className="content">
+        {remote && !viewAs && user?.role === 'admin' && <DataAlerts />}
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>
