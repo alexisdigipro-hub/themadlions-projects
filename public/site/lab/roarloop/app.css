@@ -124,6 +124,7 @@ button{cursor:pointer}
 .foot{margin:16px 2px 0;font-size:12px;color:var(--muted)}
 
 .cats.grades{flex-wrap:wrap;overflow:visible;margin:0 0 6px;padding:0}
+.cats.pick button[aria-pressed="true"]{background:#363a42;border-color:#363a42;color:var(--fg)}
 .cats.grades button:active{background:var(--fg);color:#0b0c0e}
 .cw{-webkit-appearance:none;appearance:none;flex:none;width:40px;height:24px;border:1px solid var(--line);border-radius:999px;background:transparent;padding:0;overflow:hidden;cursor:pointer}
 .cw::-webkit-color-swatch-wrapper{padding:0}

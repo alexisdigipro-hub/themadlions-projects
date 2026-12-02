@@ -12,6 +12,13 @@ const { CATS, SCENES, HEAD, TAIL, BODY, POST } = window.RL;
 const T = {
   en: { tag: 'A picture in, a loop out.', open: 'Choose a picture', hint: 'Drop a picture here, or choose one', drop: 'Drop the picture',
     surprise: 'Surprise me', reset: 'Reset', stack: 'Effects, one on top of the other', none: 'Empty', off: 'Take this one off',
+    mix: 'Mix', off: 'Start point', soft: 'Mask softness', blend: 'Blend with what is under it', mask: 'Where it shows', mod: 'Strength over the loop',
+    b0: 'Normal', b1: 'Screen', b2: 'Multiply', b3: 'Add', b4: 'Overlay', b5: 'Difference', b6: 'Lighten', b7: 'Darken',
+    k0: 'Everywhere', k1: 'Centre', k2: 'Edges', k3: 'Top', k4: 'Bottom', k5: 'Left', k6: 'Right', k7: 'Bright parts', k8: 'Dark parts',
+    m0: 'Steady', m1: 'Breathing', m2: 'On the beat',
+    cam: 'Camera', czoom: 'Push in', cpx: 'Drift across', cpy: 'Drift up', croll: 'Roll',
+    edge: 'Past the edges', e0: 'Mirror', e1: 'Tile', sym: 'Symmetry', s0: 'Off', s1: 'Left, right', s2: 'Up, down', s3: 'Four ways',
+    bars: 'Cinema bars', pix: 'Pixels', flicker: 'Flicker', spin: 'Kick turn', bhue: 'New hue on every beat', binv: 'Negative on every beat', hq: 'Higher quality, bigger file',
     fx: 'Effect', fxset: 'This effect', amt: 'Strength', scale: 'Scale', ang: 'Angle', seed: 'Variation', speed: 'Speed', rev: 'Backwards',
     pic: 'Picture', zoom: 'Zoom', px: 'Move across', py: 'Move up', prot: 'Turn', flip: 'Mirror it',
     cen: 'Centre', cx: 'Across', cy: 'Up', cenhint: 'Or drag on the picture to move the centre of the effect.',
@@ -31,6 +38,13 @@ const T = {
     plays: 'plays {n}×' },
   el: { tag: 'Μπαίνει εικόνα, βγαίνει loop.', open: 'Διάλεξε εικόνα', hint: 'Ρίξε εδώ μια εικόνα, ή διάλεξε μία', drop: 'Άφησε την εικόνα',
     surprise: 'Τυχαίο', reset: 'Από την αρχή', stack: 'Εφέ, το ένα πάνω στο άλλο', none: 'Κενό', off: 'Βγάλε αυτό το εφέ',
+    mix: 'Ανάμειξη', off: 'Σημείο εκκίνησης', soft: 'Απαλότητα μάσκας', blend: 'Ανάμειξη με το από κάτω', mask: 'Πού φαίνεται', mod: 'Ένταση μέσα στο loop',
+    b0: 'Κανονικό', b1: 'Screen', b2: 'Multiply', b3: 'Πρόσθεση', b4: 'Overlay', b5: 'Διαφορά', b6: 'Πιο φωτεινό', b7: 'Πιο σκούρο',
+    k0: 'Παντού', k1: 'Κέντρο', k2: 'Άκρες', k3: 'Πάνω', k4: 'Κάτω', k5: 'Αριστερά', k6: 'Δεξιά', k7: 'Φωτεινά', k8: 'Σκούρα',
+    m0: 'Σταθερή', m1: 'Ανασαίνει', m2: 'Στον ρυθμό',
+    cam: 'Κάμερα', czoom: 'Πλησίασμα', cpx: 'Οριζόντια κίνηση', cpy: 'Κάθετη κίνηση', croll: 'Κλίση',
+    edge: 'Έξω από τις άκρες', e0: 'Καθρέφτης', e1: 'Πλακάκι', sym: 'Συμμετρία', s0: 'Όχι', s1: 'Δεξιά, αριστερά', s2: 'Πάνω, κάτω', s3: 'Τετραπλή',
+    bars: 'Μπάρες σινεμά', pix: 'Pixels', flicker: 'Τρεμόπαιγμα', spin: 'Στροφή στον χτύπο', bhue: 'Νέα απόχρωση σε κάθε χτύπο', binv: 'Αρνητικό σε κάθε χτύπο', hq: 'Υψηλότερη ποιότητα, μεγαλύτερο αρχείο',
     fx: 'Εφέ', fxset: 'Αυτό το εφέ', amt: 'Ένταση', scale: 'Κλίμακα', ang: 'Γωνία', seed: 'Παραλλαγή', speed: 'Ταχύτητα', rev: 'Ανάποδα',
     pic: 'Εικόνα', zoom: 'Zoom', px: 'Δεξιά, αριστερά', py: 'Πάνω, κάτω', prot: 'Στροφή', flip: 'Καθρέφτισμα',
     cen: 'Κέντρο', cx: 'Οριζόντια', cy: 'Κάθετα', cenhint: 'Ή σύρε πάνω στην εικόνα για να μετακινήσεις το κέντρο του εφέ.',
@@ -55,18 +69,19 @@ const t = (k, v) => { let s = (T[lang] && T[lang][k]) || T.en[k] || k; if (v) fo
 const sceneName = id => { const s = SCENES.find(x => x[0] === id); return s ? (lang === 'el' ? s[2] : s[1]) : t('none'); };
 
 /* ---------- state ---------- */
-const layer = (scene, o) => Object.assign({ scene: scene || '', amt: .6, scale: .5, speed: 1, ang: 0, seed: 0, rev: false }, o);
+const layer = (scene, o) => Object.assign({ scene: scene || '', amt: .6, scale: .5, speed: 1, ang: 0, seed: 0, rev: false, mix: 1, blend: 0, mask: 0, soft: .3, off: 0, mod: 0 }, o);
 const fresh = () => ({
   layers: [layer('liquid'), layer(''), layer('')],
   pic: { zoom: 1, x: 0, y: 0, rot: 0, flip: false }, cen: { x: 0, y: 0 },
   col: { bri: 0, con: 0, hi: 0, sh: 0, gam: 0, fade: 0, sat: 0, vib: 0, hue: 0, cyc: 0, temp: 0, gm: 0, bw: 0, inv: false,
     cz: 0, czc: '#ff3d9a', st: 0, shc: '#12507a', hic: '#ffab4a', tint: 0, poster: 0 },
-  fin: { glow: 0, split: 0, vig: 0, grain: 0, scan: 0, sharp: 0, soft: 0 },
-  beat: { n: 0, flash: .5, punch: .5, shake: 0 },
-  len: 6, bpm: 0, beats: 8, bounce: false, fmt: 'orig'
+  fin: { glow: 0, split: 0, vig: 0, grain: 0, scan: 0, sharp: 0, soft: 0, bars: 0, pix: 0, flicker: 0 },
+  beat: { n: 0, flash: .5, punch: .5, shake: 0, spin: 0, hue: false, inv: false },
+  cam: { zoom: 0, x: 0, y: 0, roll: 0 },
+  len: 6, bpm: 0, beats: 8, bounce: false, fmt: 'orig', sym: 0, edge: 0
 });
-const state = Object.assign(fresh(), { cur: 0, cat: 'flow', q: 1080, fps: 30, rep: 4, playing: true, imgA: .8 });
-const LOOK_KEYS = ['layers', 'pic', 'cen', 'col', 'fin', 'beat', 'len', 'bpm', 'beats', 'bounce', 'fmt'];
+const state = Object.assign(fresh(), { cur: 0, cat: 'flow', q: 1080, fps: 30, rep: 4, hq: false, playing: true, imgA: .8 });
+const LOOK_KEYS = ['layers', 'pic', 'cen', 'col', 'fin', 'beat', 'cam', 'len', 'bpm', 'beats', 'bounce', 'fmt', 'sym', 'edge'];
 const FMTS = { orig: 0, '1:1': 1, '4:5': .8, '9:16': .5625, '16:9': 16 / 9 };
 const loopLen = () => state.bpm > 0 ? state.beats * 60 / state.bpm : state.len;
 let phase = 0, lastNow = 0, busy = false, cancelled = false, lastUrl = '';
@@ -93,7 +108,7 @@ function build(fs, names) {
 }
 function program(id) {
   if (!(id in progs)) {
-    try { progs[id] = build(HEAD + BODY[id] + TAIL, ['uTex', 'uRes', 'uCen', 'uImgA', 'uPh', 'uAmt', 'uScale', 'uAng', 'uSeed', 'uFlip', 'uPic', 'uPal[0]']); }
+    try { progs[id] = build(HEAD + BODY[id] + TAIL, ['uTex', 'uRes', 'uCen', 'uImgA', 'uPh', 'uAmt', 'uScale', 'uAng', 'uSeed', 'uFlip', 'uPic', 'uEdge', 'uMix', 'uBlend', 'uMask', 'uSoft', 'uPal[0]']); }
     catch (e) { console.error('roarloop', id, e.message); progs[id] = null; }
   }
   return progs[id];
@@ -109,7 +124,7 @@ function initGl() {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   picTex = tex();
   for (let i = 0; i < 2; i++) { const x = tex(), fb = gl.createFramebuffer(); F.push({ tex: x, fb }); }
-  post = build(POST, ['uTex', 'uRes', 'uPh', 'uScan', 'uC1', 'uC2', 'uC3', 'uC4', 'uC5', 'uCz', 'uShC', 'uHiC', 'uF1', 'uB', 'uPal[0]']);
+  post = build(POST, ['uTex', 'uRes', 'uPh', 'uScan', 'uC1', 'uC2', 'uC3', 'uC4', 'uC5', 'uCz', 'uShC', 'uHiC', 'uF1', 'uB', 'uX1', 'uX2', 'uCam', 'uPal[0]']);
 }
 function targets(w, h) {
   if (w === fw && h === fh) return;
@@ -137,9 +152,12 @@ function frame(ph, o) {
   Ls.forEach((L, i) => {
     const { p, u } = program(L.scene);
     gl.bindFramebuffer(gl.FRAMEBUFFER, F[i % 2].fb); gl.useProgram(p); gl.bindTexture(gl.TEXTURE_2D, src);
-    let lp = (g * L.speed) % 1; if (L.rev) lp = (1 - lp) % 1;
+    let lp = (g * L.speed + (L.off || 0)) % 1; if (L.rev) lp = (1 - lp) % 1;
+    /* the strength may breathe once a loop or hit on every beat: whole turns again, so the loop still closes */
+    const bn = state.beat.n || 4, amt = L.amt * (o.plain || !L.mod ? 1 : L.mod === 1 ? .5 - .5 * Math.cos(2 * Math.PI * ph) : Math.exp(-4 * ((ph * bn) % 1)));
     gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uPh, lp);
-    gl.uniform1f(u.uAmt, L.amt); gl.uniform1f(u.uScale, L.scale); gl.uniform1f(u.uAng, L.ang * DEG); gl.uniform1f(u.uSeed, L.seed);
+    gl.uniform1f(u.uEdge, o.plain ? 0 : state.edge); gl.uniform1f(u.uMix, o.plain ? 1 : L.mix); gl.uniform1f(u.uBlend, o.plain ? 0 : L.blend); gl.uniform1f(u.uMask, o.plain ? 0 : L.mask); gl.uniform1f(u.uSoft, L.soft);
+    gl.uniform1f(u.uAmt, amt); gl.uniform1f(u.uScale, L.scale); gl.uniform1f(u.uAng, L.ang * DEG); gl.uniform1f(u.uSeed, L.seed);
     gl.uniform2f(u.uCen, o.plain ? 0 : state.cen.x * ca * .5, o.plain ? 0 : state.cen.y * .5);
     if (first && !o.plain) { const P = state.pic; gl.uniform1f(u.uImgA, state.imgA); gl.uniform4f(u.uPic, P.zoom, P.x * .5, P.y * .5, P.rot * DEG); gl.uniform1f(u.uFlip, P.flip ? -1 : 1); }
     else { gl.uniform1f(u.uImgA, first ? state.imgA : ca); gl.uniform4f(u.uPic, 1, 0, 0, 0); gl.uniform1f(u.uFlip, 1); }
@@ -158,6 +176,9 @@ function frame(ph, o) {
   gl.uniform3fv(u.uCz, rgb(C.czc)); gl.uniform3fv(u.uShC, rgb(C.shc)); gl.uniform3fv(u.uHiC, rgb(C.hic));
   gl.uniform4f(u.uF1, z ? 0 : N.glow, z ? 0 : N.split, z ? 0 : N.vig, z ? 0 : N.grain);
   gl.uniform4f(u.uB, z ? 0 : B.n, B.flash, B.punch, z ? 0 : B.shake);
+  gl.uniform4f(u.uX1, z ? 0 : state.sym, z ? 0 : N.bars, z ? 0 : N.pix, z ? 0 : N.flicker);
+  gl.uniform4f(u.uX2, z || !B.hue ? 0 : 1, z || !B.inv ? 0 : 1, z ? 0 : B.spin, 0);
+  const K = state.cam; gl.uniform4f(u.uCam, z ? 0 : K.zoom, z ? 0 : K.x, z ? 0 : K.y, z ? 0 : K.roll);
   gl.uniform3fv(u['uPal[0]'], palF);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -316,7 +337,7 @@ async function pickCodec(w, h, fps, bitrate) {
 async function save() {
   if (busy) { cancelled = true; return; }
   const fps = state.fps, n = frames(), total = n * state.rep, [w, h] = outSize();
-  const bitrate = Math.round(w * h * fps * .17);
+  const bitrate = Math.round(w * h * fps * (state.hq ? .32 : .17));
   const btn = $('#export'), keepW = cv.width, keepH = cv.height;
   busy = true; cancelled = false; btn.textContent = t('cancel'); $('#again').hidden = true; progress(0);
   try {
@@ -343,7 +364,7 @@ async function saveFrames(pick, w, h, fps, n, total) {
   const M = window.Mp4Muxer;
   const muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), video: { codec: pick.mux, width: w, height: h, frameRate: fps }, fastStart: 'in-memory' });
   let fail = null, count = 0;
-  const q = pick.mode === 'quantizer' ? (pick.mux === 'avc' ? { avc: { quantizer: 21 } } : { vp9: { quantizer: 26 } }) : {};
+  const q = pick.mode === 'quantizer' ? (pick.mux === 'avc' ? { avc: { quantizer: state.hq ? 16 : 21 } } : { vp9: { quantizer: state.hq ? 20 : 26 } }) : {};
   const enc = new VideoEncoder({ output: (chunk, meta) => { count++; muxer.addVideoChunk(chunk, meta); }, error: e => { fail = e; } });
   enc.configure(pick.cfg);
   for (let i = 0; i < total && !cancelled && !fail; i++) {
@@ -394,21 +415,23 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const changed = () => { if (!state.playing) draw(); };
 /* the sliders of each group: key, from, to, step, how the value reads, and its label when that is not the key */
 const SLIDERS = {
-  fx: [['amt', 0, 1, .01, 'pct'], ['scale', 0, 1, .01, 'pct'], ['ang', -180, 180, 1, 'deg'], ['seed', 0, 24, 1, 'int']],
+  fx: [['amt', 0, 1, .01, 'pct'], ['scale', 0, 1, .01, 'pct'], ['ang', -180, 180, 1, 'deg'], ['seed', 0, 24, 1, 'int'], ['off', 0, 1, .01, 'pct'], ['mix', 0, 1, .01, 'pct']],
+  fxm: [['soft', 0, 1, .01, 'pct']],
+  cam: [['zoom', 0, 1, .01, 'pct', 'czoom'], ['x', -1, 1, .01, 'pct', 'cpx'], ['y', -1, 1, .01, 'pct', 'cpy'], ['roll', -1, 1, .01, 'pct', 'croll']],
   pic: [['zoom', .5, 3, .01, 'x', 'zoom'], ['x', -1, 1, .01, 'pct', 'px'], ['y', -1, 1, .01, 'pct', 'py'], ['rot', -180, 180, 1, 'deg', 'prot']],
   cen: [['x', -1, 1, .01, 'pct', 'cx'], ['y', -1, 1, .01, 'pct', 'cy']],
   col: [['bri', -1, 1, .01, 'pct'], ['con', -1, 1, .01, 'pct'], ['hi', -1, 1, .01, 'pct'], ['sh', -1, 1, .01, 'pct'], ['gam', -1, 1, .01, 'pct'], ['fade', 0, 1, .01, 'pct'],
     ['sat', -1, 1, .01, 'pct'], ['vib', -1, 1, .01, 'pct'], ['hue', -180, 180, 1, 'deg'], ['temp', -1, 1, .01, 'pct'], ['gm', -1, 1, .01, 'pct'], ['bw', 0, 1, .01, 'pct']],
   tone: [['cz', 0, 1, .01, 'pct'], ['st', 0, 1, .01, 'pct'], ['tint', 0, 1, .01, 'pct'], ['poster', 0, 1, .01, 'pct']],
-  fin: [['glow', 0, 1, .01, 'pct'], ['split', 0, 1, .01, 'pct'], ['sharp', 0, 1, .01, 'pct'], ['soft', 0, 1, .01, 'pct'], ['vig', 0, 1, .01, 'pct'], ['grain', 0, 1, .01, 'pct'], ['scan', 0, 1, .01, 'pct']],
-  beat: [['flash', 0, 1, .01, 'pct'], ['punch', 0, 1, .01, 'pct'], ['shake', 0, 1, .01, 'pct']]
+  fin: [['glow', 0, 1, .01, 'pct'], ['split', 0, 1, .01, 'pct'], ['sharp', 0, 1, .01, 'pct'], ['soft', 0, 1, .01, 'pct'], ['vig', 0, 1, .01, 'pct'], ['grain', 0, 1, .01, 'pct'], ['scan', 0, 1, .01, 'pct'], ['bars', 0, 1, .01, 'pct'], ['pix', 0, 1, .01, 'pct'], ['flicker', 0, 1, .01, 'pct']],
+  beat: [['flash', 0, 1, .01, 'pct'], ['punch', 0, 1, .01, 'pct'], ['shake', 0, 1, .01, 'pct'], ['spin', 0, 1, .01, 'pct']]
 };
-const obj = g => g === 'fx' ? state.layers[state.cur] : state[g === 'tone' ? 'col' : g];
+const obj = g => g === 'fx' || g === 'fxm' ? state.layers[state.cur] : state[g === 'tone' ? 'col' : g];
 const show = (v, f) => f === 'pct' ? String(Math.round(v * 100)) : f === 'deg' ? Math.round(v) + '°' : f === 'x' ? v.toFixed(2) + '×' : String(v);
 const syncs = [];
 function sliders(group) {
   const box = $('#g-' + group); if (!box) return;
-  const base = group === 'fx' ? layer('') : fresh()[group === 'tone' ? 'col' : group];
+  const base = group === 'fx' || group === 'fxm' ? layer('') : fresh()[group === 'tone' ? 'col' : group];
   for (const [key, min, max, step, fmt, label] of SLIDERS[group]) {
     const row = el('label', 'sl'), name = el('span', 'sl-n', t(label || key)), out = el('output', null), r = el('input', 'range');
     r.type = 'range'; r.min = min; r.max = max; r.step = step;
@@ -434,6 +457,13 @@ function toggle(box, labelKey, get, set) {
   const sync = () => b.setAttribute('aria-checked', String(!!get()));
   b.onclick = () => { set(!get()); sync(); changed(); };
   box.append(el('span', null, t(labelKey)), b); sync(); syncs.push(sync);
+}
+/* a handful of choices as buttons that wrap onto rows */
+function chips(box, items, get, set) {
+  box.textContent = ''; box.className = 'cats grades pick'; box.setAttribute('role', 'radiogroup');
+  const sync = () => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(items[i][0] === get()))); };
+  for (const [val, label] of items) { const b = el('button', null, label); b.type = 'button'; b.onclick = () => { set(val); sync(); changed(); }; box.appendChild(b); }
+  sync(); syncs.push(sync);
 }
 /* a colour to pick, beside its name */
 function swatch(box, key, labelKey) {
@@ -547,6 +577,14 @@ function texts() {
   toggle($('#rev'), 'rev', () => L().rev, v => { L().rev = v; });
   toggle($('#flip'), 'flip', () => state.pic.flip, v => { state.pic.flip = v; });
   toggle($('#inv'), 'inv', () => state.col.inv, v => { state.col.inv = v; });
+  chips($('#blend'), [0, 1, 2, 3, 4, 5, 6, 7].map(v => [v, t('b' + v)]), () => L().blend, v => { L().blend = v; });
+  chips($('#mask'), [0, 1, 2, 3, 4, 5, 6, 7, 8].map(v => [v, t('k' + v)]), () => L().mask, v => { L().mask = v; });
+  seg($('#mod'), [0, 1, 2].map(v => [v, t('m' + v)]), () => L().mod, v => { L().mod = v; changed(); });
+  seg($('#edge'), [0, 1].map(v => [v, t('e' + v)]), () => state.edge, v => { state.edge = v; changed(); });
+  seg($('#sym'), [0, 1, 2, 3].map(v => [v, t('s' + v)]), () => state.sym, v => { state.sym = v; changed(); }, true);
+  toggle($('#bhue'), 'bhue', () => state.beat.hue, v => { state.beat.hue = v; });
+  toggle($('#binv'), 'binv', () => state.beat.inv, v => { state.beat.inv = v; });
+  toggle($('#hq'), 'hq', () => state.hq, v => { state.hq = v; });
   swatch($('#czc'), 'czc', 'czc'); swatch($('#shc'), 'shc', 'shc'); swatch($('#hic'), 'hic', 'hic'); buildGrades();
   toggle($('#bounce'), 'bounce', () => state.bounce, v => { state.bounce = v; });
   seg($('#cyc'), [0, 1, 2, 3].map(v => [v, String(v)]), () => state.col.cyc, v => { state.col.cyc = v; changed(); });

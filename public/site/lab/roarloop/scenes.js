@@ -78,7 +78,7 @@ const SCENES = [
 ];
 
 const HEAD = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes, uCen; uniform float uImgA, uPh, uAmt, uScale, uAng, uSeed, uFlip; uniform vec4 uPic; uniform vec3 uPal[5];
+uniform sampler2D uTex; uniform vec2 uRes, uCen; uniform float uImgA, uPh, uAmt, uScale, uAng, uSeed, uFlip, uEdge, uMix, uBlend, uMask, uSoft; uniform vec4 uPic; uniform vec3 uPal[5];
 varying vec2 vUv;
 const float TAU = 6.28318530718;
 float CA, SC;
@@ -100,7 +100,7 @@ float lnoise(vec2 q, float seed){ const float Z=1.5; float z=uPh*Z+seed+uSeed*7.
 float flow(vec2 q, vec2 vel, float seed){ float z=seed+uSeed*7.;
   float n=mix(fbm(vec3(q-vel*uPh,z)), fbm(vec3(q-vel*(uPh-1.),z)), uPh);
   return (n-.5)/sqrt(uPh*uPh+(1.-uPh)*(1.-uPh))+.5; }
-vec2 mir(vec2 u){ return 1.-abs(mod(u,2.)-1.); }
+vec2 mir(vec2 u){ return uEdge>.5 ? fract(u) : 1.-abs(mod(u,2.)-1.); }
 vec2 cov(vec2 uv){ vec2 s=vec2(1.); if(CA>uImgA) s.y=uImgA/CA; else s.x=CA/uImgA;
   vec2 q=rot(uPic.w)*((uv-.5)*vec2(CA,1.))/uPic.x; q/=vec2(CA,1.); q.x*=uFlip; return q*s+.5-uPic.yz; }
 vec3 img(vec2 uv){ return texture2D(uTex, mir(cov(uv))).rgb; }
@@ -123,8 +123,21 @@ vec3 scene(vec2 uv, vec2 p, float th){ vec3 col;
 `;
 const TAIL = `
   return col; }
+/* What every effect shares: how much of it goes over what was there (Mix), how the two combine (Blend), and where (Mask). */
 void main(){ CA=uRes.x/uRes.y; SC=exp2((uScale-.5)*2.); vec2 p=(vUv-.5)*vec2(CA,1.)-uCen;
-  gl_FragColor=vec4(clamp(scene(vUv,p,uPh*TAU),0.,1.),1.); }`;
+  vec3 c=clamp(scene(vUv,p,uPh*TAU),0.,1.); vec3 b=img(vUv); vec3 o=c;
+  if(uBlend>.5){
+    if(uBlend<1.5) o=1.-(1.-b)*(1.-c); else if(uBlend<2.5) o=b*c; else if(uBlend<3.5) o=min(b+c,1.);
+    else if(uBlend<4.5) o=mix(2.*b*c,1.-2.*(1.-b)*(1.-c),step(.5,b)); else if(uBlend<5.5) o=abs(b-c);
+    else if(uBlend<6.5) o=max(b,c); else o=min(b,c); }
+  float m=uMix;
+  if(uMask>.5){ float r=length(p)/(.5*min(CA,1.)); float s=uSoft*.5+.01; float k;
+    if(uMask<1.5) k=1.-ss(.7-s,.7+s,r); else if(uMask<2.5) k=ss(.7-s,.7+s,r);
+    else if(uMask<3.5) k=ss(-s,s,p.y); else if(uMask<4.5) k=1.-ss(-s,s,p.y);
+    else if(uMask<5.5) k=1.-ss(-s,s,p.x); else if(uMask<6.5) k=ss(-s,s,p.x);
+    else if(uMask<7.5) k=ss(.5-s,.5+s,lum(b)); else k=1.-ss(.5-s,.5+s,lum(b));
+    m*=k; }
+  gl_FragColor=vec4(mix(b,o,m),1.); }`;
 
 const BODY = {
   /* ---- flow ---- */
@@ -1231,7 +1244,7 @@ const BODY = {
 
 /* The last pass, over whatever the effects made: beat, colour and finish. Its motion follows the same rule. */
 const POST = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uC3, uC4, uC5, uF1, uB; uniform vec3 uPal[5], uCz, uShC, uHiC;
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uC3, uC4, uC5, uF1, uB, uX1, uX2, uCam; uniform vec3 uPal[5], uCz, uShC, uHiC;
 varying vec2 vUv;
 const float TAU = 6.28318530718;
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
@@ -1241,9 +1254,15 @@ vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.2
   c=mix(c,uPal[2],smoothstep(.25,.5,x)); c=mix(c,uPal[3],smoothstep(.5,.75,x)); return mix(c,uPal[4],smoothstep(.75,1.,x)); }
 void main(){
   float env = uB.x>0. ? exp(-5.*fract(uPh*uB.x)) : 0.;
-  vec2 c=vUv-.5;
+  vec2 c=vUv-.5; float t=uPh*TAU; float as=uRes.x/uRes.y;
+  if(uX1.x>.5){ if(uX1.x<1.5) c.x=-abs(c.x); else if(uX1.x<2.5) c.y=abs(c.y); else c=vec2(-abs(c.x),abs(c.y)); }
+  /* the camera over everything: a slow push, a drift, a roll, and a small kick of a turn on the beat */
+  float ra=uCam.w*.3*sin(t)+env*uX2.z*.08; float cr=cos(ra), sr=sin(ra);
+  vec2 q=c*vec2(as,1.); q=vec2(cr*q.x-sr*q.y,sr*q.x+cr*q.y);
+  q*=1.-uCam.x*.25*(.5-.5*cos(t))-.12*max(abs(uCam.y),max(abs(uCam.z),abs(uCam.w)))-.04*uX2.z;
+  q+=vec2(uCam.y*sin(t),uCam.z*cos(t))*.1; c=q/vec2(as,1.);
+  if(uX1.z>0.){ float n=floor(mix(240.,24.,uX1.z)); vec2 g=vec2(n*as,n); c=(floor(c*g)+.5)/g; }
   c*=1.-env*uB.z*.09-uB.w*.03;
-  float t=uPh*TAU;
   c+=vec2(sin(t*7.)+sin(t*13.+1.), cos(t*9.)+sin(t*17.+2.))*uB.w*.007;
   vec2 uv=c+.5; vec2 d=c*uF1.y*.035;
   vec3 col=vec3(texture2D(uTex,uv+d).r, texture2D(uTex,uv).g, texture2D(uTex,uv-d).b);
@@ -1268,7 +1287,7 @@ void main(){
   col=mix(vec3(lum(col)),col,1.+uC1.z);
   float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b));
   col=mix(vec3(lum(col)),col,1.+uC3.x*(1.-clamp(mx-mn,0.,1.)));
-  col=hueRot(col,uC1.w+uC2.x*t);
+  col=hueRot(col,uC1.w+uC2.x*t+uX2.x*floor(uPh*uB.x)/max(uB.x,1.)*TAU);
   col=mix(col,vec3(lum(col)),uC4.z);
   col=mix(col,uCz*(lum(col)*1.5+.04),uC4.w);
   float l1=clamp(lum(col),0.,1.);
@@ -1277,8 +1296,11 @@ void main(){
   col=mix(col,col*.8+.15,uC3.w);
   if(uC5.y>0.){ float n=floor(mix(20.,2.,uC5.y)); col=floor(clamp(col,0.,1.)*n+.5)/n; }
   col=mix(col,1.-col,uC2.w);
+  col=mix(col,1.-col,uX2.y*step(fract(uPh*uB.x),.12)*step(.5,uB.x));
+  col*=1.+(h21(vec2(floor(uPh*48.),3.))-.5)*uX1.w*.4;
   col*=1.-uScan*.4*(.5+.5*sin(vUv.y*360.*TAU));
   col*=1.-uF1.z*dot(c,c)*1.9;
+  col*=smoothstep(uX1.y*.22-.002,uX1.y*.22+.002,.5-abs(vUv.y-.5)+step(uX1.y,0.));
   col+=(h21(vUv*uRes+floor(uPh*600.)*.37)-.5)*uF1.w*.28;
   gl_FragColor=vec4(clamp(col,0.,1.),1.); }`;
 

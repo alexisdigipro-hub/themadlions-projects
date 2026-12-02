@@ -37,6 +37,15 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: RoarLoop, more settings)
+- Alex, right after the 100 effects: "και θέλω κι άλλες ρυθμίσεις". Added, all kept in a look:
+  - Each effect: Start point (where in its loop it begins), Mix (how much of it goes over what is under it), Strength over the loop (Steady, Breathing, On the beat), Blend with what is under it (Normal, Screen, Multiply, Add, Overlay, Difference, Lighten, Darken), Where it shows (Everywhere, Centre, Edges, Top, Bottom, Left, Right, Bright parts, Dark parts) with Mask softness. Mix, Blend and Mask live in the shared end of every effect's shader (TAIL in scenes.js), so all 202 have them.
+  - Camera (new group, over everything): Push in, Drift across, Drift up, Roll.
+  - Finish: Cinema bars, Pixels, Flicker, Symmetry (Off, Left right, Up down, Four ways).
+  - Beat: Kick turn, New hue on every beat (the hue steps round once over the loop's beats, so it closes), Negative on every beat.
+  - Picture: Past the edges (Mirror or Tile). Save: Higher quality, bigger file.
+- Checked in Chromium: a second effect on Screen in the centre only, strength on the beat, camera, symmetry, bars, the beat extras, a look brought back with all of it, an MP4 at the higher quality with every frame.
+
 ## Where we stopped (2 Dec 2026: RoarLoop, two hundred and two effects)
 - Alex: "βάλε μου άλλα 100". Done: 100 more effects in eight new families, 202 in all, 21 families.
 - Lens: Tilt shift, Rack focus, Anamorphic, Lens flare, Halation, Dream, Double vision, Spin blur, Whip pan, Vertigo, Handheld, Film burn. Retro: Pocket game, 8-bit, Vector, Dither, Comic, Newsprint, Blueprint, Chalk, Photocopy, Cross stitch, Toy bricks, Super 8. Organic: Marble, Oil slick, Droplets, Ink, Drips, Bubbles, Tide, Veins, Smear, Wind, Magma, Cells. 3D: Cylinder, Flip, Carousel, Floor, Corridor, Wave plane, Doors, Iris, Map fold, Blocks, Page, Ribbon. Pattern: Moiré, Zebra, Sunburst, Weave, Crosshatch, Stipple, Bands, Chevron, Scales, Brickwork, Diamonds, Plus signs, Target, Circle lines. Stage light: Spotlights, Torch, Gobo, Blacklight, Neon sign, Window light, Rainbow, Curtains, Fireworks, Glitter, Disco lights, Light painting. Warp: Twirl, Pinch, Pixel stretch, Slit scan, Glass blocks, Frosted glass, Fluted glass, Bend, Zoom steps, Rollers, Twist, Fly eye, Cell spin, Quake. Motion: Scroll, Spin, Pendulum, Heartbeat, Bounce, Zoom in, Clock wipe, Jump cuts, Stutter, Film roll, Rows, Parallax.
