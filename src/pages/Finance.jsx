@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { Link, Navigate } from 'react-router-dom'
-import { Act, Button, Confirm, Empty, Field, Input, Modal, Select, Stat, Textarea, useToast } from '../components/ui.jsx'
+import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Stat, Textarea, useToast } from '../components/ui.jsx'
 import { today, uid, useCurrentUser, useStore } from '../lib/store.jsx'
 import { DOCS, FREQ, METHODS, TX_STATUS, catsFor, duePeriods, emptyRecurring, emptyTx, expenseCats, financeCategoryUses, fiscalYearLabel, fiscalYearOf, generateFromRecurring, grossOf, incomeCats, matchTx, money, renameFinanceCategory, summarize, vatOf, ym } from '../lib/finance.js'
 import { download, fmtDate } from '../lib/dates.js'
@@ -9,6 +9,7 @@ import PaymentModal, { BulkPaymentModal } from '../components/PaymentModal.jsx'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
 import { budgetCatForFin, finCatFor } from '../lib/budgetCats.js'
 import { projectWorkDate } from '../components/WorkLog.jsx'
+import MoreMenu from '../components/MoreMenu.jsx'
 import { InvoiceProfileSettings, InvoicesTab } from '../components/Invoices.jsx'
 import { invoiceTotals } from '../lib/invoice.js'
 import { ReceiptView } from '../components/Receipt.jsx'
@@ -59,7 +60,7 @@ function FinancePage({ start }) {
   // year grouping on this page goes through fiscalYearOf rather than slicing the date.
   const fiscalStart = Number(fin.settings.fiscalYearStart) || 1
   const fyLabel = (y) => fiscalYearLabel(y, fiscalStart)
-  const years = useMemo(() => [...new Set(fin.transactions.map((t) => fiscalYearOf(t.date, fiscalStart)).filter(Boolean))].sort((a, b) => b - a), [fin.transactions, fiscalStart])
+  const years = useMemo(() => [...new Set([...fin.transactions, ...(fin.invoices || [])].map((t) => fiscalYearOf(t.date, fiscalStart)).filter(Boolean))].sort((a, b) => b - a), [fin.transactions, fin.invoices, fiscalStart])
   const [year, setYear] = useState(years[0] || new Date().getFullYear())
   // 'all' is All time (Alex: every year added up). Everything on this page that picks a year asks
   // inSel(date), so the tiles, the tables and the transactions list all follow the one choice.
@@ -69,6 +70,8 @@ function FinancePage({ start }) {
   const [tab, setTab] = useState(start === 'team' || start === 'crew' ? 'people' : start || 'overview') // overview | invoices | transactions | recurring | team | settings
   const [draft, setDraft] = useState(null)
   const [f, setF] = useState({ q: '', type: '', project: '', status: '', doc: '', month: '' })
+  const [txFilters, setTxFilters] = useState(false) // the rarer filters, folded away until asked for
+  const [txMax, setTxMax] = useState(200) // rows drawn; a year of budgets is over a thousand
   const [settings, setSettings] = useState(fin.settings)
   const [rdraft, setRdraft] = useState(null)
   const [pay, setPay] = useState(null) // { project, line }
@@ -385,7 +388,7 @@ function FinancePage({ start }) {
         </nav>
         {/* no page title (Alex, 15 Oct: more room): Add income / Add expense at the end of the tabs' line,
             round icons beside the year and Settings on a phone */}
-        <div className="fin-acts">{addActs}</div>
+        {(tab === 'overview' || tab === 'transactions' || tab === 'recurring') && <div className="fin-acts">{addActs}</div>}
       </div>
       {tab === 'overview' && (
       <div className="fin-hero">
@@ -459,59 +462,71 @@ function FinancePage({ start }) {
         </div>
       )}
 
-      {tab === 'transactions' && (
+      {tab === 'transactions' && (() => {
+        const inSum = listed.filter((t) => t.type === 'income').reduce((a, t) => a + Number(t.net), 0)
+        const outSum = listed.filter((t) => t.type === 'expense').reduce((a, t) => a + Number(t.net), 0)
+        const extra = [f.month, f.project, f.status, f.doc].filter(Boolean).length
+        const shown = listedAll.slice(0, txMax)
+        return (
         <>
-          <div className="toolbar">
-            <div className="toolbar-info"><strong>{listed.length} transaction{listed.length === 1 ? '' : 's'}</strong><span className="muted">{money(listed.filter((t) => t.type === 'income').reduce((a, t) => a + Number(t.net), 0), cur)} in · {money(listed.filter((t) => t.type === 'expense').reduce((a, t) => a + Number(t.net), 0), cur)} out (net) · only money that moved; what is owed is in People and Projects</span></div>
-            <div className="toolbar-actions">
-              <Input className="input search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Search" />
-              <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={[['', 'Income & expense'], ['income', 'Income'], ['expense', 'Expense']]} />
-              <Select value={f.month} onChange={(e) => setF({ ...f, month: e.target.value })} options={[['', 'All months'], ...MONTHS.map((m, i) => [String(i + 1).padStart(2, '0'), m])]} />
-              <Select value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} options={[['', 'All projects'], ...state.projects.map((p) => [p.id, p.title])]} />
-              <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={[['', 'Any status'], ['quoted', 'Quoted'], ['invoiced', 'Invoiced'], ['pending', 'To pay'], ['paid', 'Paid']]} />
-              <Select value={f.doc} onChange={(e) => setF({ ...f, doc: e.target.value })} options={[['', 'Any document'], ...DOCS]} />
-              <Button variant="ghost" onClick={exportCSV}>Export CSV</Button>
-              <Button variant="ghost" onClick={() => setTab('recurring')}>Recurring{dueCount ? ` (${dueCount} due)` : ''}</Button>
-            </div>
+          {/* one row: what kind, a search, the sums; the rarer filters fold behind Filters, the rest behind the dots (Alex, 2 Dec) */}
+          <div className="fin-tool">
+            <div className="segmented small">{[['', 'All'], ['income', 'Income'], ['expense', 'Expenses']].map(([k, l]) => <button key={k} type="button" className={f.type === k ? 'on' : ''} onClick={() => setF({ ...f, type: k })}>{l}</button>)}</div>
+            <Input className="input search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Search" aria-label="Search transactions" />
+            <span className="fin-tool-sum">
+              <strong>{listed.length} transaction{listed.length === 1 ? '' : 's'} {yearText}</strong>
+              <span className="muted"><b className="under">+{money(inSum, cur)}</b> · <b className="over">−{money(outSum, cur)}</b></span>
+            </span>
+            <span className="grow" />
+            <Button variant="ghost" className={txFilters || extra ? 'on' : ''} onClick={() => setTxFilters((o) => !o)}>Filters{extra ? ` · ${extra}` : ''}</Button>
+            <MoreMenu items={[
+              { label: 'Recurring', note: dueCount ? `${dueCount} due` : '', onClick: () => setTab('recurring') },
+              { label: 'Export CSV', onClick: exportCSV },
+            ]} />
           </div>
+          {(txFilters || extra > 0) && (
+            <div className="fin-filters">
+              <Select value={f.month} onChange={(e) => setF({ ...f, month: e.target.value })} options={[['', 'All months'], ...MONTHS.map((m, i) => [String(i + 1).padStart(2, '0'), m])]} aria-label="Month" />
+              <Select value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} options={[['', 'All projects'], ...state.projects.map((p) => [p.id, p.title])]} aria-label="Project" />
+              <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={[['', 'Any status'], ['quoted', 'Quoted'], ['invoiced', 'Invoiced'], ['pending', 'To pay'], ['paid', 'Paid']]} aria-label="Status" />
+              <Select value={f.doc} onChange={(e) => setF({ ...f, doc: e.target.value })} options={[['', 'Any document'], ...DOCS]} aria-label="Document" />
+              {extra > 0 && <Button variant="ghost" onClick={() => setF({ ...f, month: '', project: '', status: '', doc: '' })}>Clear</Button>}
+            </div>
+          )}
           {!listedAll.length ? (
             <Empty title="Nothing here">Add a transaction or change the filters.</Empty>
           ) : (
-            <div className="table-wrap">
-              <table className="table fin-list">
-                <thead><tr><th>Date</th><th>Description</th><th>Project</th><th>Category</th><th className="num">Net</th><th className="num">VAT</th><th className="num">Gross</th><th>Doc</th><th>Status</th><th /></tr></thead>
-                <tbody>
-                  {listedAll.map((t) => (
-                    <tr key={t.id} className={`tx-${t.type}`}>
-                      <td className="nowrap">{fmtDate(t.date, { day: 'numeric', month: 'short' })}</td>
-                      <td><strong>{t.description}</strong>{receiptOf(t) && <button type="button" className="receipt-chip" onClick={() => setViewReceipt(receiptOf(t))} title="Open the receipt">🧾<span>Receipt</span></button>}{t.party && <div className="muted small">{t.party}{t.docNumber ? ` · ${t.docNumber}` : ''}</div>}</td>
-                      <td className="small">{pName(t.projectId) || <span className="muted">Company</span>}</td>
-                      <td className="small">{t.category}</td>
-                      <td className={`num ${t.type === 'income' ? 'under' : ''}`}>{t.type === 'income' ? '+' : '−'}{money(t.net, cur)}</td>
-                      <td className="num muted">{t.vatPct ? money(vatOf(t), cur) : ''}</td>
-                      <td className="num">{money(grossOf(t), cur)}</td>
-                      <td className="small">{DOCS.find(([v]) => v === t.doc)?.[1]}{t.docLink && <a className="link" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer"> ↗</a>}</td>
-                      <td>
-                        <select className="input select tiny" value={t.status} onChange={(e) => setStatus(t, e.target.value)}>
-                          {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                        </select>
-                      </td>
-                      <td className="row-actions">
-                        <button onClick={() => setDraft({ ...t })}>Edit</button>
-                        <button onClick={() => setDraft({ ...t, id: uid(), date: today(), status: t.type === 'income' ? 'invoiced' : 'pending', paidOn: '', docNumber: '' })}>Copy</button>
-                        {!t.recurringId && <button onClick={() => setRdraft(emptyRecurring({ type: t.type, description: t.description, party: t.party, category: t.category, projectId: t.projectId, net: t.net, vatPct: t.vatPct, doc: t.doc, method: t.method, day: Number(t.date.slice(8, 10)) || 1, start: t.date.slice(0, 7), lastGenerated: t.date.slice(0, 7) }))}>Repeat</button>}
-                        <Confirm onConfirm={() => remove(t)} label="Delete">×</Confirm>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="plain tx-tiles">
+              {shown.map((t) => (
+                <li key={t.id} className={`tx-tile tx-${t.type}`}>
+                  <button type="button" className="tx-main" onClick={() => setDraft({ ...t })}>
+                    <span className="tx-date">{fmtDate(t.date, { day: 'numeric', month: 'short' })}</span>
+                    <span className="tx-what"><strong>{t.description || t.party || t.category}</strong><span className="muted small">{[t.party && t.party !== t.description ? t.party : '', pName(t.projectId) || 'Company', t.category].filter(Boolean).join(' · ')}</span></span>
+                    <b className={`tx-amt ${t.type === 'income' ? 'under' : ''}`}>{t.type === 'income' ? '+' : '−'}{money(grossOf(t), cur)}{t.vatPct ? <small className="muted"> incl. VAT</small> : null}</b>
+                  </button>
+                  <div className="tx-acts">
+                    {receiptOf(t) && <Act icon="eye" label="Receipt" className="act-round" onClick={() => setViewReceipt(receiptOf(t))} />}
+                    {t.docLink && <a className="act act-round" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer" aria-label="Open the document" title="Open the document">{ACT_ICON.link}</a>}
+                    <select className={`input select tiny tx-status s-${t.status}`} value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label="Status">
+                      {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                    <MoreMenu items={[
+                      { label: 'Edit', onClick: () => setDraft({ ...t }) },
+                      { label: 'Copy as new', onClick: () => setDraft({ ...t, id: uid(), date: today(), status: t.type === 'income' ? 'invoiced' : 'pending', paidOn: '', docNumber: '' }) },
+                      !t.recurringId && { label: 'Repeat every month', onClick: () => setRdraft(emptyRecurring({ type: t.type, description: t.description, party: t.party, category: t.category, projectId: t.projectId, net: t.net, vatPct: t.vatPct, doc: t.doc, method: t.method, day: Number(t.date.slice(8, 10)) || 1, start: t.date.slice(0, 7), lastGenerated: t.date.slice(0, 7) })) },
+                    ]} />
+                    <TxDel onConfirm={() => remove(t)} />
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
+          {listedAll.length > txMax && <div className="row-actions fin-more"><Button variant="ghost" onClick={() => setTxMax((n) => n + 200)}>Show more ({listedAll.length - txMax} left)</Button></div>}
         </>
-      )}
+        )
+      })()}
 
-      {tab === 'invoices' && <InvoicesTab />}
+      {tab === 'invoices' && <InvoicesTab inYear={inSel} yearText={yearText} />}
 
       {tab === 'projects' && (() => {
         const list = yearProj.filter((r) => !prOpen || r.toCollect > 0 || r.toPay > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))
@@ -907,3 +922,10 @@ function FinanceCategories({ toast }) {
 }
 
 
+
+// Delete on a transaction: a round bin that asks once more before it deletes.
+function TxDel({ onConfirm }) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t) }, [armed])
+  return <Act icon="trash" label={armed ? 'Sure? Delete' : 'Delete'} className={`act-del act-round${armed ? ' armed' : ''}`} onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }} />
+}

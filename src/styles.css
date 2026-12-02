@@ -7764,7 +7764,7 @@ html[data-theme] body ul.inv-tiles > li.inv-tile { display: flex; flex-direction
   html[data-theme] body ul.inv-tiles > li.inv-tile:hover { background: var(--raised); }
   .inv-tile-main { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 14px; }
   .inv-tile-top { display: contents; }
-  .inv-tile-top strong { order: 1; flex: none; min-width: 112px; }
+  .inv-tile-top strong { order: 1; flex: none; min-width: 52px; }
   .inv-tile-top .inv-badge { order: 2; flex: none; }
   .inv-tile-main > .inv-tile-sub { order: 3; flex: 1 1 0; min-width: 0; }
   .inv-tile-main > .inv-tile-sub.small { order: 4; flex: 0 1 auto; font-size: 13px; }
@@ -9270,4 +9270,53 @@ html[data-theme] body ul.inv-tiles > li.inv-tile { position: relative; }
   .stm-list li { flex-wrap: wrap; gap: 4px 10px; }
   .stm-desc { flex-basis: 100%; order: 5; white-space: normal; }
   .stm-asof input { width: 140px; }
+}
+
+/* Finance, tidier (Alex, 2 Dec: "fewer buttons, easier to read"): one bar per tab (what to show, search, the sums, then the
+   few actions), a "more" menu for what is used less, and transactions as tiles like the invoices */
+.fin-tool { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.fin-tool .grow { flex: 1; }
+.fin-tool .input.search { width: 200px; flex: 0 1 200px; }
+.fin-tool-sum { display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.25; margin-left: 4px; }
+.fin-tool-sum b { font-weight: 600; }
+.fin-open { color: var(--amber); }
+.fin-tool .btn.on { background: var(--raised); color: var(--text); }
+.fin-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }
+.fin-filters .input.select { width: auto; min-width: 150px; flex: 0 1 auto; }
+.fin-more { justify-content: center; margin-top: 12px; }
+.more-menu { position: relative; display: inline-flex; }
+.more-menu > .act.on { background: var(--raised); }
+.more-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 190px; display: flex; flex-direction: column; padding: 6px; border-radius: 16px; border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--panel) 96%, transparent); backdrop-filter: blur(14px); box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+.more-menu-list button { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+.more-menu-list button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.more-menu-list small { color: var(--amber); font-size: 12px; }
+.tx-tiles { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
+html[data-theme] body ul.tx-tiles > li.tx-tile { display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 16px; border-radius: 14px; border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+html[data-theme] body ul.tx-tiles > li.tx-tile:hover { background: var(--raised); }
+.tx-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tx-date { flex: none; width: 54px; color: var(--muted); font-size: 13px; }
+.tx-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tx-what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-amt { flex: none; text-align: right; white-space: nowrap; font-size: 15px; }
+.tx-amt small { font-weight: 400; font-size: 11px; }
+.tx-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+.tx-acts .act.act-round { width: 34px; height: 34px; }
+.tx-acts .act.act-round svg { width: 16px; height: 16px; }
+html[data-theme] body .tx-acts .input.select.tx-status { width: auto; min-width: 96px; height: 34px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+html[data-theme] body .tx-acts .tx-status.s-paid { color: var(--ok); }
+html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-acts .tx-status.s-pending { color: var(--amber); }
+@media (max-width: 819px) {
+  .fin-tool { gap: 8px; }
+  .fin-tool .segmented { flex: none; }
+  /* the year, Settings and the two add buttons share one line under the tabs */
+  html[data-theme][data-theme] body main.content .fin-top .input.select.fin-year { flex: 1 1 90px !important; width: auto !important; min-width: 0; }
+  html[data-theme][data-theme] body main.content .fin-top .db-tabs.fin-set { flex: 0 0 auto !important; width: auto !important; }
+  .fin-tool .input.search { flex: 1 1 140px; width: auto; }
+  .fin-tool-sum { order: 9; flex: 1 1 100%; margin: 0; flex-direction: row; gap: 8px; flex-wrap: wrap; }
+  .fin-tool .grow { display: none; }
+  .fin-filters .input.select { flex: 1 1 45%; min-width: 0; }
+  html[data-theme] body ul.tx-tiles > li.tx-tile { flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 12px; }
+  .tx-main { gap: 10px; }
+  .tx-date { width: 46px; }
+  .tx-acts { justify-content: flex-end; }
 }

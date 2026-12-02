@@ -6,8 +6,9 @@ import { downloadInvoicePdf, invoiceFilename, previewInvoicePdf } from '../lib/i
 import { invoiceUrl, publishShare, tokenOf } from '../lib/shares.js'
 import { invoiceEmail, invoiceEmailSaved, invoiceEmailStart, invoiceEmailToSave } from '../lib/deliveryEmail.js'
 import EmailWindow from './EmailWindow.jsx'
+import MoreMenu from './MoreMenu.jsx'
 import { addDays, fmtDate } from '../lib/dates.js'
-import { clientStatement } from '../lib/statement.js'
+import { clientStatement, shortNo } from '../lib/statement.js'
 import { downloadStatementPdf, previewStatementPdf, statementFile } from '../lib/statementPdf.js'
 
 const profileOf = (state) => ({ ...defaultInvoiceProfile(), ...(state.finance.settings.invoiceProfile || {}) })
@@ -16,20 +17,35 @@ const servicesOf = (state) => state.finance.settings.invoiceServices || []
 
 /* Finance > Invoices: the list, the New button, the editor, and three small managers reachable
    from the toolbar — the company profile + stamp, the saved clients, and the saved services. */
-export function InvoicesTab() {
+export function InvoicesTab({ inYear, yearText = '' }) {
   const { state, update } = useStore()
   const user = useCurrentUser()
   const toast = useToast()
   const profile = profileOf(state)
   const clients = clientsOf(state)
   const services = servicesOf(state)
-  const invoices = useMemo(() => [...(state.finance.invoices || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.number || '').localeCompare(a.number || '')), [state.finance.invoices])
+  const allInvoices = useMemo(() => [...(state.finance.invoices || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.number || '').localeCompare(a.number || '')), [state.finance.invoices])
+  // the year picked at the top of Finance, All / Unpaid / Paid and a search narrow the list (Alex, 2 Dec: the year did nothing here)
+  const [show, setShow] = useState('all')
+  const [q, setQ] = useState('')
+  const ofYear = useMemo(() => (inYear ? allInvoices.filter((inv) => inYear(inv.date)) : allInvoices), [allInvoices, inYear])
+  const invoices = useMemo(() => {
+    const words = q.trim().toLowerCase()
+    return ofYear
+      .filter((inv) => (show === 'paid' ? inv.status === 'paid' : show === 'unpaid' ? inv.status !== 'paid' : true))
+      .filter((inv) => !words || [inv.number, inv.recipient?.name, inv.projectTitle, ...(inv.lines || []).flatMap((l) => [l.description, l.project])].some((v) => String(v || '').toLowerCase().includes(words)))
+  }, [ofYear, show, q])
+  const sums = useMemo(() => {
+    const total = ofYear.reduce((a, inv) => a + invoiceTotals(inv).total, 0)
+    const open = ofYear.filter((inv) => inv.status !== 'paid' && inv.status !== 'draft').reduce((a, inv) => a + invoiceTotals(inv).total - (Number(inv.paidPart) || 0), 0)
+    return { total, open, cur: ofYear[0]?.currency || 'EUR' }
+  }, [ofYear])
   // A reminder once an unpaid invoice's payment date is within a week, or already past — same
   // spirit as the recurring-items-due banner, so Alex sees it without opening each invoice.
   const today = new Date().toISOString().slice(0, 10)
-  const dueSoon = useMemo(() => invoices
+  const dueSoon = useMemo(() => allInvoices
     .filter((inv) => inv.dueDate && inv.status !== 'paid' && inv.dueDate <= addDays(today, 7))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)), [invoices, today])
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)), [allInvoices, today])
   const [draft, setDraft] = useState(null)
   const [isNew, setIsNew] = useState(false)
   const [panel, setPanel] = useState('') // '' | 'profile' | 'clients' | 'services'
@@ -120,22 +136,25 @@ export function InvoicesTab() {
 
   return (
     <>
-      <div className="toolbar">
-        <div className="toolbar-info">
-          <strong>{invoices.length} invoice{invoices.length === 1 ? '' : 's'}</strong>
-          <span className="muted">next #{invoiceNumberText(profile)}{!profile.stamp ? ' · no stamp yet' : ''}</span>
-        </div>
-        <div className="toolbar-actions">
-          <Button variant="ghost" onClick={() => setPanel('statements')}>Statements</Button>
-          <Button variant="ghost" onClick={() => setPanel('clients')}>Clients</Button>
-          <Button variant="ghost" onClick={() => setPanel('services')}>Services</Button>
-          <Button variant="ghost" onClick={() => setPanel('profile')}>Company &amp; stamp</Button>
-          <Button variant="primary" onClick={startNew}>New invoice</Button>
-        </div>
+      <div className="fin-tool">
+        <div className="segmented small">{[['all', 'All'], ['unpaid', 'Unpaid'], ['paid', 'Paid']].map(([k, l]) => <button key={k} type="button" className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{l}</button>)}</div>
+        <Input className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search invoices" aria-label="Search invoices" />
+        <span className="fin-tool-sum">
+          <strong>{ofYear.length} invoice{ofYear.length === 1 ? '' : 's'} {yearText}</strong>
+          <span className="muted">{money(sums.total, sums.cur)}{sums.open > 0.004 ? <> · <b className="fin-open">{money(sums.open, sums.cur)} unpaid</b></> : ' · all paid'}</span>
+        </span>
+        <span className="grow" />
+        <Button variant="ghost" onClick={() => setPanel('statements')}>Statements</Button>
+        <MoreMenu label="Clients, services, company" items={[
+          { label: 'Clients', onClick: () => setPanel('clients') },
+          { label: 'Services', onClick: () => setPanel('services') },
+          { label: 'Company & stamp', note: profile.stamp ? '' : 'no stamp yet', onClick: () => setPanel('profile') },
+        ]} />
+        <Button variant="primary" onClick={startNew}>New invoice</Button>
       </div>
 
       {!profile.stamp && (
-        <p className="notice">No stamp &amp; signature uploaded yet. Add it once in <button className="link" onClick={() => setPanel('profile')}>Company &amp; stamp</button> and it prints on every invoice.</p>
+        <p className="notice">No stamp &amp; signature uploaded yet. <Button size="sm" variant="ghost" onClick={() => setPanel('profile')}>Add it</Button></p>
       )}
 
       {!!dueSoon.length && (
@@ -151,7 +170,9 @@ export function InvoicesTab() {
         </p>
       )}
 
-      {!invoices.length ? (
+      {allInvoices.length > 0 && !invoices.length ? (
+        <Empty title="Nothing here">No invoice matches {yearText || 'this'}{show !== 'all' ? `, ${show}` : ''}{q ? `, "${q}"` : ''}. Change the year at the top, or the filter.</Empty>
+      ) : !invoices.length ? (
         <Empty title="No invoices yet">Set your company details and upload the stamp once in <b>Company &amp; stamp</b>, add your <b>Clients</b> and <b>Services</b> so they drop in ready, then build an invoice. It downloads as a PDF with your stamp and signature.</Empty>
       ) : (
         /* each invoice a tile, a tap opens it, its actions as round glass icons, Delete apart in red (Alex, 28 Oct: on a
@@ -167,9 +188,9 @@ export function InvoicesTab() {
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                 </button>
                 <button type="button" className="inv-tile-main" onClick={() => edit(inv)}>
-                  <span className="inv-tile-top"><strong>#{inv.number}</strong><span className={`inv-badge s-${inv.status}`}>{INVOICE_STATUS.find(([v]) => v === inv.status)?.[1] || 'Draft'}</span><b className="inv-tile-sum">{money(t.total, inv.currency)}</b></span>
+                  <span className="inv-tile-top"><strong title={inv.number}>#{shortNo(inv.number)}</strong><span className={`inv-badge s-${inv.status}`}>{INVOICE_STATUS.find(([v]) => v === inv.status)?.[1] || 'Draft'}</span><b className="inv-tile-sum">{money(t.total, inv.currency)}</b></span>
                   <span className="inv-tile-sub">{[inv.recipient?.name, pName(inv.projectId)].filter(Boolean).join(' · ') || '—'}</span>
-                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate)}` : ''}</span>
+                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date ? fmtDate(inv.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate)}` : ''}</span>
                 </button>
                 <div className="inv-tile-acts">
                   <Act icon="mail" label={shareBusy === inv.id ? 'Making the email…' : 'Email'} className={`act-round${shareBusy === inv.id ? ' act-wait' : ''}`} onClick={() => shareInvoice(inv)} />
