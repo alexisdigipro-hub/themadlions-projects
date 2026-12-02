@@ -103,6 +103,10 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 - Also: the Lab page (tile 15, Experiment 15, "Fifteen apps", Greek), the home page's Lab strip (tile 15, `lab.lp`; the open tile's flex went from 9 to 11 so it keeps its width with fifteen tiles, and the long names were already a little cut at 1440 px), Studio (LAB_APPS and the browser apps list, path /lab/roarloop/), site-seo (APPS, sitemap, llms), stats.js on the app's page.
 - Left open: the loop does not react to sound (Photism does); Alex asked for a picture into a loop. Say so if he asks for music.
 
+## Where we stopped (2 Dec 2026, afternoon: Finance settings restored)
+- Alex: "where did my invoices go", "the stamp with the signature is gone". Cause: the API hands out at most 1,000 rows a request and finance has 1,815, so loadAll sometimes did not get the settings row (or the invoices); the app ran on default settings and its next settings save wrote them over the database. That wiped invoiceProfile (company, stamp and signature), invoiceClients, invoiceServices, pins and the categories between the 30 Nov and 1 Dec backups, and hiddenPeople on 2 Dec. Restored from backups 35 (30 Nov) and 37 (2 Dec) into the settings row; the row as it was before is kept in public.backup_finance_settings_20261202. The invoices and the 1,810 transactions were never lost.
+- Fixed in store.jsx: allRows() pages every table loaded at start (projects, events, library, finance, notices, worklog), and the finance settings save merges over what the database holds, so a screen that did not load a setting cannot wipe it.
+
 ## Where we stopped (2 Dec 2026: the four decisions, live)
 Alex said yes to all four and "fix whatever else is needed":
 - AI: src/lib/aiModel.js AI_MODEL claude-opus-5-5 is the default; freshModel reads any saved Claude 3 / 4 model (the old default claude-sonnet-4-6) as it, so nothing has to be changed in Settings.
