@@ -6,12 +6,12 @@
    What a body can use: uv (0..1), p (centred on the Centre, y from -.5 to .5), CA (width / height), SC (the Scale
    slider as a factor, .5 to 2), uScale (0..1), uAmt (Strength 0..1), uAng (Angle, radians), uSeed (Variation),
    img(uv), imgP(p), lum, rot, mir, ss (a smoothstep that also takes its edges the other way round), h21, h22, hash1,
-   lnoise(p, seed), flow(p, travel, seed), imgS(uv, slide), blurP(p, radius), edgeP(p, step), bayer(cell), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
+   lnoise(p, seed), flow(p, travel, seed), voro(p, travel) (packed cells; sets vR, vId, vE), gloss(p, normal, dark, th) (dark polished glass that mirrors the picture), chromeE(p, normal, th) (polished chrome), imgS(uv, slide), blurP(p, radius), edgeP(p, step), bayer(cell), pal(0..1) (five colours of the picture, dark to bright), glyph, ht. */
 (() => {
 'use strict';
 
 const CATS = [
-  ['flow', 'Flow', 'Ροή'], ['depth', 'Depth', 'Βάθος'], ['mirror', 'Mirror', 'Καθρέφτες'], ['glitch', 'Glitch', 'Glitch'],
+  ['flow', 'Flow', 'Ροή'], ['shine', 'Shine', 'Γυαλάδα'], ['depth', 'Depth', 'Βάθος'], ['mirror', 'Mirror', 'Καθρέφτες'], ['glitch', 'Glitch', 'Glitch'],
   ['print', 'Print', 'Τύπωμα'], ['light', 'Light', 'Φως'], ['colour', 'Colour', 'Χρώμα'],
   ['club', 'Club', 'Club'], ['shape', 'Shapes', 'Σχήματα'], ['nature', 'Elements', 'Στοιχεία'], ['space', 'Space', 'Διάστημα'], ['tech', 'Tech', 'Tech'], ['art', 'Art', 'Τέχνη'],
   ['lens', 'Lens', 'Φακός'], ['retro', 'Retro', 'Retro'], ['organic', 'Organic', 'Οργανικά'], ['solid', '3D', '3D'], ['op', 'Pattern', 'Μοτίβα'], ['beam', 'Stage light', 'Φώτα σκηνής'], ['warp', 'Warp', 'Παραμόρφωση'], ['motion', 'Motion', 'Κίνηση']
@@ -51,6 +51,11 @@ const SCENES = [
   ['emboss', 'Relief', 'Ανάγλυφο', 'art'],
   ['tiltshift', 'Tilt shift', 'Tilt shift', 'lens'], ['rack', 'Rack focus', 'Εστίαση', 'lens'], ['anamorphic', 'Anamorphic', 'Αναμορφικό', 'lens'], ['flare', 'Lens flare', 'Flare', 'lens'],
   ['halation', 'Halation', 'Άλως φιλμ', 'lens'], ['dreamy', 'Dream', 'Όνειρο', 'lens'], ['ghost', 'Double vision', 'Διπλή όραση', 'lens'], ['spinblur', 'Spin blur', 'Στροβίλισμα', 'lens'],
+  ['obsidian', 'Obsidian', 'Οψιδιανός', 'shine'], ['crystal', 'Crystals', 'Κρύσταλλα', 'shine'], ['liquidglass', 'Liquid glass', 'Υγρό γυαλί', 'shine'], ['foil', 'Foil', 'Αλουμινόχαρτο', 'shine'],
+  ['pearls', 'Black pearls', 'Μαύρα μαργαριτάρια', 'shine'], ['diamond', 'Diamond', 'Διαμάντι', 'shine'], ['blackwater', 'Black water', 'Μαύρο νερό', 'shine'], ['gem', 'Gem', 'Πετράδι', 'shine'],
+  ['chromeliquid', 'Liquid chrome', 'Υγρό χρώμιο', 'shine'], ['blacksilk', 'Black silk', 'Μαύρο μετάξι', 'shine'], ['holo', 'Holographic', 'Ολογραφικό', 'shine'], ['inkmarble', 'Ink marble', 'Μελάνι σε νερό', 'shine'],
+  ['chromemirror', 'Chrome mirror', 'Καθρέφτης χρωμίου', 'shine'], ['spikes', 'Spikes', 'Καρφιά', 'shine'], ['chromewaves', 'Chrome waves', 'Κύματα χρωμίου', 'shine'], ['prismburst', 'Prism burst', 'Έκρηξη πρίσματος', 'shine'],
+  ['nebula', 'Nebula', 'Νεφέλωμα', 'space'], ['starshower', 'Star shower', 'Αστεράκια', 'space'], ['ocean', 'Night ocean', 'Νυχτερινή θάλασσα', 'space'],
   ['whip', 'Whip pan', 'Whip pan', 'lens'], ['vertigo', 'Vertigo', 'Ίλιγγος', 'lens'], ['handheld', 'Handheld', 'Στο χέρι', 'lens'], ['burn', 'Film burn', 'Κάψιμο', 'lens'],
   ['gameboy', 'Pocket game', 'Παιχνιδομηχανή', 'retro'], ['eightbit', '8-bit', '8-bit', 'retro'], ['vector', 'Vector', 'Vector', 'retro'], ['dither', 'Dither', 'Dither', 'retro'],
   ['comic', 'Comic', 'Κόμικ', 'retro'], ['newsprint', 'Newsprint', 'Εφημερίδα', 'retro'], ['blueprint', 'Blueprint', 'Μπλε σχέδιο', 'retro'], ['chalk', 'Chalk', 'Κιμωλία', 'retro'],
@@ -112,6 +117,28 @@ vec3 blurP(vec2 q, float r){ vec3 a=imgP(q);
   for(int i=0;i<8;i++){ float t=float(i)*.7854; a+=imgP(q+vec2(cos(t),sin(t))*r)+imgP(q+vec2(cos(t+.39),sin(t+.39))*r*.5); }
   return a/17.; }
 float edgeP(vec2 q, float e){ return abs(lum(imgP(q+vec2(e,0.)))-lum(imgP(q-vec2(e,0.))))+abs(lum(imgP(q+vec2(0.,e)))-lum(imgP(q-vec2(0.,e)))); }
+/* Packed cells whose points turn once a loop. Returns the distance to the nearest point and leaves the way to it (vR),
+   the cell (vId) and the distance to the cell's wall (vE). */
+vec2 vR, vId; float vE;
+float voro(vec2 q, float mv){ vec2 i=floor(q), f=fract(q); float md=9., md2=9.; vR=vec2(0.); vId=vec2(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 r=g+.5+mv*sin(uPh*TAU+TAU*h22(i+g))-f; float d=dot(r,r);
+    if(d<md){ md2=md; md=d; vR=r; vId=i+g; } else if(d<md2) md2=d; }
+  vE=sqrt(md2)-sqrt(md); return sqrt(md); }
+/* Dark polished glass with normal n: it mirrors the picture, two lights turn round it once a loop, and the colours
+   part a little at the reflections and the highlights. dark 0..1 is how black the glass is. */
+vec3 gloss(vec2 q, vec3 n, float dark, float th){
+  vec3 r=reflect(vec3(0.,0.,-1.),n); float fres=pow(1.-clamp(n.z,0.,1.),2.);
+  vec3 env=vec3(imgP(q*.3+r.xy*.53).r,imgP(q*.3+r.xy*.55).g,imgP(q*.3+r.xy*.57).b);
+  env=mix(env,vec3(lum(env)),dark*.85);
+  vec3 L1=normalize(vec3(cos(th),sin(th),.9)), L2=normalize(vec3(-sin(th)*.8,cos(th)*.6,.7));
+  vec3 sp=vec3(pow(max(dot(r,normalize(L1+vec3(.04,0.,0.))),0.),60.),pow(max(dot(r,L1),0.),60.),pow(max(dot(r,normalize(L1-vec3(.04,0.,0.))),0.),60.))*1.2
+    +pow(max(dot(r,L2),0.),120.)*vec3(1.,.9,.8)*1.5;
+  return pow(env,vec3(1.4))*mix(.95,.2,dark)*(.5+.9*fres)+sp*(.7+dark); }
+/* Polished chrome with normal n: the picture mirrored in it, pushed towards silver with the hard bands of a studio. */
+vec3 chromeE(vec2 q, vec3 n, float th){ vec3 r=reflect(vec3(0.,0.,-1.),n);
+  vec3 e=vec3(imgP(q*.3+r.xy*.58).r,imgP(q*.3+r.xy*.6).g,imgP(q*.3+r.xy*.62).b); float l=lum(e);
+  float v=ss(.12,.88,mix(l,.5+.5*sin(r.y*5.+r.x*2.5+1.+.6*sin(th)),.55));
+  return mix(vec3(v),e*v/(l+.25)*1.25,.35)+pow(max(dot(r,normalize(vec3(cos(th),sin(th),.8))),0.),40.)*.9; }
 float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
 float bayer(vec2 a){ return b2(.5*a)*.25+b2(a); }
 vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.25,x));
@@ -1239,7 +1266,128 @@ const BODY = {
   parallax: `
   col=imgP(p);
   for(int k=0;k<5;k++){ float fk=float(k); vec3 s=imgP(p+vec2(sin(th),cos(th)*.4)*uAmt*.03*(fk-2.));
-    col=mix(col,s,ss(fk/5.-.02,fk/5.+.05,lum(s))); }`
+    col=mix(col,s,ss(fk/5.-.02,fk/5.+.05,lum(s))); }`,
+  /* ---- shine: black glass, crystal and metal that mirror the picture ---- */
+  obsidian: `
+  vec2 w=(vec2(lnoise(p*1.5,1.),lnoise(p*1.5+4.,5.))-.5)*.25;
+  voro((p+w)*5.*SC,.38); float h=h21(vId);
+  vec3 nf=normalize(vec3((h22(vId+3.)-.5)*1.2+.3*vec2(sin(th+h*TAU),cos(th+h*9.)),1.));
+  vec3 nb=normalize(vec3(-vR*2.2*(1.+.6*sin(length(vR)*9.+h*6.))+(vec2(lnoise(p*9.*SC,7.),lnoise(p*9.*SC+3.,9.))-.5)*.6,.7));
+  vec3 n=h>.6 ? nf : nb;
+  col=gloss(p,n,uAmt,th);
+  if(h>.6) col+=vec3(.45)*pow(max(dot(nf,normalize(vec3(cos(th),sin(th),.9))),0.),6.)*.6;
+  col+=ss(.07,0.,vE)*(.1+.5*pow(1.-clamp(n.z,0.,1.),2.))*vec3(.9,.95,1.);`,
+  crystal: `
+  voro(p*6.*SC,.3); float h=h21(vId);
+  vec3 nf=normalize(vec3((h22(vId+3.)-.5)*1.5+.5*vec2(sin(th+h*TAU),cos(th*(1.+floor(h*2.))+h*9.)),1.));
+  col=gloss(p,nf,uAmt*.8,th)+vec3(.6)*pow(max(dot(nf,normalize(vec3(cos(th),sin(th),.9))),0.),10.);
+  float e=ss(.05,0.,vE);
+  col=col*(1.-e*.6)+(.5+.5*cos(TAU*(vE*10.+h+vec3(0.,.33,.67))))*e*.45;`,
+  liquidglass: `
+  vec2 q=p*2.5*SC; float e=.06;
+  float h0=lnoise(q,1.)+.4*lnoise(q*2.3,5.);
+  float hx=lnoise(q+vec2(e,0.),1.)+.4*lnoise((q+vec2(e,0.))*2.3,5.);
+  float hy=lnoise(q+vec2(0.,e),1.)+.4*lnoise((q+vec2(0.,e))*2.3,5.);
+  col=gloss(p,normalize(vec3(h0-hx,h0-hy,.04)),uAmt,th)+pow(1.-abs(sin(h0*TAU*2.)),10.)*.35*vec3(.9,.95,1.);`,
+  foil: `
+  vec2 q=p*4.*SC; float e=.03;
+  #define FH(a) (abs(fbm(vec3(a,uSeed))-.5)*2.+.5*abs(fbm(vec3((a)*2.7,uSeed+3.))-.5)+.25*lnoise((a)*.6,2.))
+  float h0=FH(q), hx=FH(q+vec2(e,0.)), hy=FH(q+vec2(0.,e));
+  vec3 n=normalize(vec3(h0-hx,h0-hy,.03)); vec3 r=reflect(vec3(0.,0.,-1.),n);
+  vec3 L=normalize(vec3(cos(th),sin(th),.8)); vec3 env=imgP(p*.5+r.xy*.4);
+  col=mix(vec3(lum(env)),env,.6)*.5+(.5+.5*cos(TAU*(n.x*1.5+n.y*1.1+uPh+vec3(0.,.33,.67))))*.3*uAmt
+    +pow(max(dot(r,L),0.),30.)*1.2+pow(max(dot(n,L),0.),4.)*.25;`,
+  pearls: `
+  float m=7.*SC; vec2 q=p*m; vec2 r2=vec2(1.,1.7320508); vec2 hh=r2*.5;
+  vec2 a=mod(q,r2)-hh; vec2 b=mod(q-hh,r2)-hh; vec2 g=dot(a,a)<dot(b,b)?a:b; vec2 id=q-g;
+  float R=.46*(.9+.1*sin(th+h21(floor(id*3.+.5))*TAU)); float d=length(g)/R;
+  if(d<1.) col=gloss(id/m+g*.02,vec3(g/R,sqrt(1.-d*d)),uAmt,th)*(ss(1.,.9,d)*.9+.1);
+  else col=vec3(.01);`,
+  diamond: `
+  voro(p*5.*SC,.25); float h=h21(vId);
+  vec3 nf=normalize(vec3((h22(vId+3.)-.5)*1.8+.6*vec2(sin(th+h*TAU),cos(th+h*9.)),1.));
+  float f=max(dot(nf,normalize(vec3(cos(th),sin(th),.9))),0.);
+  vec3 env=imgP(p*.4+reflect(vec3(0.,0.,-1.),nf).xy*.5);
+  vec3 rb=.5+.5*cos(TAU*(h+f*2.+vec3(0.,.33,.67))); float e=ss(.04,0.,vE);
+  col=(mix(env,vec3(lum(env)),.5)*.8+vec3(pow(f,6.))*1.1+rb*pow(f,3.)*.5*uAmt+.12)*(1.-e*.5)+rb*e*.3*uAmt;`,
+  blackwater: `
+  vec2 gr=vec2(0.);
+  for(int i=0;i<4;i++){ float fi=float(i); vec2 d=p-vec2(sin(fi*2.4+uSeed)*CA*.5,cos(fi*1.7)*.5); float r=length(d)+1e-4;
+    gr+=d/r*cos(r*22.*SC-th*(2.+mod(fi,2.))+fi)*exp(-r*1.2); }
+  col=gloss(p,normalize(vec3(gr*.35*(.4+uAmt),1.)),uAmt,th);`,
+  gem: `
+  vec2 q=p*mix(5.,14.,uScale); q.x+=q.y*.5773; vec2 id=floor(q); vec2 f=fract(q); float t2=step(f.x+f.y,1.); float h=h21(id+t2*7.);
+  vec3 nf=normalize(vec3((h22(id+t2*3.+1.)-.5)*1.6+.6*vec2(sin(th+h*TAU),cos(th*(1.+floor(h*2.))+h*5.)),1.));
+  col=gloss(p,nf,uAmt*.7,th)+vec3(.6)*pow(max(dot(nf,normalize(vec3(cos(th),sin(th),.9))),0.),8.);
+  col+=ss(.04,0.,min(min(f.x,f.y),abs(f.x+f.y-1.)))*.2*(.5+.5*cos(TAU*(h+vec3(0.,.33,.67))));`,
+  chromeliquid: `
+  vec2 q=p*1.6*SC+(vec2(lnoise(p*1.2*SC,3.),lnoise(p*1.2*SC+6.,8.))-.5)*.9*uAmt; float e=.05;
+  float h0=lnoise(q,1.), hx=lnoise(q+vec2(e,0.),1.), hy=lnoise(q+vec2(0.,e),1.);
+  col=chromeE(p,normalize(vec3(h0-hx,h0-hy,.03)),th);`,
+  blacksilk: `
+  vec2 w=(vec2(lnoise(p*1.3*SC,3.),lnoise(p*1.3*SC+6.,8.))-.5)*1.2; float h=lnoise(p*1.4*SC+w,1.);
+  float l1=pow(1.-abs(sin(h*TAU*5.)),14.), l2=pow(1.-abs(sin(h*TAU*2.5+1.)),4.);
+  vec3 c=imgP(p+w*.05);
+  col=vec3(.015)+mix(vec3(1.),c/(lum(c)+.2),.3*uAmt)*(l1*.9+l2*.12)+(.5+.5*cos(TAU*(h*3.+vec3(0.,.33,.67))))*l1*.15;`,
+  holo: `
+  vec2 q=p*2.*SC; float e=.06;
+  float h0=lnoise(q,1.)+.5*lnoise(q*2.1,4.);
+  float hx=lnoise(q+vec2(e,0.),1.)+.5*lnoise((q+vec2(e,0.))*2.1,4.);
+  float hy=lnoise(q+vec2(0.,e),1.)+.5*lnoise((q+vec2(0.,e))*2.1,4.);
+  vec3 n=normalize(vec3(h0-hx,h0-hy,.05));
+  col=gloss(p,n,.7,th)*.6+(.5+.5*cos(TAU*(h0*2.+n.x*1.5+n.y+uPh+vec3(0.,.33,.67))))*(.2+pow(1.-clamp(n.z,0.,1.),1.5)*1.3)*(.4+uAmt);`,
+  inkmarble: `
+  vec2 q=p*1.4*SC;
+  for(int i=0;i<3;i++){ float fi=float(i)*3.; q+=(vec2(lnoise(q*1.3,fi),lnoise(q*1.3+7.,fi+1.))-.5)*1.1; }
+  vec3 c=imgP(p);
+  col=mix(mix(vec3(.96),c*.5+.6,.25*uAmt),vec3(.03),ss(.35,.8,sin((q.x+q.y*.6)*9.+lum(c)*4.*uAmt)));`,
+  chromemirror: `
+  vec2 m=vec2(abs(p.x),p.y); vec2 q=m*vec2(2.2,1.2)*SC; float e=.05; vec2 ex=vec2(e,0.), ey=vec2(0.,e);
+  float h0=flow(q,vec2(0.,1.5),1.)+.4*sin(q.x*6.4+flow(q,vec2(0.,1.),5.)*6.);
+  float hx=flow(q+ex,vec2(0.,1.5),1.)+.4*sin((q.x+e)*6.4+flow(q+ex,vec2(0.,1.),5.)*6.);
+  float hy=flow(q+ey,vec2(0.,1.5),1.)+.4*sin(q.x*6.4+flow(q+ey,vec2(0.,1.),5.)*6.);
+  col=chromeE(m,normalize(vec3(h0-hx,h0-hy,.04)),th)*mix(vec3(1.),vec3(1.,.82,.7),uAmt);`,
+  spikes: `
+  float m=mix(6.,16.,uScale); vec2 q=p*m; q.x+=mod(floor(q.y),2.)*.5; vec2 id=floor(q); vec2 g=fract(q)-.5; float d=length(g)*2.;
+  float lean=.35*sin(th-length(id/m)*6.)*uAmt;
+  vec3 c=chromeE(id/m,normalize(vec3(g/(length(g)+1e-3)*1.3+vec2(lean,lean*.6),.55)),th)*(1.-.45*d)+pow(max(1.-d*3.,0.),2.)*.6;
+  col=mix(c,vec3(.02),ss(.92,1.,d));`,
+  chromewaves: `
+  vec2 o=p-vec2(0.,-.75); float r=length(o), a=atan(o.x,o.y); vec2 dr=o/(r+1e-4);
+  float k=r*26.*SC-th*2., k2=a*36.+sin(th)*2.;
+  vec3 n=normalize(vec3(dr*cos(k)*(.6+uAmt)+vec2(dr.y,-dr.x)*cos(k2)*.35,.6));
+  col=chromeE(p,n,th)*(.55+.45*ss(-1.,1.,sin(k)+.35*sin(k2)));`,
+  prismburst: `
+  float r=length(p), a=atan(p.y,p.x);
+  vec3 acc=vec3(0.); for(int i=0;i<10;i++){ acc+=imgP(p*(1.-uAmt*.3*float(i)/10.)); }
+  col=acc/10.*.55;
+  for(int L=0;L<3;L++){ float fl=float(L); float n=floor((26.+fl*14.)*SC); float x=(a/TAU+.5)*n; float h=hash1(floor(x)+fl*77.);
+    float pos=fract(h+uPh*(1.+floor(h*2.)))*.8; float w=.02+.05*pos;
+    float bit=ss(w,w*.4,abs(r-pos))*ss(.5,.25,abs(fract(x)-.5))*step(.35,h);
+    col+=mix(vec3(1.),.5+.5*cos(TAU*(h*3.+pos*2.+fl*.3+vec3(0.,.33,.67))),.7)*bit*(.5+pos*1.6)*uAmt*(.6+.4*sin(th*3.+h*40.)); }
+  col+=vec3(1.,.97,.9)*exp(-r*r*40.)*.8*uAmt;`,
+  nebula: `
+  vec3 c=imgP(p); float n1=flow(p*1.6*SC,vec2(.6,.2),2.), n2=flow(p*3.2*SC+n1,vec2(-.4,.5),7.);
+  vec3 neb=mix(vec3(1.,.6,.8),vec3(.5,.8,1.),n1); neb=mix(neb,vec3(.75,1.,.9),ss(.4,.8,n2)); neb=mix(neb,pal(.8),.3);
+  col=mix(c,1.-(1.-c)*(1.-neb*ss(.25,.8,n1*.6+n2*.6)),uAmt);
+  vec2 g=floor(uv*uRes/3.); float h=h21(g);
+  col+=step(.992,h)*pow(.5+.5*sin(th*(1.+floor(h21(g+5.)*3.))+h*900.),4.)*.9*uAmt;`,
+  starshower: `
+  col=imgP(p)*(1.-.1*uAmt);
+  for(int L=0;L<3;L++){ float fl=float(L); vec2 q=p*(5.+fl*3.)*SC+fl*5.3; vec2 id=floor(q); vec2 f=fract(q)-.5; float h=h21(id+fl*11.);
+    vec2 d=abs(f-(h22(id+fl)-.5)*.6-.05*vec2(sin(th+h*TAU),cos(th+h*5.)));
+    float sz=(.05+.12*h21(id+9.))*(.4+.6*pow(.5+.5*sin(th*(1.+floor(h*3.))+h*TAU),2.));
+    float star=ss(1.,.55,(sqrt(d.x)+sqrt(d.y))/sqrt(sz)*.7);
+    col+=mix(vec3(1.),.6+.4*cos(TAU*(h+vec3(0.,.33,.67))),.6)*star*step(.3,h)*uAmt*1.2; }`,
+  ocean: `
+  float hz=.02+(uScale-.5)*.3;
+  if(p.y>hz) col=imgP(p);
+  else { float dy=hz-p.y; float z=.1/(dy+.02);
+    float w=flow(vec2(p.x*z*4.,z*3.),vec2(0.,2.),3.)-.5;
+    vec3 c=imgP(vec2(p.x+w*.06*uAmt*(1.+dy*4.),hz+dy*(1.+w*.5*uAmt)));
+    col=c*mix(vec3(.25,.4,.75),vec3(.6),.3)*(.75-dy*.4)+pow(max(w*2.+.2,0.),6.)*lum(c)*2.5*uAmt;
+    col+=step(.985,h21(floor(vec2(p.x*z*40.,z*30.))))*pow(.5+.5*sin(th*3.+z*5.),6.)*.5*uAmt*ss(0.,.1,dy); }
+  col+=pal(.85)*exp(-abs(p.y-hz)*60.)*.35*uAmt;`
 };
 
 /* The last pass, over whatever the effects made: beat, colour and finish. Its motion follows the same rule. */
