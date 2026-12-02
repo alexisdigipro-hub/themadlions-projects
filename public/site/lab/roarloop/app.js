@@ -15,7 +15,10 @@ const T = {
     fx: 'Effect', fxset: 'This effect', amt: 'Strength', scale: 'Scale', ang: 'Angle', seed: 'Variation', speed: 'Speed', rev: 'Backwards',
     pic: 'Picture', zoom: 'Zoom', px: 'Move across', py: 'Move up', prot: 'Turn', flip: 'Mirror it',
     cen: 'Centre', cx: 'Across', cy: 'Up', cenhint: 'Or drag on the picture to move the centre of the effect.',
-    col: 'Colour', bri: 'Brightness', con: 'Contrast', sat: 'Saturation', hue: 'Hue', cyc: 'Hue turns per loop', temp: 'Warmth', tint: 'Tint with the picture\'s colours', inv: 'Negative',
+    col: 'Colour', bri: 'Exposure', con: 'Contrast', sat: 'Saturation', hue: 'Hue', cyc: 'Hue turns per loop', temp: 'Warmth', tint: 'The picture\'s own colours', inv: 'Negative',
+    hi: 'Highlights', sh: 'Shadows', gam: 'Midtones', fade: 'Fade', vib: 'Vibrance', gm: 'Green or magenta', bw: 'Black and white',
+    tone: 'Tint', cz: 'Colourise', czc: 'Colour', st: 'Tint the shadows and highlights', shc: 'Shadows', hic: 'Highlights', poster: 'Fewer colours',
+    grades: 'Ready grades', sharp: 'Sharpen', soft: 'Soften',
     fin: 'Finish', glow: 'Glow', split: 'Colour split', vig: 'Vignette', grain: 'Grain', scan: 'Scan lines',
     beat: 'Beat', bn: 'Beats per loop', flash: 'Flash', punch: 'Punch in', shake: 'Shake',
     loop: 'Loop', secs: 'Seconds', bpm: 'BPM', beats: 'Beats', bpmhint: 'With a BPM the loop lasts exactly that many beats of your track.', bounce: 'Forward, then back',
@@ -31,7 +34,10 @@ const T = {
     fx: 'Εφέ', fxset: 'Αυτό το εφέ', amt: 'Ένταση', scale: 'Κλίμακα', ang: 'Γωνία', seed: 'Παραλλαγή', speed: 'Ταχύτητα', rev: 'Ανάποδα',
     pic: 'Εικόνα', zoom: 'Zoom', px: 'Δεξιά, αριστερά', py: 'Πάνω, κάτω', prot: 'Στροφή', flip: 'Καθρέφτισμα',
     cen: 'Κέντρο', cx: 'Οριζόντια', cy: 'Κάθετα', cenhint: 'Ή σύρε πάνω στην εικόνα για να μετακινήσεις το κέντρο του εφέ.',
-    col: 'Χρώμα', bri: 'Φωτεινότητα', con: 'Κοντράστ', sat: 'Κορεσμός', hue: 'Απόχρωση', cyc: 'Γύροι απόχρωσης ανά loop', temp: 'Θερμοκρασία', tint: 'Βάψιμο με τα χρώματα της εικόνας', inv: 'Αρνητικό',
+    col: 'Χρώμα', bri: 'Έκθεση', con: 'Κοντράστ', sat: 'Κορεσμός', hue: 'Απόχρωση', cyc: 'Γύροι απόχρωσης ανά loop', temp: 'Θερμοκρασία', tint: 'Τα χρώματα της ίδιας της εικόνας', inv: 'Αρνητικό',
+    hi: 'Φωτεινά', sh: 'Σκιές', gam: 'Μεσαίοι τόνοι', fade: 'Ξεθώριασμα', vib: 'Ζωντάνια', gm: 'Πράσινο ή ματζέντα', bw: 'Ασπρόμαυρο',
+    tone: 'Βάψιμο', cz: 'Ένα χρώμα παντού', czc: 'Χρώμα', st: 'Χρώμα σε σκιές και φωτεινά', shc: 'Σκιές', hic: 'Φωτεινά', poster: 'Λιγότερα χρώματα',
+    grades: 'Έτοιμα χρώματα', sharp: 'Όξυνση', soft: 'Απάλυνση',
     fin: 'Φινίρισμα', glow: 'Λάμψη', split: 'Διαχωρισμός χρωμάτων', vig: 'Βινιέτα', grain: 'Κόκκος', scan: 'Γραμμές οθόνης',
     beat: 'Ρυθμός', bn: 'Χτύποι ανά loop', flash: 'Αστραπή', punch: 'Punch in', shake: 'Τράνταγμα',
     loop: 'Loop', secs: 'Δευτερόλεπτα', bpm: 'BPM', beats: 'Χτύποι', bpmhint: 'Με BPM το loop κρατάει ακριβώς τόσους χτύπους του κομματιού σου.', bounce: 'Μπρος και πίσω',
@@ -53,8 +59,9 @@ const layer = (scene, o) => Object.assign({ scene: scene || '', amt: .6, scale: 
 const fresh = () => ({
   layers: [layer('liquid'), layer(''), layer('')],
   pic: { zoom: 1, x: 0, y: 0, rot: 0, flip: false }, cen: { x: 0, y: 0 },
-  col: { bri: 0, con: 0, sat: 0, hue: 0, cyc: 0, temp: 0, tint: 0, inv: false },
-  fin: { glow: 0, split: 0, vig: 0, grain: 0, scan: 0 },
+  col: { bri: 0, con: 0, hi: 0, sh: 0, gam: 0, fade: 0, sat: 0, vib: 0, hue: 0, cyc: 0, temp: 0, gm: 0, bw: 0, inv: false,
+    cz: 0, czc: '#ff3d9a', st: 0, shc: '#12507a', hic: '#ffab4a', tint: 0, poster: 0 },
+  fin: { glow: 0, split: 0, vig: 0, grain: 0, scan: 0, sharp: 0, soft: 0 },
   beat: { n: 0, flash: .5, punch: .5, shake: 0 },
   len: 6, bpm: 0, beats: 8, bounce: false, fmt: 'orig'
 });
@@ -102,7 +109,7 @@ function initGl() {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   picTex = tex();
   for (let i = 0; i < 2; i++) { const x = tex(), fb = gl.createFramebuffer(); F.push({ tex: x, fb }); }
-  post = build(POST, ['uTex', 'uRes', 'uPh', 'uScan', 'uC1', 'uC2', 'uF1', 'uB', 'uPal[0]']);
+  post = build(POST, ['uTex', 'uRes', 'uPh', 'uScan', 'uC1', 'uC2', 'uC3', 'uC4', 'uC5', 'uCz', 'uShC', 'uHiC', 'uF1', 'uB', 'uPal[0]']);
 }
 function targets(w, h) {
   if (w === fw && h === fh) return;
@@ -116,6 +123,7 @@ function targets(w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 const DEG = Math.PI / 180;
+const rgb = h => { const n = parseInt(String(h).slice(1), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 /* One whole frame at a place in the loop. o.layers and o.plain are for the small stills of the effects. */
 function frame(ph, o) {
   o = o || {};
@@ -144,6 +152,10 @@ function frame(ph, o) {
   gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uPh, ph); gl.uniform1f(u.uScan, z ? 0 : N.scan);
   gl.uniform4f(u.uC1, z ? 0 : C.bri, z ? 0 : C.con, z ? 0 : C.sat, z ? 0 : C.hue * DEG);
   gl.uniform4f(u.uC2, z ? 0 : C.cyc, z ? 0 : C.temp, z ? 0 : C.tint, z || !C.inv ? 0 : 1);
+  gl.uniform4f(u.uC3, z ? 0 : C.vib, z ? 0 : C.hi, z ? 0 : C.sh, z ? 0 : C.fade);
+  gl.uniform4f(u.uC4, z ? 0 : C.gam, z ? 0 : C.gm, z ? 0 : C.bw, z ? 0 : C.cz);
+  gl.uniform4f(u.uC5, z ? 0 : C.st, z ? 0 : C.poster, z ? 0 : N.sharp, z ? 0 : N.soft);
+  gl.uniform3fv(u.uCz, rgb(C.czc)); gl.uniform3fv(u.uShC, rgb(C.shc)); gl.uniform3fv(u.uHiC, rgb(C.hic));
   gl.uniform4f(u.uF1, z ? 0 : N.glow, z ? 0 : N.split, z ? 0 : N.vig, z ? 0 : N.grain);
   gl.uniform4f(u.uB, z ? 0 : B.n, B.flash, B.punch, z ? 0 : B.shake);
   gl.uniform3fv(u['uPal[0]'], palF);
@@ -385,16 +397,18 @@ const SLIDERS = {
   fx: [['amt', 0, 1, .01, 'pct'], ['scale', 0, 1, .01, 'pct'], ['ang', -180, 180, 1, 'deg'], ['seed', 0, 24, 1, 'int']],
   pic: [['zoom', .5, 3, .01, 'x', 'zoom'], ['x', -1, 1, .01, 'pct', 'px'], ['y', -1, 1, .01, 'pct', 'py'], ['rot', -180, 180, 1, 'deg', 'prot']],
   cen: [['x', -1, 1, .01, 'pct', 'cx'], ['y', -1, 1, .01, 'pct', 'cy']],
-  col: [['bri', -1, 1, .01, 'pct'], ['con', -1, 1, .01, 'pct'], ['sat', -1, 1, .01, 'pct'], ['hue', -180, 180, 1, 'deg'], ['temp', -1, 1, .01, 'pct'], ['tint', 0, 1, .01, 'pct']],
-  fin: [['glow', 0, 1, .01, 'pct'], ['split', 0, 1, .01, 'pct'], ['vig', 0, 1, .01, 'pct'], ['grain', 0, 1, .01, 'pct'], ['scan', 0, 1, .01, 'pct']],
+  col: [['bri', -1, 1, .01, 'pct'], ['con', -1, 1, .01, 'pct'], ['hi', -1, 1, .01, 'pct'], ['sh', -1, 1, .01, 'pct'], ['gam', -1, 1, .01, 'pct'], ['fade', 0, 1, .01, 'pct'],
+    ['sat', -1, 1, .01, 'pct'], ['vib', -1, 1, .01, 'pct'], ['hue', -180, 180, 1, 'deg'], ['temp', -1, 1, .01, 'pct'], ['gm', -1, 1, .01, 'pct'], ['bw', 0, 1, .01, 'pct']],
+  tone: [['cz', 0, 1, .01, 'pct'], ['st', 0, 1, .01, 'pct'], ['tint', 0, 1, .01, 'pct'], ['poster', 0, 1, .01, 'pct']],
+  fin: [['glow', 0, 1, .01, 'pct'], ['split', 0, 1, .01, 'pct'], ['sharp', 0, 1, .01, 'pct'], ['soft', 0, 1, .01, 'pct'], ['vig', 0, 1, .01, 'pct'], ['grain', 0, 1, .01, 'pct'], ['scan', 0, 1, .01, 'pct']],
   beat: [['flash', 0, 1, .01, 'pct'], ['punch', 0, 1, .01, 'pct'], ['shake', 0, 1, .01, 'pct']]
 };
-const obj = g => g === 'fx' ? state.layers[state.cur] : state[g];
+const obj = g => g === 'fx' ? state.layers[state.cur] : state[g === 'tone' ? 'col' : g];
 const show = (v, f) => f === 'pct' ? String(Math.round(v * 100)) : f === 'deg' ? Math.round(v) + '°' : f === 'x' ? v.toFixed(2) + '×' : String(v);
 const syncs = [];
 function sliders(group) {
   const box = $('#g-' + group); if (!box) return;
-  const base = group === 'fx' ? layer('') : fresh()[group];
+  const base = group === 'fx' ? layer('') : fresh()[group === 'tone' ? 'col' : group];
   for (const [key, min, max, step, fmt, label] of SLIDERS[group]) {
     const row = el('label', 'sl'), name = el('span', 'sl-n', t(label || key)), out = el('output', null), r = el('input', 'range');
     r.type = 'range'; r.min = min; r.max = max; r.step = step;
@@ -420,6 +434,30 @@ function toggle(box, labelKey, get, set) {
   const sync = () => b.setAttribute('aria-checked', String(!!get()));
   b.onclick = () => { set(!get()); sync(); changed(); };
   box.append(el('span', null, t(labelKey)), b); sync(); syncs.push(sync);
+}
+/* a colour to pick, beside its name */
+function swatch(box, key, labelKey) {
+  box.textContent = ''; box.className = 'tg';
+  const i = el('input', 'cw'); i.type = 'color'; i.setAttribute('aria-label', t(labelKey));
+  const sync = () => { i.value = state.col[key]; };
+  i.oninput = () => { state.col[key] = i.value; changed(); };
+  box.append(el('span', null, t(labelKey)), i); sync(); syncs.push(sync);
+}
+/* ready grades: each one starts from a clean Colour and sets a few things */
+const GRADES = [
+  ['none', 'None', 'Κανένα', {}], ['bw', 'Black & white', 'Ασπρόμαυρο', { bw: 1, con: .2 }], ['noir', 'Noir', 'Νουάρ', { bw: 1, con: .5, sh: -.3, fade: .1 }],
+  ['sepia', 'Sepia', 'Σέπια', { cz: .75, czc: '#c8a06a', con: .1, fade: .25 }], ['teal', 'Teal & orange', 'Teal & orange', { st: .8, shc: '#0f5a66', hic: '#ff9a3c', sat: .15, con: .15 }],
+  ['film', 'Faded film', 'Φιλμ', { fade: .45, sat: -.2, temp: .25, con: .05 }], ['cyber', 'Cyber', 'Cyber', { st: .9, shc: '#2a0a8f', hic: '#ff2bd6', sat: .3, con: .2 }],
+  ['warm', 'Warm', 'Ζεστό', { temp: .6, sat: .1, hi: .1 }], ['cold', 'Cold', 'Ψυχρό', { temp: -.6, sat: -.05, sh: .05 }], ['vivid', 'Vivid', 'Έντονο', { sat: .2, vib: .6, con: .25 }],
+  ['pastel', 'Pastel', 'Παστέλ', { fade: .5, sat: -.15, bri: .12, con: -.2 }], ['infra', 'Infrared', 'Υπέρυθρο', { hue: 150, sat: .3, con: .15 }], ['acid', 'Acid', 'Acid', { cyc: 1, sat: .4 }]
+];
+function buildGrades() {
+  const box = $('#grades'); box.textContent = '';
+  for (const [, en, gr, set] of GRADES) {
+    const b = el('button', null, lang === 'el' ? gr : en); b.type = 'button';
+    b.onclick = () => { state.col = Object.assign(fresh().col, set); syncs.forEach(f => f()); changed(); };
+    box.appendChild(b);
+  }
 }
 function buildStack() {
   const box = $('#stack'); box.textContent = '';
@@ -509,6 +547,7 @@ function texts() {
   toggle($('#rev'), 'rev', () => L().rev, v => { L().rev = v; });
   toggle($('#flip'), 'flip', () => state.pic.flip, v => { state.pic.flip = v; });
   toggle($('#inv'), 'inv', () => state.col.inv, v => { state.col.inv = v; });
+  swatch($('#czc'), 'czc', 'czc'); swatch($('#shc'), 'shc', 'shc'); swatch($('#hic'), 'hic', 'hic'); buildGrades();
   toggle($('#bounce'), 'bounce', () => state.bounce, v => { state.bounce = v; });
   seg($('#cyc'), [0, 1, 2, 3].map(v => [v, String(v)]), () => state.col.cyc, v => { state.col.cyc = v; changed(); });
   seg($('#bn'), [0, 1, 2, 4, 8, 16].map(v => [v, String(v)]), () => state.beat.n, v => { state.beat.n = v; changed(); });

@@ -421,7 +421,7 @@ const BODY = {
 
 /* The last pass, over whatever the effects made: beat, colour and finish. Its motion follows the same rule. */
 const POST = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uF1, uB; uniform vec3 uPal[5];
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uPh, uScan; uniform vec4 uC1, uC2, uC3, uC4, uC5, uF1, uB; uniform vec3 uPal[5], uCz, uShC, uHiC;
 varying vec2 vUv;
 const float TAU = 6.28318530718;
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
@@ -441,13 +441,31 @@ void main(){
     for(int i=0;i<12;i++){ float a=float(i)*.5236; float r=mod(float(i),2.)<1.?.012:.03;
       g+=max(texture2D(uTex,uv+vec2(cos(a)*as,sin(a))*r).rgb-.55,0.); }
     col+=g/12.*uF1.x*3.2; }
+  if(uC5.z>0. || uC5.w>0.){ vec2 px=1.5/uRes; vec3 a=vec3(0.);
+    a+=texture2D(uTex,uv+vec2(px.x,0.)).rgb+texture2D(uTex,uv-vec2(px.x,0.)).rgb+texture2D(uTex,uv+vec2(0.,px.y)).rgb+texture2D(uTex,uv-vec2(0.,px.y)).rgb;
+    vec2 q2=px*3.; vec3 b=texture2D(uTex,uv+q2).rgb+texture2D(uTex,uv-q2).rgb+texture2D(uTex,uv+vec2(q2.x,-q2.y)).rgb+texture2D(uTex,uv-vec2(q2.x,-q2.y)).rgb;
+    col+=(col-a*.25)*uC5.z*1.6;
+    col=mix(col,(a+b)*.125,uC5.w); }
   col+=env*uB.y*.5;
-  col*=exp2(uC1.x);
-  col=(col-.5)*(1.+uC1.y)+.5;
-  col=mix(vec3(lum(col)),col,1.+uC1.z);
-  col=hueRot(col,uC1.w+uC2.x*t);
+  /* the grade, in a colourist's order: light first, then colour, then the tints */
+  col*=exp2(uC1.x*1.5);
   col*=vec3(1.+uC2.y*.16,1.,1.-uC2.y*.16);
+  col*=vec3(1.-uC4.y*.09,1.+uC4.y*.09,1.-uC4.y*.09);
+  col=(col-.5)*(1.+uC1.y)+.5;
+  float l0=lum(col);
+  col+=uC3.y*.4*smoothstep(.35,1.,l0)+uC3.z*.4*(1.-smoothstep(0.,.65,l0));
+  col=pow(max(col,0.),vec3(exp2(-uC4.x)));
+  col=mix(vec3(lum(col)),col,1.+uC1.z);
+  float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b));
+  col=mix(vec3(lum(col)),col,1.+uC3.x*(1.-clamp(mx-mn,0.,1.)));
+  col=hueRot(col,uC1.w+uC2.x*t);
+  col=mix(col,vec3(lum(col)),uC4.z);
+  col=mix(col,uCz*(lum(col)*1.5+.04),uC4.w);
+  float l1=clamp(lum(col),0.,1.);
+  col+=((uShC-.5)*(1.-l1)+(uHiC-.5)*l1)*uC5.x*.7;
   col=mix(col,pal(lum(col)),uC2.z);
+  col=mix(col,col*.8+.15,uC3.w);
+  if(uC5.y>0.){ float n=floor(mix(20.,2.,uC5.y)); col=floor(clamp(col,0.,1.)*n+.5)/n; }
   col=mix(col,1.-col,uC2.w);
   col*=1.-uScan*.4*(.5+.5*sin(vUv.y*360.*TAU));
   col*=1.-uF1.z*dot(c,c)*1.9;
