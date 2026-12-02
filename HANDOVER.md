@@ -37,6 +37,14 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: Finance tidied, first pass)
+- Alex: Finance had grown a mess of buttons, hard to read; the year did nothing on Invoices; make it fresher and more direct. Overview is NOT to be touched until he says what he wants there.
+- One bar per tab, class .fin-tool (NOT .fin-bar, which is the Overview chart's bar): what to show (a segmented), a search, the count and sums, then the few actions; what is used less sits behind a round dots button, src/components/MoreMenu.jsx (items [{ label, note?, onClick }]).
+- Invoices: follows the year at the top (InvoicesTab inYear / yearText; the year list now also holds the invoices' years), All | Unpaid | Paid, search, "N invoices 2026 · total · unpaid"; Statements, dots (Clients, Services, Company & stamp), New invoice. Tiles show the short number (#409, statement.js shortNo) and a readable date.
+- Transactions: the ruled table is gone; tiles (date, what, who · project · category, the gross amount in colour, status pill, dots: Edit, Copy as new, Repeat every month; a bin that asks twice). All | Income | Expenses and search in the bar; month, project, status, document fold behind Filters; Recurring and Export CSV behind the dots. 200 rows drawn, Show more for the rest.
+- Add income / Add expense show only on Overview and Transactions. On a phone the year, Settings and the two add buttons share one line.
+- Not done yet, waiting for Alex's word: Overview; Projects and People (left as they were); payment terms per client with a reminder email (asked: sent by itself or after his tap, and from which address).
+
 ## Where we stopped (2 Dec 2026: invoices checked against the Sheet, old bank income, paid tick)
 - The 191 invoices (#189 to #409) were compared one by one with Alex's Sheet "Mad Lions: Εισπράξεις και πελάτες 2016-2026" (Claude Docs artifact QMoPRdXZQdUf8a78ddWFrx, tab Τιμολόγια): same numbers, dates and amounts, €572,446.14 in all. Their paid / sent status now follows the Sheet (open €38,600: #351, #370, #384, #387, #401, #404, #405, #406, #408, #409 sent; #356 and #400 sent with a note of the part paid; 2026's paid ones paid). Copy before the change: table backup_finance_invoices_20261202.
 - The bank's client receipts 2016 to 2023 from the same Sheet (tab Κινήσεις) are income transactions: 255 rows, €729,955.43, data.source 'bank-2016-2023', ids 'bk' + a hash (re-running skips them), category Production fee, no project. 2024 on was NOT imported: the hub's own income transactions start 9 Jan 2024 and are per project, so the bank rows would count twice. Interest, own transfers and card refunds left out.
