@@ -59,11 +59,18 @@ const diskUse = (d) => {
    shelf is still there: each series in its own colour, each disk with how full it is and the posters of what is on
    it, the empty disks folded into one line. A disk opens in a window. A line of numbers on top says how the
    archive stands: disks, space, films, and how many films a single broken disk would lose. */
-export default function Drives({ slot }) {
+/* the gate stands apart from the page, so a permission taken away while the page is open (or View as) sends you
+   home instead of changing how many hooks the page calls, which blanked the screen */
+export default function Drives(props) {
+  const user = useCurrentUser()
+  if (!can(user, 'drives')) return <Navigate to="/" replace />
+  return <DrivesPage {...props} />
+}
+
+function DrivesPage({ slot }) {
   const { state, update } = useStore()
   const user = useCurrentUser()
   const toast = useToast()
-  if (!can(user, 'drives')) return <Navigate to="/" replace />
   const editable = can(user, 'drives', 'edit')
   const drives = state.library.drives || []
   const projects = visibleProjects(state, user)

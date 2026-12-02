@@ -111,11 +111,18 @@ const ICO = {
 }
 const tool = (icon, text) => <>{icon}<span className="dt-t">{text}</span></>
 
+/* the gate stands apart from the page, so a permission taken away while the page is open (or View as) sends you
+   home instead of changing how many hooks the page calls, which blanked the screen */
 export default function Deliveries() {
+  const user = useCurrentUser()
+  if (!can(user, 'share')) return <Navigate to="/" replace />
+  return <DeliveriesPage />
+}
+
+function DeliveriesPage() {
   const { state, update } = useStore()
   const user = useCurrentUser()
   const toast = useToast()
-  if (!can(user, 'share')) return <Navigate to="/" replace />
   const editable = can(user, 'share', 'edit')
   // A cost estimation is money, so it follows Finance rather than the Share permission.
   const isAdmin = user?.role === 'admin'
