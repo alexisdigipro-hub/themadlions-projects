@@ -11,7 +11,7 @@ const { CATS, SCENES, HEAD, TAIL, BODY, POST } = window.RL;
 /* ---------- text ---------- */
 const T = {
   en: { tag: 'A picture in, a loop out.', open: 'Choose a picture', hint: 'Drop a picture here, or choose one', drop: 'Drop the picture',
-    surprise: 'Surprise me', reset: 'Reset', stack: 'Effects, one on top of the other', none: 'Empty', off: 'Take this one off',
+    find: 'Find an effect by name', surprise: 'Surprise me', reset: 'Reset', stack: 'Effects, one on top of the other', none: 'Empty', off: 'Take this one off',
     mix: 'Mix', off: 'Start point', soft: 'Mask softness', blend: 'Blend with what is under it', mask: 'Where it shows', mod: 'Strength over the loop',
     b0: 'Normal', b1: 'Screen', b2: 'Multiply', b3: 'Add', b4: 'Overlay', b5: 'Difference', b6: 'Lighten', b7: 'Darken',
     k0: 'Everywhere', k1: 'Centre', k2: 'Edges', k3: 'Top', k4: 'Bottom', k5: 'Left', k6: 'Right', k7: 'Bright parts', k8: 'Dark parts',
@@ -37,7 +37,7 @@ const T = {
     failed: 'Saving did not work in this browser. Try Chrome, Edge or Safari on a computer.', webm: 'This browser cannot write MP4, so the file is a WebM.',
     plays: 'plays {n}×' },
   el: { tag: 'Μπαίνει εικόνα, βγαίνει loop.', open: 'Διάλεξε εικόνα', hint: 'Ρίξε εδώ μια εικόνα, ή διάλεξε μία', drop: 'Άφησε την εικόνα',
-    surprise: 'Τυχαίο', reset: 'Από την αρχή', stack: 'Εφέ, το ένα πάνω στο άλλο', none: 'Κενό', off: 'Βγάλε αυτό το εφέ',
+    find: 'Βρες εφέ με το όνομά του', surprise: 'Τυχαίο', reset: 'Από την αρχή', stack: 'Εφέ, το ένα πάνω στο άλλο', none: 'Κενό', off: 'Βγάλε αυτό το εφέ',
     mix: 'Ανάμειξη', off: 'Σημείο εκκίνησης', soft: 'Απαλότητα μάσκας', blend: 'Ανάμειξη με το από κάτω', mask: 'Πού φαίνεται', mod: 'Ένταση μέσα στο loop',
     b0: 'Κανονικό', b1: 'Screen', b2: 'Multiply', b3: 'Πρόσθεση', b4: 'Overlay', b5: 'Διαφορά', b6: 'Πιο φωτεινό', b7: 'Πιο σκούρο',
     k0: 'Παντού', k1: 'Κέντρο', k2: 'Άκρες', k3: 'Πάνω', k4: 'Κάτω', k5: 'Αριστερά', k6: 'Δεξιά', k7: 'Φωτεινά', k8: 'Σκούρα',
@@ -66,6 +66,7 @@ const T = {
 let lang = 'en';
 try { lang = localStorage.getItem('roarloop.lang') || ((navigator.language || '').toLowerCase().startsWith('el') ? 'el' : 'en'); } catch (e) {}
 const t = (k, v) => { let s = (T[lang] && T[lang][k]) || T.en[k] || k; if (v) for (const n in v) s = s.replace('{' + n + '}', v[n]); return s; };
+const ORDER = SCENES.reduce((o, s, i) => (o[s[0]] = i, o), {});
 const sceneName = id => { const s = SCENES.find(x => x[0] === id); return s ? (lang === 'el' ? s[2] : s[1]) : t('none'); };
 
 /* ---------- state ---------- */
@@ -259,7 +260,8 @@ function layout() {
   let w = W, h = W / a; if (h > H) { h = H; w = H * a; }
   w = Math.max(2, Math.floor(w)); h = Math.max(2, Math.floor(h));
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  const dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(1, 1440 / (Math.max(w, h) * dpr));
+  /* the picture on screen is drawn smaller when the computer cannot keep up (pscale); the saved file never is */
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1), k = Math.min(1, 1080 / (Math.max(w, h) * dpr)) * pscale;
   cv.width = Math.round(w * dpr * k); cv.height = Math.round(h * dpr * k);
   draw(); note();
 }
@@ -273,9 +275,13 @@ function note() {
   const [w, h] = outSize(), s = frames() / state.fps * state.rep;
   $('#outNote').textContent = w + ' × ' + h + ' · ' + state.fps + ' fps · ' + (Math.round(s * 10) / 10) + ' s (' + t('plays', { n: state.rep }) + ')';
 }
-/* One small still per effect of the open group, drawn with the picture itself. One per frame, so the page never stalls. */
-let thumbDone = {}, thumbRun = 0;
+/* The small stills of the effects come ready-made in thumbs.jpg (17 across, in the order of SCENES), so opening a
+   family compiles nothing: an effect is compiled only when it is chosen. With ?thumbs=1 in the address the page draws
+   them itself, from the picture: that is how thumbs.jpg is made again after effects are added (see HANDOVER). */
+const LIVE_THUMBS = /[?&]thumbs=1/.test(location.search), TCOLS = 17, TROWS = Math.ceil(SCENES.length / TCOLS);
+let thumbDone = {}, thumbRun = 0, pscale = 1, tAcc = 0, tCnt = 0, tCalm = 0;
 function thumbs() {
+  if (!LIVE_THUMBS) return;
   const run = ++thumbRun, list = SCENES.filter(s => s[3] === state.cat && !thumbDone[s[0]]); let i = 0;
   const step = () => {
     if (run !== thumbRun || i >= list.length) return;
@@ -298,7 +304,17 @@ function tick(now) {
   requestAnimationFrame(tick);
   const dt = Math.min(.1, (now - lastNow) / 1000 || 0); lastNow = now;
   if (busy) return;
-  if (state.playing) { phase = (phase + dt / loopLen()) % 1; frame(phase); showTime(); }
+  if (state.playing) {
+    phase = (phase + dt / loopLen()) % 1; frame(phase); showTime();
+    /* too slow for a while: draw the preview smaller. Comfortable for a long while: try a little bigger again. */
+    if (dt < .1 && !LIVE_THUMBS) { tAcc += dt; tCnt++; }
+    if (tCnt >= 24) {
+      const avg = tAcc / tCnt; tAcc = tCnt = 0;
+      if (avg > .026 && pscale > .5) { pscale = Math.max(.5, pscale * .8); tCalm = 0; layout(); }
+      else if (avg < .0175 && pscale < 1) { if (++tCalm >= 20) { pscale = Math.min(1, pscale * 1.15); tCalm = 0; layout(); } }
+      else tCalm = 0;
+    }
+  }
 }
 function showTime() {
   const L = loopLen();
@@ -510,11 +526,13 @@ function buildCats() {
 }
 function buildScenes() {
   const box = $('#scenes'); box.textContent = '';
-  for (const [id, , , cat] of SCENES) {
-    if (cat !== state.cat) continue;
+  const find = (state.find || '').trim().toLowerCase();
+  for (const [id, en, gr, cat] of SCENES) {
+    if (find ? !(en.toLowerCase().includes(find) || gr.toLowerCase().includes(find)) : cat !== state.cat) continue;
     const b = el('button', 'sc'); b.type = 'button'; b.dataset.id = id;
     b.setAttribute('aria-pressed', String(state.layers[state.cur].scene === id));
     if (thumbDone[id] && thumbDone[id] !== 'x') b.style.backgroundImage = 'url(' + thumbDone[id] + ')';
+    else if (!LIVE_THUMBS) { const k = ORDER[id]; b.classList.add('ready'); b.style.backgroundSize = TCOLS * 100 + '% ' + TROWS * 100 + '%'; b.style.backgroundPosition = (k % TCOLS) / (TCOLS - 1) * 100 + '% ' + Math.floor(k / TCOLS) / Math.max(1, TROWS - 1) * 100 + '%'; }
     b.appendChild(el('span', null, sceneName(id)));
     b.onclick = () => { state.layers[state.cur].scene = id; buildStack(); buildScenes(); changed(); };
     box.appendChild(b);
@@ -568,6 +586,7 @@ function texts() {
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('#lang').textContent = lang === 'el' ? 'EN' : 'EL';
+  $('#find').placeholder = t('find'); $('#find').setAttribute('aria-label', t('find'));
   if (busy) $('#export').textContent = t('cancel');
   syncs.length = 0;
   for (const g in SLIDERS) { const b = $('#g-' + g); if (b) b.textContent = ''; sliders(g); }
@@ -611,6 +630,7 @@ function start() {
   $('#play').onclick = () => setPlaying(!state.playing);
   $('#export').onclick = save;
   $('#still').onclick = saveStill;
+  $('#find').oninput = e => { state.find = e.target.value; $('#cats').classList.toggle('dim', !!state.find.trim()); buildScenes(); thumbs(); };
   $('#surprise').onclick = surprise;
   $('#reset').onclick = () => apply(fresh());
   $('#layOff').onclick = () => { state.layers[state.cur] = layer(''); state.cur = 0; refresh(); };
