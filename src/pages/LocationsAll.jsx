@@ -8,6 +8,7 @@ import { isMapsLink, readMapLink } from '../lib/maplink.js'
 import PhotoGrid from '../components/PhotoGrid.jsx'
 import { InfoCard, QuickLinks } from '../components/InfoCard.jsx'
 import { DbAdd, DbBar, DbFilter, DbStats, ListRow, ListSearch, useFitScroll } from '../components/DbTools.jsx'
+import { safeUrl } from '../lib/safeUrl.js'
 
 const TYPES = ['Studio', 'Interior', 'Exterior', 'INT. & EXT.', 'Office', 'Base camp', 'Parking', 'Hospital', 'Other']
 const emptyLoc = () => ({ id: uid(), name: '', mapsUrl: '', address: '', type: 'Interior', notes: '', contact: '', phone: '', lat: '', lon: '', coordsText: '', photos: [], tags: [], createdAt: new Date().toISOString() })
@@ -163,7 +164,7 @@ export default function LocationsAll({ slot }) {
                 {(l.contact || l.phone) && <span className="lchip">{l.contact}{l.phone && <> {l.contact ? '· ' : ''}<a href={`tel:${l.phone}`} onClick={(e) => e.stopPropagation()}>{l.phone}</a></>}</span>}
               </>}
               aside={<>
-                {(l.mapsUrl || l.address) && <a className="btn btn-default btn-sm" href={l.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}`} target="_blank" rel="noreferrer">Map</a>}
+                {(l.mapsUrl || l.address) && <a className="btn btn-default btn-sm" href={l.mapsUrl ? safeUrl(l.mapsUrl) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}`} target="_blank" rel="noreferrer">Map</a>}
                 {editable && <button type="button" className="btn btn-default btn-sm" onClick={() => { setLinkNote(''); setDraft({ ...l }) }}>Edit</button>}
               </>} />
           ))}
