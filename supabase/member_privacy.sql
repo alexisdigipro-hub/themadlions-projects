@@ -7,16 +7,26 @@
 -- Part 2 only after the hub that reads team_members() is live, or an open old tab cannot load the team.
 
 -- part 1
+-- also lighter: a colleague's big photo (40 to 55 KB each, as a data URL) is left out for a member, who gets the small
+-- thumb with the team and the big one through member_photo() when opening that person's page. Administrators and
+-- each person for themselves still get the whole profile, so saving a profile never drops a photo.
 create or replace function team_members() returns setof members
 language sql stable security definer set search_path = public as $$
   select m.workspace_id, m.user_id, m.name, m.email, m.role, m.permissions, m.project_access, m.active, m.created_at,
-    case when m.user_id = auth.uid() or is_admin() or coalesce(m.profile ->> 'showPhone', 'everyone') <> 'admins'
-      then coalesce(m.profile, '{}'::jsonb)
-      else coalesce(m.profile, '{}'::jsonb) - 'phone' - 'birthday' end
+    case when m.user_id = auth.uid() or is_admin() then coalesce(m.profile, '{}'::jsonb)
+      when coalesce(m.profile ->> 'showPhone', 'everyone') <> 'admins' then coalesce(m.profile, '{}'::jsonb) - 'photo'
+      else coalesce(m.profile, '{}'::jsonb) - 'photo' - 'phone' - 'birthday' end
   from members m where m.workspace_id = my_ws()
 $$;
 revoke all on function team_members() from public, anon;
 grant execute on function team_members() to authenticated;
+
+create or replace function member_photo(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(profile ->> 'photo', '') from members where user_id = p_user and workspace_id = my_ws()
+$$;
+revoke all on function member_photo(uuid) from public, anon;
+grant execute on function member_photo(uuid) to authenticated;
 
 -- part 2
 revoke select on members from anon, authenticated;
