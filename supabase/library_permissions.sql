@@ -5,7 +5,7 @@
 -- any of those rows. Now: reading a kind needs view on its module, writing needs edit on it. Administrators keep all
 -- (my_perm gives them 'edit'). Safe to run again.
 create or replace function library_module(k text) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case k when 'contact' then 'contacts' when 'location' then 'locations' when 'drive' then 'drives'
     when 'gear' then 'gear' when 'task' then 'tasks' else 'contacts' end
 $$;
