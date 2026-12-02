@@ -5,7 +5,6 @@ import { DbAdd, DbBar, DbSearch, ListRow, useFitScroll } from '../components/DbT
 import { InfoCard } from '../components/InfoCard.jsx'
 import { can, useCurrentUser } from '../lib/store.jsx'
 import { matchText } from '../lib/library.js'
-import { fmtDate } from '../lib/dates.js'
 import { extOf, isPicture, logoApi, logoLocal } from '../lib/logos.js'
 
 /* Database > Logos (Alex, 28 Oct): the logos of clients, labels and brands, a folder a brand with its versions (white,
@@ -15,7 +14,6 @@ import { extOf, isPicture, logoApi, logoLocal } from '../lib/logos.js'
    with Download, Edit and Delete, and Upload. Who sees this is the permission "Logos" (supabase/logos.sql). */
 const HUES = ['#ff8a3d', '#4f9dff', '#b07cff', '#35c98b', '#ff5d8f', '#f2c94c', '#4fd1e6', '#ff6b5b']
 const kb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1e3))} KB`)
-const day = (iso) => (iso ? fmtDate(String(iso).slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const initials = (t) => String(t || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 function ActDelete({ label, onConfirm, small = false }) {
   const [armed, setArmed] = useState(false)

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Act, Button, Field, Input, Modal, PageHead, Select, Textarea, useToast } from '../components/ui.jsx'
-import { remote } from '../lib/supabase.js'
 import { departmentsOf, rememberViewAsFrom, today, useCurrentUser, useStore } from '../lib/store.jsx'
 import { compress } from '../lib/photos.js'
 import { fmtDate } from '../lib/dates.js'
