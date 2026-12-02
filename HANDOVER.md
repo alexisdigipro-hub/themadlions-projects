@@ -37,6 +37,14 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (2 Dec 2026: the four decisions, live)
+Alex said yes to all four and "fix whatever else is needed":
+- AI: src/lib/aiModel.js AI_MODEL claude-opus-5-5 is the default; freshModel reads any saved Claude 3 / 4 model (the old default claude-sonnet-4-6) as it, so nothing has to be changed in Settings.
+- Invoices: their stamp, logo and header are kept once in finance.settings.invoiceImages; an invoice holds "img:<code>" (lib/invoice.js packInvoice / unpackCompany; Invoices.jsx withCompany resolves it, save packs it, and the first opening of Finance > Invoices moves the old inline pictures out). An old invoice still prints with its own picture. Checked in the local build: three invoices with the same stamp keep one picture, the PDF shows stamp and logo.
+- React Router 7.18.7 (npm audit 0); every page, the project tabs, the side menu, back and forward checked.
+- Phone and birthday: supabase/member_privacy.sql. team_members() gives a member the team without colleagues' big photos (thumb only; Profile.jsx fetches member_photo() when a page opens) and without phone and birthday of anyone set to Administrators only; administrators and the person themself get the whole profile. store.jsx reads the team through it. Part 1 (the two functions) run by Claude on 2 Dec; part 2 (members.profile no longer selectable from the table) run right after this deploy.
+- Left for Alex: Leaked Password Protection in Supabase > Authentication.
+
 ## Where we stopped (2 Dec 2026: full service, live)
 Audit and repair asked by Alex ("full service"), merged on his word. Checked: every page at 390 / 768 / 1440 in the local build (135 loads, no console errors, no sideways scroll, CLS 0 except a demo-only note on pCloud), main flows, odd input, two tabs, offline, full storage, a 10-round navigation leak test (heap flat ~10 MB, listeners flat), Supabase security and performance advisors, every policy, the Edge Functions, all 2,705 commits for secrets (none).
 Fixed (one commit each): Outbox and Drives went blank when their permission changed while open (hooks after an early return; the gate is now its own component); typed links (project Notes, the public project page, deliveries, Finance doc links, map links, quick links) go through src/lib/safeUrl.js so javascript: never runs; Content-Security-Policy in index.html (script-src 'self'; docx and PDF import checked under it); robots.txt keeps search engines out of the hub and its /site/ copy; calendar ARIA roles and Office's project filter label; localStorage writes that could throw now caught; dead code.

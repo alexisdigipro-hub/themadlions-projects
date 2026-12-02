@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from './ui.jsx'
 import { useCurrentUser, useStore } from '../lib/store.jsx'
-import { INVOICE_STATUS, amountInWords, defaultInvoiceProfile, emptyClient, emptyInvoice, emptyService, invoiceNumberText, invoiceTotals, money, moneyBgn } from '../lib/invoice.js'
+import { INVOICE_STATUS, amountInWords, defaultInvoiceProfile, emptyClient, emptyInvoice, emptyService, invoiceHasInlineImages, invoiceNumberText, invoiceTotals, packInvoice, unpackCompany, money, moneyBgn } from '../lib/invoice.js'
 import { downloadInvoicePdf, invoiceFilename, previewInvoicePdf } from '../lib/invoicePdf.js'
 import { invoiceUrl, publishShare, tokenOf } from '../lib/shares.js'
 import { invoiceEmail, invoiceEmailSaved, invoiceEmailStart, invoiceEmailToSave } from '../lib/deliveryEmail.js'
@@ -47,6 +47,9 @@ export function InvoicesTab() {
     if (!inv.recipient?.name?.trim()) return toast('Add the recipient name.', 'error')
     if (!inv.lines.some((l) => (l.description || '').trim())) return toast('Add at least one line.', 'error')
     update((s) => {
+      const images = { ...(s.finance.settings.invoiceImages || {}) }
+      inv = packInvoice(inv, images)
+      if (Object.keys(images).length !== Object.keys(s.finance.settings.invoiceImages || {}).length) s.finance.settings = { ...s.finance.settings, invoiceImages: images }
       const list = s.finance.invoices || (s.finance.invoices = [])
       const i = list.findIndex((x) => x.id === inv.id)
       if (i >= 0) list[i] = inv
@@ -63,7 +66,20 @@ export function InvoicesTab() {
   const remove = (id) => update((s) => { s.finance.invoices = (s.finance.invoices || []).filter((x) => x.id !== id); return s })
   // The stamp is applied to every invoice: an invoice made before a stamp was uploaded still gets
   // the current one when it prints, so Alex can upload once and it shows on all of them.
-  const withCompany = (inv) => ({ ...inv, projectTitle: inv.projectTitle || pName(inv.projectId), company: { ...inv.company, stamp: inv.company?.stamp || profile.stamp, logo: inv.company?.logo || logo, headerImage: inv.company?.headerImage || profile.headerImage } })
+  const withCompany = (inv) => {
+    const co = unpackCompany(inv.company, state.finance.settings.invoiceImages)
+    return { ...inv, projectTitle: inv.projectTitle || pName(inv.projectId), company: { ...co, stamp: co.stamp || profile.stamp, logo: co.logo || logo, headerImage: co.headerImage || profile.headerImage } }
+  }
+  // invoices saved before 2 Dec carry their pictures inside: moved out once, the first time Finance > Invoices opens
+  useEffect(() => {
+    if (!(state.finance.invoices || []).some(invoiceHasInlineImages)) return
+    update((s) => {
+      const images = { ...(s.finance.settings.invoiceImages || {}) }
+      s.finance.invoices = (s.finance.invoices || []).map((x) => packInvoice(x, images))
+      s.finance.settings = { ...s.finance.settings, invoiceImages: images }
+      return s
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const download = async (inv) => {
     const withStamp = withCompany(inv)
     try { await downloadInvoicePdf(withStamp, invoiceFilename(withStamp)) } catch (e) { toast(e.message || 'Could not make the PDF.', 'error') }

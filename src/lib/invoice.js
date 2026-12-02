@@ -119,3 +119,23 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() +
    sync like the rest of Finance and need no new table. Picking one fills the invoice. */
 export const emptyClient = () => ({ id: rid(), name: '', address: '', vatNo: '', email: '', phone: '', notes: '' })
 export const emptyService = () => ({ id: rid(), name: '', description: '', unitPrice: '', qty: 1 })
+
+/* An invoice's pictures (the stamp, the logo, the header) kept once, not inside every invoice (full service, 2 Dec
+   2026: the 235 KB stamp rode in each invoice, about 250 KB more to load with every new one). The invoice keeps
+   "img:<code>" and the picture itself sits in finance.settings.invoiceImages under that code, so an old invoice still
+   prints with the very picture it was made with, even after the profile's stamp changes. */
+const IMG_KEYS = ['stamp', 'logo', 'headerImage']
+const isDataUrl = (v) => typeof v === 'string' && v.startsWith('data:')
+const imgCode = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0 } return `img:${h.toString(16)}${s.length.toString(16)}` }
+export const invoiceHasInlineImages = (inv) => IMG_KEYS.some((k) => isDataUrl(inv?.company?.[k]))
+export function packInvoice(inv, images) {
+  if (!invoiceHasInlineImages(inv)) return inv
+  const company = { ...inv.company }
+  for (const k of IMG_KEYS) if (isDataUrl(company[k])) { const c = imgCode(company[k]); images[c] = company[k]; company[k] = c }
+  return { ...inv, company }
+}
+export function unpackCompany(company, images = {}) {
+  const out = { ...(company || {}) }
+  for (const k of IMG_KEYS) if (typeof out[k] === 'string' && out[k].startsWith('img:')) out[k] = images[out[k]] || ''
+  return out
+}

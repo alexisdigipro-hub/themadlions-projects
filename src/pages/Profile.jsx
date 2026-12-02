@@ -7,6 +7,7 @@ import { fmtDate } from '../lib/dates.js'
 import { trackRecord } from '../lib/trackRecord.js'
 import { drawShareCard } from '../lib/shareCard.js'
 import { KUDOS_EMOJI, SKILL_IDEAS, addKudos, availabilityOf, cleanSkills, completeness, isBirthday, loadKudos, reelEmbed, removeKudos } from '../lib/profileExtras.js'
+import { remote, supabase } from '../lib/supabase.js'
 
 const BLANK = { photo: '', thumb: '', position: '', dept: '', phone: '', bio: '', birthday: '', showPhone: 'everyone', skills: [], reel: '' }
 
@@ -41,6 +42,15 @@ export default function Profile({ mine = false, embedded = false }) {
   const editable = !!me && !!person && (me.id === person.id || me.role === 'admin')
   const [draft, setDraft] = useState(() => ({ ...BLANK, ...(person?.profile || {}) }))
   useEffect(() => { setDraft({ ...BLANK, ...(person?.profile || {}) }) }, [targetId, person?.profile])
+  // a colleague's big photo does not come with the team (member_privacy.sql): fetched here, the small one shows meanwhile
+  const [bigPhoto, setBigPhoto] = useState('')
+  useEffect(() => {
+    setBigPhoto('')
+    if (!remote || !targetId || person?.profile?.photo || !person?.profile?.thumb) return undefined
+    let gone = false
+    supabase.rpc('member_photo', { p_user: targetId }).then(({ data }) => { if (!gone && data) setBigPhoto(data) }, () => {})
+    return () => { gone = true }
+  }, [targetId, person?.profile?.photo, person?.profile?.thumb])
 
   if (!me) return <Navigate to="/login" replace />
   if (!person) {
@@ -78,7 +88,7 @@ export default function Profile({ mine = false, embedded = false }) {
   }
 
   const depts = departmentsOf(state)
-  const view = person.profile || {}
+  const view = { ...(person.profile || {}), photo: person.profile?.photo || bigPhoto || person.profile?.thumb || '' }
   const iso = today()
   const bday = shown && isBirthday(view, iso)
   const avail = availabilityOf(state, person, iso, trackRecord(state, person).list.map((x) => x.id))
