@@ -1,220 +1,166 @@
 /* RoarLoop: a picture in, a seamless loop out.
-   Every scene is a fragment shader driven by one number, the phase (0 to 1). Whatever moves, moves on whole turns of
-   the phase, so the last frame always meets the first. Saving renders the frames one by one (never in real time),
-   so the file loops exactly. Nothing is uploaded. */
+   The effects live in scenes.js (window.RL), each a fragment shader driven by one number, the phase (0 to 1).
+   A frame is drawn in passes: up to three effects, each working on what the one before it made, then a last pass
+   for the beat, the colour and the finish. Saving draws the frames one by one (never in real time), so the file
+   loops exactly. Nothing is uploaded. */
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
+const { CATS, SCENES, HEAD, TAIL, BODY, POST } = window.RL;
 
 /* ---------- text ---------- */
 const T = {
   en: { tag: 'A picture in, a loop out.', open: 'Choose a picture', hint: 'Drop a picture here, or choose one', drop: 'Drop the picture',
-    scene: 'Scene', strength: 'Strength', length: 'Loop length', format: 'Format', save: 'Save', export: 'Save the loop as MP4',
-    again: 'Download again', foot: 'Everything happens in this browser. The picture is never uploaded.', original: 'Original',
+    surprise: 'Surprise me', reset: 'Reset', stack: 'Effects, one on top of the other', none: 'Empty', off: 'Take this one off',
+    fx: 'Effect', fxset: 'This effect', amt: 'Strength', scale: 'Scale', ang: 'Angle', seed: 'Variation', speed: 'Speed', rev: 'Backwards',
+    pic: 'Picture', zoom: 'Zoom', px: 'Move across', py: 'Move up', prot: 'Turn', flip: 'Mirror it',
+    cen: 'Centre', cx: 'Across', cy: 'Up', cenhint: 'Or drag on the picture to move the centre of the effect.',
+    col: 'Colour', bri: 'Brightness', con: 'Contrast', sat: 'Saturation', hue: 'Hue', cyc: 'Hue turns per loop', temp: 'Warmth', tint: 'Tint with the picture\'s colours', inv: 'Negative',
+    fin: 'Finish', glow: 'Glow', split: 'Colour split', vig: 'Vignette', grain: 'Grain', scan: 'Scan lines',
+    beat: 'Beat', bn: 'Beats per loop', flash: 'Flash', punch: 'Punch in', shake: 'Shake',
+    loop: 'Loop', secs: 'Seconds', bpm: 'BPM', beats: 'Beats', bpmhint: 'With a BPM the loop lasts exactly that many beats of your track.', bounce: 'Forward, then back',
+    format: 'Format', original: 'Original', save: 'Save', export: 'Save the loop as MP4', still: 'Save this frame',
+    again: 'Download again', foot: 'Everything happens in this browser. The picture is never uploaded.',
+    looks: 'Looks', keep: 'Keep this look', look: 'Look', del: 'Delete',
     working: 'Rendering frame {a} of {b}', recording: 'Recording, {a} s left', cancel: 'Cancel', done: 'Saved: {f}', cancelled: 'Cancelled.',
-    badfile: 'This file is not a picture this browser can open. Try a JPG or PNG.', nogl: 'This browser cannot draw the scenes (WebGL is off).',
+    badfile: 'This file is not a picture this browser can open. Try a JPG or PNG.', nogl: 'This browser cannot draw the effects (WebGL is off).',
     failed: 'Saving did not work in this browser. Try Chrome, Edge or Safari on a computer.', webm: 'This browser cannot write MP4, so the file is a WebM.',
     plays: 'plays {n}×' },
   el: { tag: 'Μπαίνει εικόνα, βγαίνει loop.', open: 'Διάλεξε εικόνα', hint: 'Ρίξε εδώ μια εικόνα, ή διάλεξε μία', drop: 'Άφησε την εικόνα',
-    scene: 'Σκηνή', strength: 'Ένταση', length: 'Διάρκεια loop', format: 'Κάδρο', save: 'Αποθήκευση', export: 'Αποθήκευση του loop σε MP4',
-    again: 'Κατέβασέ το ξανά', foot: 'Όλα γίνονται μέσα σε αυτόν τον browser. Η εικόνα δεν ανεβαίνει πουθενά.', original: 'Αρχικό',
+    surprise: 'Τυχαίο', reset: 'Από την αρχή', stack: 'Εφέ, το ένα πάνω στο άλλο', none: 'Κενό', off: 'Βγάλε αυτό το εφέ',
+    fx: 'Εφέ', fxset: 'Αυτό το εφέ', amt: 'Ένταση', scale: 'Κλίμακα', ang: 'Γωνία', seed: 'Παραλλαγή', speed: 'Ταχύτητα', rev: 'Ανάποδα',
+    pic: 'Εικόνα', zoom: 'Zoom', px: 'Δεξιά, αριστερά', py: 'Πάνω, κάτω', prot: 'Στροφή', flip: 'Καθρέφτισμα',
+    cen: 'Κέντρο', cx: 'Οριζόντια', cy: 'Κάθετα', cenhint: 'Ή σύρε πάνω στην εικόνα για να μετακινήσεις το κέντρο του εφέ.',
+    col: 'Χρώμα', bri: 'Φωτεινότητα', con: 'Κοντράστ', sat: 'Κορεσμός', hue: 'Απόχρωση', cyc: 'Γύροι απόχρωσης ανά loop', temp: 'Θερμοκρασία', tint: 'Βάψιμο με τα χρώματα της εικόνας', inv: 'Αρνητικό',
+    fin: 'Φινίρισμα', glow: 'Λάμψη', split: 'Διαχωρισμός χρωμάτων', vig: 'Βινιέτα', grain: 'Κόκκος', scan: 'Γραμμές οθόνης',
+    beat: 'Ρυθμός', bn: 'Χτύποι ανά loop', flash: 'Αστραπή', punch: 'Punch in', shake: 'Τράνταγμα',
+    loop: 'Loop', secs: 'Δευτερόλεπτα', bpm: 'BPM', beats: 'Χτύποι', bpmhint: 'Με BPM το loop κρατάει ακριβώς τόσους χτύπους του κομματιού σου.', bounce: 'Μπρος και πίσω',
+    format: 'Κάδρο', original: 'Αρχικό', save: 'Αποθήκευση', export: 'Αποθήκευση του loop σε MP4', still: 'Αποθήκευση αυτού του καρέ',
+    again: 'Κατέβασέ το ξανά', foot: 'Όλα γίνονται μέσα σε αυτόν τον browser. Η εικόνα δεν ανεβαίνει πουθενά.',
+    looks: 'Looks', keep: 'Κράτα αυτό το look', look: 'Look', del: 'Διαγραφή',
     working: 'Καρέ {a} από {b}', recording: 'Γράφει, ακόμα {a} s', cancel: 'Ακύρωση', done: 'Αποθηκεύτηκε: {f}', cancelled: 'Ακυρώθηκε.',
-    badfile: 'Αυτό το αρχείο δεν είναι εικόνα που ανοίγει ο browser. Δοκίμασε JPG ή PNG.', nogl: 'Ο browser δεν μπορεί να σχεδιάσει τις σκηνές (το WebGL είναι κλειστό).',
+    badfile: 'Αυτό το αρχείο δεν είναι εικόνα που ανοίγει ο browser. Δοκίμασε JPG ή PNG.', nogl: 'Ο browser δεν μπορεί να σχεδιάσει τα εφέ (το WebGL είναι κλειστό).',
     failed: 'Η αποθήκευση δεν δούλεψε σε αυτόν τον browser. Δοκίμασε Chrome, Edge ή Safari σε υπολογιστή.', webm: 'Αυτός ο browser δεν γράφει MP4, οπότε το αρχείο είναι WebM.',
     plays: 'παίζει {n}×' }
 };
 let lang = 'en';
 try { lang = localStorage.getItem('roarloop.lang') || ((navigator.language || '').toLowerCase().startsWith('el') ? 'el' : 'en'); } catch (e) {}
 const t = (k, v) => { let s = (T[lang] && T[lang][k]) || T.en[k] || k; if (v) for (const n in v) s = s.replace('{' + n + '}', v[n]); return s; };
-
-/* ---------- scenes ---------- */
-const SCENES = [
-  ['liquid', 'Liquid', 'Υγρό'], ['breathe', 'Breathe', 'Ανάσα'], ['infinite', 'Infinite', 'Άπειρο'], ['kaleido', 'Kaleido', 'Καλειδο'],
-  ['tunnel', 'Tunnel', 'Τούνελ'], ['ripple', 'Ripple', 'Κύμα'], ['prism', 'Prism', 'Πρίσμα'], ['slices', 'Slices', 'Λωρίδες'],
-  ['tiles', 'Tiles', 'Πλακάκια'], ['dots', 'Dots', 'Κουκκίδες'], ['aurora', 'Aurora', 'Σέλας'], ['halo', 'Halo', 'Άλως']
-];
-
-const HEAD = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes; uniform float uImgA, uPh, uAmt; uniform vec3 uPal[5];
-varying vec2 vUv;
-const float TAU = 6.28318530718;
-float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
-mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
-float hash1(float n){ return fract(sin(n)*43758.5453123); }
-float hash3(vec3 p){ p=fract(p*.3183099+vec3(.1,.2,.3)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x), mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x), f.y),
-             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x), mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x), f.y), f.z); }
-float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<3;i++){ s+=a*vnoise(p); p=p*2.02+vec3(13.1,7.7,3.3); a*=.5; } return s/.875; }
-/* Noise that comes back to where it started: two takes of the same field, one a whole loop behind, crossfaded. */
-float lnoise(vec2 p, float seed){ const float Z=1.5; float z=uPh*Z+seed;
-  float n=mix(fbm(vec3(p,z)), fbm(vec3(p,z-Z)), uPh);
-  return (n-.5)/sqrt(uPh*uPh+(1.-uPh)*(1.-uPh))+.5; }
-vec2 mir(vec2 u){ return 1.-abs(mod(u,2.)-1.); }
-vec2 cov(vec2 uv){ float ca=uRes.x/uRes.y; vec2 s=vec2(1.); if(ca>uImgA) s.y=uImgA/ca; else s.x=ca/uImgA; return (uv-.5)*s+.5; }
-vec3 img(vec2 uv){ return texture2D(uTex, mir(cov(uv))).rgb; }
-vec3 imgSq(vec2 u){ vec2 s = uImgA>1. ? vec2(1./uImgA,1.) : vec2(1.,uImgA); return texture2D(uTex, mir((u-.5)*s+.5)).rgb; }
-vec3 pal(float x){ x=clamp(x,0.,1.); vec3 c=mix(uPal[0],uPal[1],smoothstep(0.,.25,x));
-  c=mix(c,uPal[2],smoothstep(.25,.5,x)); c=mix(c,uPal[3],smoothstep(.5,.75,x)); return mix(c,uPal[4],smoothstep(.75,1.,x)); }
-vec3 scene(vec2 uv, vec2 p, float ca, float th){ vec3 col;
-`;
-const TAIL = `
-  return col; }
-void main(){ float ca=uRes.x/uRes.y; vec2 p=(vUv-.5)*vec2(ca,1.);
-  gl_FragColor=vec4(clamp(scene(vUv,p,ca,uPh*TAU),0.,1.),1.); }`;
-
-const BODY = {
-  liquid: `
-  vec2 q=p*2.1;
-  vec2 w=vec2(lnoise(q,0.),lnoise(q+vec2(5.2,1.3),9.))-.5;
-  vec2 w2=vec2(lnoise(q*1.8+w*2.,21.),lnoise(q*1.8+w*2.+3.1,33.))-.5;
-  vec2 d=(w*.75+w2*.45)*uAmt*.26;
-  col=img(uv+d/vec2(ca,1.));`,
-  breathe: `
-  vec2 dir=vec2(cos(th),sin(th))/vec2(ca,1.);
-  vec2 u=(uv-.5)*(1.-.07*uAmt-.02*uAmt*sin(th))+.5;
-  vec2 e=vec2(.012/ca,.012);
-  float h=(lum(img(u))*2.+lum(img(u+vec2(e.x,0.)))+lum(img(u-vec2(e.x,0.)))+lum(img(u+vec2(0.,e.y)))+lum(img(u-vec2(0.,e.y)))
-    +lum(img(u+e*2.))+lum(img(u-e*2.))+lum(img(u+vec2(e.x,-e.y)*2.))+lum(img(u-vec2(e.x,-e.y)*2.)))/10.;
-  col=img(u+dir*(h-.5)*uAmt*.045);
-  col*=1.+.05*uAmt*sin(th+uv.y*3.);`,
-  infinite: `
-  const float S=2.4; float rho=(uAmt-.35)*1.3;
-  vec2 box=vec2(ca,1.)*.5;
-  vec2 z=rot(-rho*uPh)*p*exp(-uPh*log(S));
-  for(int i=0;i<3;i++){ if(max(abs(z.x)/box.x,abs(z.y)/box.y)>=1.) z=rot(-rho)*z/S; }
-  for(int i=0;i<10;i++){ vec2 zz=rot(rho)*z*S; if(max(abs(zz.x)/box.x,abs(zz.y)/box.y)<1.) z=zz; }
-  float b=max(abs(z.x)/box.x,abs(z.y)/box.y);
-  vec2 zi=rot(rho)*z*S; float bi=max(abs(zi.x)/box.x,abs(zi.y)/box.y);
-  col=img(z/(2.*box)+.5);
-  col*=mix(.5,1.,smoothstep(1.,1.4,bi));
-  col*=mix(.8,1.,smoothstep(1.,.985,b));`,
-  kaleido: `
-  float n=floor(mix(3.,8.,uAmt))*2.; float seg=TAU/n;
-  float a=atan(p.y,p.x); float r=length(p);
-  a=abs(mod(a+uPh*seg,seg)-seg*.5);
-  vec2 s=r*vec2(cos(a),sin(a))*(1.5+.3*sin(th));
-  col=imgSq(s+.5+.22*vec2(cos(th),sin(th)));
-  col*=1.-.35*smoothstep(.2,.9,r);`,
-  tunnel: `
-  float r=length(p)+1e-4; float a=atan(p.y,p.x);
-  vec2 tc=vec2(a/3.14159265*2.+uAmt*.5*sin(th+.6/r), .32/r+uPh*2.);
-  col=texture2D(uTex,mir(tc)).rgb;
-  col*=smoothstep(.0,.2,r);
-  col+=pal(.8)*.18*uAmt*smoothstep(.25,0.,r);`,
-  ripple: `
-  float r=length(p); float w=sin(r*42.-th*3.);
-  float fall=exp(-r*1.6);
-  vec2 d=normalize(p+1e-5)*w*uAmt*.03*fall;
-  col=img(uv+d/vec2(ca,1.));
-  col+=w*uAmt*.09*fall;`,
-  prism: `
-  vec2 w=(vec2(lnoise(p*1.6,0.),lnoise(p*1.6+4.,7.))-.5)*uAmt*.09;
-  float k=uAmt*.022;
-  vec2 o1=vec2(cos(th),sin(th))*k, o2=vec2(cos(th+2.094),sin(th+2.094))*k, o3=vec2(cos(th+4.189),sin(th+4.189))*k;
-  vec2 b=uv+w/vec2(ca,1.);
-  col=vec3(img(b+o1).r,img(b+o2).g,img(b+o3).b);
-  col+=.25*uAmt*vec3(img(b-o1*3.).r,img(b-o2*3.).g,img(b-o3*3.).b)*smoothstep(.5,1.,lum(img(b)));`,
-  slices: `
-  float nb=22.; float id=floor(uv.y*nb);
-  float h=hash1(id*12.9898+1.), h2=hash1(id*78.233+2.);
-  float k=floor(h2*3.)+1.;
-  float dx=sin(th*k+h*TAU)*uAmt*.2*step(.3,h);
-  col=vec3(img(uv+vec2(dx*1.12,0.)).r,img(uv+vec2(dx,0.)).g,img(uv+vec2(dx*.88,0.)).b);
-  col*=.94+.06*step(.5,fract(uv.y*nb*.5));`,
-  tiles: `
-  float n=4.; vec2 g=p*n+.5*vec2(mod(floor(ca*n+.5),2.),0.); vec2 id=floor(g); vec2 f=fract(g)-.5;
-  float h=hash1(id.x*37.+id.y*91.3+5.);
-  float zoom=1.-.55*uAmt*(.5+.5*sin(th*(1.+floor(h*2.))+h*TAU));
-  vec2 P=(id+.5+f*zoom-.5*vec2(mod(floor(ca*n+.5),2.),0.))/n;
-  col=img(P/vec2(ca,1.)+.5);
-  float e=max(abs(f.x),abs(f.y));
-  col*=smoothstep(.5,.475,e);`,
-  dots: `
-  float n=mix(34.,58.,uAmt); vec2 g=p*n; vec2 id=floor(g)+.5; vec2 f=g-id;
-  vec3 c=img(id/n/vec2(ca,1.)+.5); float l=lum(c);
-  float wave=.5+.5*sin(th*2.-length(id/n)*13.);
-  float rad=.52*sqrt(l+.03)*mix(1.,.5+.5*wave,.35+.65*uAmt);
-  float m=smoothstep(rad,rad-.09,length(f));
-  col=mix(uPal[0]*.12,c*1.2,m);`,
-  aurora: `
-  vec2 q=p*1.25;
-  vec2 w=vec2(lnoise(q,3.),lnoise(q+7.,5.))-.5;
-  float f=lnoise(q+w*2.2,11.);
-  float g=lnoise(q*2.3-w*1.5,17.);
-  float x=.5+.5*sin(f*TAU*(.8+uAmt*1.2)+g*2.);
-  col=pal(x);
-  col*=.75+.5*g;
-  col*=1.-.4*dot(p,p);
-  col+=(hash3(vec3(uv*uRes,1.))-.5)*.03;`,
-  halo: `
-  float r=length(p);
-  vec2 w=vec2(lnoise(p*1.2,3.),lnoise(p*1.2+7.,5.))-.5;
-  float f=lnoise(p*1.3+w*2.,11.);
-  vec3 bg=pal(.5+.5*sin(f*TAU*1.4))*.42*(1.-.5*r);
-  float R=.27*(1.+.035*uAmt*sin(th*2.));
-  float rings=.5+.5*sin((r-R)*70.-th*3.);
-  bg+=pal(.85)*rings*rings*exp(-(r-R)*5.)*.5*uAmt*step(R,r);
-  vec2 d=(vec2(lnoise(p*3.,40.),lnoise(p*3.+2.,50.))-.5)*uAmt*.03;
-  vec3 pic=imgSq((p+d)/(2.*R)+.5);
-  float px=1.5/uRes.y;
-  float m=smoothstep(R+px,R-px,r);
-  float rim=smoothstep(.012,0.,abs(r-R-.012));
-  col=mix(bg,pic,m)+pal(.95)*rim*.9;`
-};
+const sceneName = id => { const s = SCENES.find(x => x[0] === id); return s ? (lang === 'el' ? s[2] : s[1]) : t('none'); };
 
 /* ---------- state ---------- */
-const state = { scene: 'liquid', amt: .6, len: 6, fmt: 'orig', q: 1080, rep: 4, playing: true, imgA: .8, demo: true };
+const layer = (scene, o) => Object.assign({ scene: scene || '', amt: .6, scale: .5, speed: 1, ang: 0, seed: 0, rev: false }, o);
+const fresh = () => ({
+  layers: [layer('liquid'), layer(''), layer('')],
+  pic: { zoom: 1, x: 0, y: 0, rot: 0, flip: false }, cen: { x: 0, y: 0 },
+  col: { bri: 0, con: 0, sat: 0, hue: 0, cyc: 0, temp: 0, tint: 0, inv: false },
+  fin: { glow: 0, split: 0, vig: 0, grain: 0, scan: 0 },
+  beat: { n: 0, flash: .5, punch: .5, shake: 0 },
+  len: 6, bpm: 0, beats: 8, bounce: false, fmt: 'orig'
+});
+const state = Object.assign(fresh(), { cur: 0, cat: 'flow', q: 1080, fps: 30, rep: 4, playing: true, imgA: .8 });
+const LOOK_KEYS = ['layers', 'pic', 'cen', 'col', 'fin', 'beat', 'len', 'bpm', 'beats', 'bounce', 'fmt'];
 const FMTS = { orig: 0, '1:1': 1, '4:5': .8, '9:16': .5625, '16:9': 16 / 9 };
+const loopLen = () => state.bpm > 0 ? state.beats * 60 / state.bpm : state.len;
 let phase = 0, lastNow = 0, busy = false, cancelled = false, lastUrl = '';
 
 /* ---------- gl ---------- */
 const cv = $('#view');
 const gl = cv.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-const progs = {};
+const progs = {}, F = [];
+let picTex = null, post = null, fw = 0, fh = 0;
 let pal = [[.1, .1, .12], [.3, .3, .35], [.5, .5, .55], [.75, .75, .8], [1, 1, 1]];
+const VS = 'attribute vec2 a; varying vec2 vUv; void main(){ vUv=a*.5+.5; gl_Position=vec4(a,0.,1.); }';
 
-function compile(type, src) {
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
-  return s;
-}
-function program(id) {
-  if (progs[id]) return progs[id];
+function build(fs, names) {
   const p = gl.createProgram();
-  gl.attachShader(p, compile(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 vUv; void main(){ vUv=a*.5+.5; gl_Position=vec4(a,0.,1.); }'));
-  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, HEAD + BODY[id] + TAIL));
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+    gl.attachShader(p, s);
+  }
   gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
-  const u = {}; for (const n of ['uTex', 'uRes', 'uImgA', 'uPh', 'uAmt', 'uPal[0]']) u[n] = gl.getUniformLocation(p, n);
-  return (progs[id] = { p, u });
+  const u = {}; for (const n of names) u[n] = gl.getUniformLocation(p, n);
+  return { p, u };
+}
+function program(id) {
+  if (!(id in progs)) {
+    try { progs[id] = build(HEAD + BODY[id] + TAIL, ['uTex', 'uRes', 'uCen', 'uImgA', 'uPh', 'uAmt', 'uScale', 'uAng', 'uSeed', 'uFlip', 'uPic', 'uPal[0]']); }
+    catch (e) { console.error('roarloop', id, e.message); progs[id] = null; }
+  }
+  return progs[id];
+}
+function tex() {
+  const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return x;
 }
 function initGl() {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  picTex = tex();
+  for (let i = 0; i < 2; i++) { const x = tex(), fb = gl.createFramebuffer(); F.push({ tex: x, fb }); }
+  post = build(POST, ['uTex', 'uRes', 'uPh', 'uScan', 'uC1', 'uC2', 'uF1', 'uB', 'uPal[0]']);
 }
-function draw(ph, id, amt) {
-  const { p, u } = program(id || state.scene);
-  gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(p);
-  gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, cv.width, cv.height); gl.uniform1f(u.uImgA, state.imgA);
-  gl.uniform1f(u.uPh, ph); gl.uniform1f(u.uAmt, amt == null ? state.amt : amt);
-  gl.uniform3fv(u['uPal[0]'], new Float32Array(pal.flat()));
+function targets(w, h) {
+  if (w === fw && h === fh) return;
+  fw = w; fh = h;
+  for (const f of F) {
+    gl.bindTexture(gl.TEXTURE_2D, f.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+const DEG = Math.PI / 180;
+/* One whole frame at a place in the loop. o.layers and o.plain are for the small stills of the effects. */
+function frame(ph, o) {
+  o = o || {};
+  const w = cv.width, h = cv.height, ca = w / h, palF = new Float32Array(pal.flat());
+  const g = state.bounce && !o.plain ? .5 - .5 * Math.cos(2 * Math.PI * ph) : ph;
+  let Ls = (o.layers || state.layers).filter(l => l.scene && program(l.scene));
+  /* with no effect at all the picture still has to reach the last pass: the gentlest effect at zero strength */
+  if (!Ls.length && program('drift')) Ls = [layer('drift', { amt: 0, scale: .444 })];
+  targets(w, h); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0);
+  let src = picTex, first = true;
+  Ls.forEach((L, i) => {
+    const { p, u } = program(L.scene);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F[i % 2].fb); gl.useProgram(p); gl.bindTexture(gl.TEXTURE_2D, src);
+    let lp = (g * L.speed) % 1; if (L.rev) lp = (1 - lp) % 1;
+    gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uPh, lp);
+    gl.uniform1f(u.uAmt, L.amt); gl.uniform1f(u.uScale, L.scale); gl.uniform1f(u.uAng, L.ang * DEG); gl.uniform1f(u.uSeed, L.seed);
+    gl.uniform2f(u.uCen, o.plain ? 0 : state.cen.x * ca * .5, o.plain ? 0 : state.cen.y * .5);
+    if (first && !o.plain) { const P = state.pic; gl.uniform1f(u.uImgA, state.imgA); gl.uniform4f(u.uPic, P.zoom, P.x * .5, P.y * .5, P.rot * DEG); gl.uniform1f(u.uFlip, P.flip ? -1 : 1); }
+    else { gl.uniform1f(u.uImgA, first ? state.imgA : ca); gl.uniform4f(u.uPic, 1, 0, 0, 0); gl.uniform1f(u.uFlip, 1); }
+    gl.uniform3fv(u['uPal[0]'], palF);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    src = F[i % 2].tex; first = false;
+  });
+  const u = post.u, C = state.col, N = state.fin, B = state.beat, z = o.plain;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(post.p); gl.bindTexture(gl.TEXTURE_2D, src);
+  gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uPh, ph); gl.uniform1f(u.uScan, z ? 0 : N.scan);
+  gl.uniform4f(u.uC1, z ? 0 : C.bri, z ? 0 : C.con, z ? 0 : C.sat, z ? 0 : C.hue * DEG);
+  gl.uniform4f(u.uC2, z ? 0 : C.cyc, z ? 0 : C.temp, z ? 0 : C.tint, z || !C.inv ? 0 : 1);
+  gl.uniform4f(u.uF1, z ? 0 : N.glow, z ? 0 : N.split, z ? 0 : N.vig, z ? 0 : N.grain);
+  gl.uniform4f(u.uB, z ? 0 : B.n, B.flash, B.punch, z ? 0 : B.shake);
+  gl.uniform3fv(u['uPal[0]'], palF);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+const draw = () => { if (!busy) frame(phase); };
 
 /* ---------- the picture ---------- */
 function setPicture(src, w, h) {
   const max = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), k = Math.min(1, max / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+  gl.bindTexture(gl.TEXTURE_2D, picTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   state.imgA = c.width / c.height;
   pal = palette(c);
-  layout(); thumbs();
+  thumbDone = {}; buildScenes(); layout(); thumbs();
 }
 /* Five colours of the picture, dark to bright: a small k-means on a 40 px copy. */
 function palette(src) {
@@ -247,11 +193,12 @@ async function openFile(f) {
       w = src.naturalWidth; h = src.naturalHeight; URL.revokeObjectURL(url);
     }
     if (!w || !h) throw new Error('empty');
-    state.demo = false; $('#hint').hidden = true;
+    $('#hint').hidden = true;
     setPicture(src, w, h); say('');
   } catch (e) { say(t('badfile'), true); }
 }
 /* What the stage shows before any picture: a small poster drawn here, so nothing has to be fetched. */
+const rnd = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 function demoPicture() {
   const c = document.createElement('canvas'); c.width = 960; c.height = 1200; const x = c.getContext('2d');
   let g = x.createLinearGradient(0, 0, 0, 1200);
@@ -260,17 +207,15 @@ function demoPicture() {
   g = x.createRadialGradient(480, 640, 20, 480, 640, 300); g.addColorStop(0, '#fff6d0'); g.addColorStop(.55, '#ffc24a'); g.addColorStop(1, 'rgba(255,150,60,0)');
   x.fillStyle = g; x.beginPath(); x.arc(480, 640, 300, 0, 7); x.fill();
   x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(480, 640, 150, 0, 7); x.fill();
-  const hills = [['#5a1f5c', 820, 70], ['#34133f', 900, 55], ['#150a20', 990, 40]];
-  hills.forEach(([col, y, a], i) => {
+  [['#5a1f5c', 820, 70], ['#34133f', 900, 55], ['#150a20', 990, 40]].forEach(([col, y, a], i) => {
     x.fillStyle = col; x.beginPath(); x.moveTo(0, 1200);
     for (let px = 0; px <= 960; px += 12) x.lineTo(px, y + Math.sin(px / 150 + i * 2.1) * a + Math.sin(px / 47 + i) * a * .25);
     x.lineTo(960, 1200); x.fill();
   });
   x.fillStyle = 'rgba(255,255,255,.85)';
-  for (let i = 0; i < 70; i++) { const r = hash(i) * 1.8 + .4; x.beginPath(); x.arc(hash(i + 100) * 960, hash(i + 200) * 420, r, 0, 7); x.fill(); }
+  for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(rnd(i + 100) * 960, rnd(i + 200) * 420, rnd(i) * 1.8 + .4, 0, 7); x.fill(); }
   setPicture(c, c.width, c.height);
 }
-const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 /* ---------- layout ---------- */
 const aspect = () => FMTS[state.fmt] || state.imgA;
@@ -283,29 +228,34 @@ function layout() {
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
   const dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(1, 1440 / (Math.max(w, h) * dpr));
   cv.width = Math.round(w * dpr * k); cv.height = Math.round(h * dpr * k);
-  draw(phase); note();
+  draw(); note();
 }
 function outSize() {
   const a = aspect(), q = state.q; let w, h;
   if (a >= 1) { h = q; w = q * a; } else { w = q; h = q / a; }
   return [Math.round(w / 2) * 2, Math.round(h / 2) * 2];
 }
+const frames = () => Math.max(2, Math.round(loopLen() * state.fps));
 function note() {
-  const [w, h] = outSize(), s = state.len * state.rep;
-  $('#outNote').textContent = w + ' × ' + h + ' · 30 fps · ' + s + ' s (' + t('plays', { n: state.rep }) + ')';
+  const [w, h] = outSize(), s = frames() / state.fps * state.rep;
+  $('#outNote').textContent = w + ' × ' + h + ' · ' + state.fps + ' fps · ' + (Math.round(s * 10) / 10) + ' s (' + t('plays', { n: state.rep }) + ')';
 }
-/* One small still per scene, drawn with the picture itself. One scene per frame, so the page never stalls. */
-let thumbRun = 0;
+/* One small still per effect of the open group, drawn with the picture itself. One per frame, so the page never stalls. */
+let thumbDone = {}, thumbRun = 0;
 function thumbs() {
-  const run = ++thumbRun; let i = 0;
+  const run = ++thumbRun, list = SCENES.filter(s => s[3] === state.cat && !thumbDone[s[0]]); let i = 0;
   const step = () => {
-    if (run !== thumbRun) return;
+    if (run !== thumbRun || i >= list.length) return;
     if (busy) { requestAnimationFrame(step); return; }
-    const [id] = SCENES[i], w = cv.width, h = cv.height;
-    cv.width = cv.height = 132;
-    try { draw(.3, id, .7); const b = document.querySelector('.sc[data-id="' + id + '"]'); if (b) b.style.backgroundImage = 'url(' + cv.toDataURL('image/jpeg', .72) + ')'; } catch (e) {}
-    cv.width = w; cv.height = h; draw(phase);
-    if (++i < SCENES.length) requestAnimationFrame(step);
+    const id = list[i++][0], w = cv.width, h = cv.height;
+    cv.width = cv.height = 120;
+    try {
+      frame(.3, { layers: [layer(id, { amt: .7 })], plain: true });
+      thumbDone[id] = cv.toDataURL('image/jpeg', .7);
+      const b = document.querySelector('.sc[data-id="' + id + '"]'); if (b) b.style.backgroundImage = 'url(' + thumbDone[id] + ')';
+    } catch (e) { thumbDone[id] = 'x'; }
+    cv.width = w; cv.height = h; frame(phase);
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -315,29 +265,30 @@ function tick(now) {
   requestAnimationFrame(tick);
   const dt = Math.min(.1, (now - lastNow) / 1000 || 0); lastNow = now;
   if (busy) return;
-  if (state.playing) { phase = (phase + dt / state.len) % 1; draw(phase); showTime(); }
+  if (state.playing) { phase = (phase + dt / loopLen()) % 1; frame(phase); showTime(); }
 }
 function showTime() {
+  const L = loopLen();
   $('#fill').style.width = (phase * 100).toFixed(2) + '%';
-  $('#time').textContent = (phase * state.len).toFixed(1) + ' / ' + state.len.toFixed(1) + ' s';
+  $('#time').textContent = (phase * L).toFixed(1) + ' / ' + L.toFixed(1) + ' s';
   $('#track').setAttribute('aria-valuenow', Math.round(phase * 100));
 }
 function setPlaying(on) { state.playing = on; $('#icoPause').hidden = !on; $('#icoPlay').hidden = on; }
 
 /* ---------- saving ---------- */
-function say(s, err) { const el = $('#status'); el.textContent = s; el.classList.toggle('err', !!err); }
+function say(s, err) { const e = $('#status'); e.textContent = s; e.classList.toggle('err', !!err); }
 function progress(v) { $('#prog').hidden = v == null; if (v != null) $('#progFill').style.width = (v * 100).toFixed(1) + '%'; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function fileName(ext) { return 'roarloop-' + state.scene + '-' + state.len + 's.' + ext; }
-function deliver(blob, ext) {
+const fileName = ext => 'roarloop-' + (state.layers.filter(l => l.scene).map(l => l.scene).join('-') || 'picture') + '.' + ext;
+function download(blob, name) {
   if (lastUrl) URL.revokeObjectURL(lastUrl);
   lastUrl = URL.createObjectURL(blob);
-  const a = $('#again'); a.href = lastUrl; a.download = fileName(ext); a.hidden = false; a.click();
-  say(t('done', { f: a.download }) + (ext === 'webm' ? ' ' + t('webm') : ''));
+  const a = $('#again'); a.href = lastUrl; a.download = name; a.hidden = false; a.click();
 }
+function deliver(blob, ext) { download(blob, fileName(ext)); say(t('done', { f: fileName(ext) }) + (ext === 'webm' ? ' ' + t('webm') : '')); }
 async function pickCodec(w, h, fps, bitrate) {
   if (!('VideoEncoder' in window) || !window.Mp4Muxer) return null;
-  const list = [['avc1.640033', 'avc'], ['avc1.64002a', 'avc'], ['avc1.4d002a', 'avc'], ['avc1.42002a', 'avc'], ['vp09.00.40.08', 'vp9']];
+  const list = [['avc1.640034', 'avc'], ['avc1.640033', 'avc'], ['avc1.64002a', 'avc'], ['avc1.4d002a', 'avc'], ['avc1.42002a', 'avc'], ['vp09.00.51.08', 'vp9'], ['vp09.00.40.08', 'vp9']];
   /* H.264 first, because everything plays it. Within a codec a fixed quality per frame comes first: an encoder given
      a bitrate may skip frames to keep to it, and a loop cannot lose one. save() keeps the first file with every frame. */
   const picks = [], seen = {};
@@ -352,11 +303,10 @@ async function pickCodec(w, h, fps, bitrate) {
 }
 async function save() {
   if (busy) { cancelled = true; return; }
-  const fps = 30, n = Math.round(state.len * fps), total = n * state.rep, [w, h] = outSize();
+  const fps = state.fps, n = frames(), total = n * state.rep, [w, h] = outSize();
   const bitrate = Math.round(w * h * fps * .17);
   const btn = $('#export'), keepW = cv.width, keepH = cv.height;
   busy = true; cancelled = false; btn.textContent = t('cancel'); $('#again').hidden = true; progress(0);
-  let ok = false;
   try {
     cv.width = w; cv.height = h;
     const picks = await pickCodec(w, h, fps, bitrate) || [];
@@ -368,25 +318,24 @@ async function save() {
       if (r && (!out || r.frames > out.frames)) out = r;
       if (out && out.frames === total) break;
     }
-    if (out && !cancelled) { deliver(out.blob, 'mp4'); ok = true; }
-    else if (!cancelled) ok = await saveRecorded(fps, total);
+    if (out && !cancelled) deliver(out.blob, 'mp4');
+    else if (!cancelled) await saveRecorded(fps, total);
     if (cancelled) say(t('cancelled'));
   } catch (e) { console.error(e); say(t('failed'), true); }
   cv.width = keepW; cv.height = keepH; busy = false;
   btn.textContent = t('export'); progress(null);
-  draw(phase);
-  return ok;
+  draw();
 }
 /* Frame by frame: each frame is drawn at its exact place in the loop and handed to the encoder. */
 async function saveFrames(pick, w, h, fps, n, total) {
   const M = window.Mp4Muxer;
   const muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), video: { codec: pick.mux, width: w, height: h, frameRate: fps }, fastStart: 'in-memory' });
-  let fail = null, frames = 0;
+  let fail = null, count = 0;
   const q = pick.mode === 'quantizer' ? (pick.mux === 'avc' ? { avc: { quantizer: 21 } } : { vp9: { quantizer: 26 } }) : {};
-  const enc = new VideoEncoder({ output: (chunk, meta) => { frames++; muxer.addVideoChunk(chunk, meta); }, error: e => { fail = e; } });
+  const enc = new VideoEncoder({ output: (chunk, meta) => { count++; muxer.addVideoChunk(chunk, meta); }, error: e => { fail = e; } });
   enc.configure(pick.cfg);
   for (let i = 0; i < total && !cancelled && !fail; i++) {
-    draw((i % n) / n);
+    frame((i % n) / n);
     const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
     enc.encode(f, Object.assign({ keyFrame: i % n === 0 }, q)); f.close();
     while (enc.encodeQueueSize > 4 && !fail) await sleep(2);
@@ -396,7 +345,7 @@ async function saveFrames(pick, w, h, fps, n, total) {
   if (cancelled) { try { enc.close(); } catch (e) {} return null; }
   await enc.flush(); enc.close(); if (fail) throw fail;
   muxer.finalize();
-  return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), frames };
+  return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), frames: count };
 }
 /* For a browser with no encoder of its own: record the canvas while it plays. */
 async function saveRecorded(fps, total) {
@@ -406,56 +355,170 @@ async function saveRecorded(fps, total) {
   const stream = cv.captureStream(fps), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }), parts = [];
   rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   const stopped = new Promise(r => { rec.onstop = r; });
-  const secs = total / fps, t0 = performance.now(); draw(0); rec.start();
+  const secs = total / fps, L = loopLen(), t0 = performance.now(); frame(0); rec.start();
   await new Promise(done => {
     const f = () => {
       const s = (performance.now() - t0) / 1000;
       if (s >= secs || cancelled) return done();
-      draw((s / state.len) % 1); progress(s / secs); say(t('recording', { a: Math.ceil(secs - s) }));
+      frame((s / L) % 1); progress(s / secs); say(t('recording', { a: Math.ceil(secs - s) }));
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
   });
   rec.stop(); await stopped; stream.getTracks().forEach(tr => tr.stop());
-  if (cancelled) return false;
+  if (cancelled) return;
   deliver(new Blob(parts, { type }), type.startsWith('video/mp4') ? 'mp4' : 'webm');
-  return true;
+}
+function saveStill() {
+  if (busy) return;
+  const [w, h] = outSize(), keepW = cv.width, keepH = cv.height;
+  cv.width = w; cv.height = h; frame(phase);
+  cv.toBlob(b => { if (b) { download(b, fileName('png')); say(t('done', { f: fileName('png') })); } }, 'image/png');
+  cv.width = keepW; cv.height = keepH; frame(phase);
 }
 
 /* ---------- controls ---------- */
-function seg(el, items, key, after) {
-  el.textContent = '';
-  for (const [val, label] of items) {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = label;
-    b.setAttribute('aria-checked', String(state[key] === val));
-    b.onclick = () => { state[key] = val; for (const o of el.children) o.setAttribute('aria-checked', String(o === b)); after && after(); };
-    el.appendChild(b);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const changed = () => { if (!state.playing) draw(); };
+/* the sliders of each group: key, from, to, step, how the value reads, and its label when that is not the key */
+const SLIDERS = {
+  fx: [['amt', 0, 1, .01, 'pct'], ['scale', 0, 1, .01, 'pct'], ['ang', -180, 180, 1, 'deg'], ['seed', 0, 24, 1, 'int']],
+  pic: [['zoom', .5, 3, .01, 'x', 'zoom'], ['x', -1, 1, .01, 'pct', 'px'], ['y', -1, 1, .01, 'pct', 'py'], ['rot', -180, 180, 1, 'deg', 'prot']],
+  cen: [['x', -1, 1, .01, 'pct', 'cx'], ['y', -1, 1, .01, 'pct', 'cy']],
+  col: [['bri', -1, 1, .01, 'pct'], ['con', -1, 1, .01, 'pct'], ['sat', -1, 1, .01, 'pct'], ['hue', -180, 180, 1, 'deg'], ['temp', -1, 1, .01, 'pct'], ['tint', 0, 1, .01, 'pct']],
+  fin: [['glow', 0, 1, .01, 'pct'], ['split', 0, 1, .01, 'pct'], ['vig', 0, 1, .01, 'pct'], ['grain', 0, 1, .01, 'pct'], ['scan', 0, 1, .01, 'pct']],
+  beat: [['flash', 0, 1, .01, 'pct'], ['punch', 0, 1, .01, 'pct'], ['shake', 0, 1, .01, 'pct']]
+};
+const obj = g => g === 'fx' ? state.layers[state.cur] : state[g];
+const show = (v, f) => f === 'pct' ? String(Math.round(v * 100)) : f === 'deg' ? Math.round(v) + '°' : f === 'x' ? v.toFixed(2) + '×' : String(v);
+const syncs = [];
+function sliders(group) {
+  const box = $('#g-' + group); if (!box) return;
+  const base = group === 'fx' ? layer('') : fresh()[group];
+  for (const [key, min, max, step, fmt, label] of SLIDERS[group]) {
+    const row = el('label', 'sl'), name = el('span', 'sl-n', t(label || key)), out = el('output', null), r = el('input', 'range');
+    r.type = 'range'; r.min = min; r.max = max; r.step = step;
+    const sync = () => { const v = obj(group)[key]; r.value = v; out.textContent = show(v, fmt); };
+    r.oninput = () => { obj(group)[key] = +r.value; out.textContent = show(+r.value, fmt); changed(); };
+    r.ondblclick = () => { obj(group)[key] = base[key]; sync(); changed(); };
+    row.append(name, out, r); box.appendChild(row); sync(); syncs.push(sync);
   }
 }
-function buildScenes() {
-  const box = $('#scenes'); const old = {};
-  for (const b of box.children) old[b.dataset.id] = b.style.backgroundImage;
-  box.textContent = '';
-  for (const [id, en, el] of SCENES) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'sc'; b.dataset.id = id;
-    b.setAttribute('aria-pressed', String(state.scene === id));
-    if (old[id]) b.style.backgroundImage = old[id];
-    const s = document.createElement('span'); s.textContent = lang === 'el' ? el : en; b.appendChild(s);
-    b.onclick = () => { state.scene = id; for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); if (!busy) draw(phase); };
+function seg(box, items, get, set, small) {
+  box.textContent = ''; box.className = 'seg' + (small ? ' small' : ''); box.setAttribute('role', 'radiogroup');
+  const sync = () => { [...box.children].forEach((b, i) => b.setAttribute('aria-checked', String(items[i][0] === get()))); };
+  for (const [val, label] of items) {
+    const b = el('button', null, label); b.type = 'button'; b.setAttribute('role', 'radio');
+    b.onclick = () => { set(val); sync(); };
+    box.appendChild(b);
+  }
+  sync(); syncs.push(sync);
+}
+function toggle(box, labelKey, get, set) {
+  box.textContent = ''; box.className = 'tg';
+  const b = el('button', 'sw'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', t(labelKey));
+  const sync = () => b.setAttribute('aria-checked', String(!!get()));
+  b.onclick = () => { set(!get()); sync(); changed(); };
+  box.append(el('span', null, t(labelKey)), b); sync(); syncs.push(sync);
+}
+function buildStack() {
+  const box = $('#stack'); box.textContent = '';
+  state.layers.forEach((L, i) => {
+    const b = el('button', 'lay'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === state.cur));
+    if (!L.scene) b.classList.add('empty');
+    b.append(el('b', null, String(i + 1)), el('span', null, sceneName(L.scene)));
+    b.onclick = () => { state.cur = i; buildStack(); buildScenes(); syncs.forEach(f => f()); };
+    box.appendChild(b);
+  });
+  $('#layOff').hidden = state.cur === 0 || !state.layers[state.cur].scene;
+}
+function buildCats() {
+  const box = $('#cats'); box.textContent = '';
+  for (const [id, en, gr] of CATS) {
+    const b = el('button', null, lang === 'el' ? gr : en); b.type = 'button'; b.setAttribute('aria-pressed', String(id === state.cat));
+    b.onclick = () => { state.cat = id; buildCats(); buildScenes(); thumbs(); };
     box.appendChild(b);
   }
 }
+function buildScenes() {
+  const box = $('#scenes'); box.textContent = '';
+  for (const [id, , , cat] of SCENES) {
+    if (cat !== state.cat) continue;
+    const b = el('button', 'sc'); b.type = 'button'; b.dataset.id = id;
+    b.setAttribute('aria-pressed', String(state.layers[state.cur].scene === id));
+    if (thumbDone[id] && thumbDone[id] !== 'x') b.style.backgroundImage = 'url(' + thumbDone[id] + ')';
+    b.appendChild(el('span', null, sceneName(id)));
+    b.onclick = () => { state.layers[state.cur].scene = id; buildStack(); buildScenes(); changed(); };
+    box.appendChild(b);
+  }
+}
+
+/* ---------- looks ---------- */
+const snapshot = () => JSON.parse(JSON.stringify(LOOK_KEYS.reduce((o, k) => (o[k] = state[k], o), {})));
+function apply(s) {
+  const base = fresh();
+  for (const k of LOOK_KEYS) {
+    if (!(k in s)) { state[k] = base[k]; continue; }
+    if (k === 'layers') state.layers = [0, 1, 2].map(i => layer('', s.layers[i] && BODY[s.layers[i].scene] ? s.layers[i] : {}));
+    else state[k] = typeof base[k] === 'object' ? Object.assign(base[k], s[k]) : s[k];
+  }
+  if (!state.layers[0].scene) state.layers[0].scene = 'liquid';
+  state.cur = 0; const first = SCENES.find(x => x[0] === state.layers[0].scene); if (first) state.cat = first[3];
+  refresh();
+}
+function refresh() {
+  buildStack(); buildCats(); buildScenes(); syncs.forEach(f => f());
+  $('#secs').value = Math.round(loopLen() * 100) / 100; $('#bpm').value = state.bpm || '';
+  layout(); showTime(); note(); thumbs(); draw();
+}
+function loadLooks() { try { return JSON.parse(localStorage.getItem('roarloop.looks') || '[]'); } catch (e) { return []; } }
+function storeLooks(a) { try { localStorage.setItem('roarloop.looks', JSON.stringify(a)); } catch (e) {} }
+function buildLooks() {
+  const box = $('#looks'), list = loadLooks(); box.textContent = '';
+  list.forEach((k, i) => {
+    const w = el('span', 'lk'), b = el('button', null, k.n), x = el('button', 'x', '×'); b.type = x.type = 'button';
+    x.setAttribute('aria-label', t('del'));
+    b.onclick = () => apply(k.s);
+    x.onclick = () => { const a = loadLooks(); a.splice(i, 1); storeLooks(a); buildLooks(); };
+    w.append(b, x); box.appendChild(w);
+  });
+}
+function surprise() {
+  const R = Math.random, pick = a => a[Math.floor(R() * a.length)], ids = SCENES.map(s => s[0]);
+  const s = fresh();
+  s.layers[0] = layer(pick(ids), { amt: .35 + .5 * R(), scale: .25 + .5 * R(), seed: Math.floor(R() * 24), speed: R() < .75 ? 1 : 2 });
+  if (R() < .5) s.layers[1] = layer(pick(SCENES.filter(x => ['light', 'glitch', 'print', 'flow'].includes(x[3])).map(x => x[0])), { amt: .3 + .4 * R(), scale: .3 + .4 * R(), seed: Math.floor(R() * 24) });
+  s.col.sat = (R() - .4) * .4; s.col.con = R() * .25; if (R() < .15) s.col.cyc = 1;
+  if (R() < .5) s.fin.grain = .15 + .2 * R();
+  s.fin.vig = R() * .4; if (R() < .4) s.fin.glow = .2 + .4 * R(); if (R() < .3) s.fin.split = .2 + .4 * R();
+  if (R() < .35) { s.beat.n = pick([2, 4, 8]); s.beat.flash = R() * .5; s.beat.punch = .3 + .5 * R(); }
+  s.len = state.len; s.bpm = state.bpm; s.beats = state.beats; s.fmt = state.fmt;
+  apply(s);
+}
+
 function texts() {
   document.documentElement.lang = lang;
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('#lang').textContent = lang === 'el' ? 'EN' : 'EL';
   if (busy) $('#export').textContent = t('cancel');
-  buildScenes();
-  seg($('#len'), [2, 4, 6, 8, 12].map(v => [v, v + ' s']), 'len', () => { showTime(); note(); });
-  seg($('#fmt'), [['orig', t('original')], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9']], 'fmt', () => { layout(); });
-  seg($('#q'), [[720, '720p'], [1080, '1080p']], 'q', note);
-  seg($('#rep'), [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], 'rep', note);
-  note(); showTime();
+  syncs.length = 0;
+  for (const g in SLIDERS) { const b = $('#g-' + g); if (b) b.textContent = ''; sliders(g); }
+  const L = () => state.layers[state.cur];
+  const lenSync = () => { $('#secs').value = Math.round(loopLen() * 100) / 100; showTime(); note(); };
+  seg($('#speed'), [1, 2, 3, 4].map(v => [v, v + '×']), () => L().speed, v => { L().speed = v; changed(); });
+  toggle($('#rev'), 'rev', () => L().rev, v => { L().rev = v; });
+  toggle($('#flip'), 'flip', () => state.pic.flip, v => { state.pic.flip = v; });
+  toggle($('#inv'), 'inv', () => state.col.inv, v => { state.col.inv = v; });
+  toggle($('#bounce'), 'bounce', () => state.bounce, v => { state.bounce = v; });
+  seg($('#cyc'), [0, 1, 2, 3].map(v => [v, String(v)]), () => state.col.cyc, v => { state.col.cyc = v; changed(); });
+  seg($('#bn'), [0, 1, 2, 4, 8, 16].map(v => [v, String(v)]), () => state.beat.n, v => { state.beat.n = v; changed(); });
+  seg($('#len'), [2, 4, 6, 8, 12].map(v => [v, v + ' s']), () => state.bpm > 0 ? -1 : state.len, v => { state.len = v; state.bpm = 0; $('#bpm').value = ''; lenSync(); });
+  seg($('#beatsN'), [4, 8, 16, 32].map(v => [v, String(v)]), () => state.beats, v => { state.beats = v; lenSync(); }, true);
+  seg($('#fmt'), [['orig', t('original')], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9']], () => state.fmt, v => { state.fmt = v; layout(); });
+  seg($('#q'), [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K']], () => state.q, v => { state.q = v; note(); }, true);
+  seg($('#fps'), [24, 25, 30, 60].map(v => [v, String(v)]), () => state.fps, v => { state.fps = v; note(); }, true);
+  seg($('#rep'), [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], () => state.rep, v => { state.rep = v; note(); }, true);
+  buildStack(); buildCats(); buildScenes(); buildLooks(); note(); showTime();
 }
 
 function start() {
@@ -468,20 +531,36 @@ function start() {
   $('#open').onclick = $('#hint').onclick = () => file.click();
   file.onchange = () => { openFile(file.files[0]); file.value = ''; };
   $('#lang').onclick = () => { lang = lang === 'el' ? 'en' : 'el'; try { localStorage.setItem('roarloop.lang', lang); } catch (e) {} texts(); };
-  $('#amt').oninput = e => { state.amt = e.target.value / 100; $('#amtOut').textContent = e.target.value; if (!busy && !state.playing) draw(phase); };
   $('#play').onclick = () => setPlaying(!state.playing);
   $('#export').onclick = save;
+  $('#still').onclick = saveStill;
+  $('#surprise').onclick = surprise;
+  $('#reset').onclick = () => apply(fresh());
+  $('#layOff').onclick = () => { state.layers[state.cur] = layer(''); state.cur = 0; refresh(); };
+  $('#keep').onclick = () => { const a = loadLooks(); a.push({ n: t('look') + ' ' + (a.length + 1), s: snapshot() }); storeLooks(a.slice(-24)); buildLooks(); };
+  $('#secs').onchange = e => { const v = Math.min(30, Math.max(.5, +e.target.value || 6)); state.len = v; state.bpm = 0; $('#bpm').value = ''; e.target.value = v; syncs.forEach(f => f()); showTime(); note(); };
+  $('#bpm').onchange = e => { const v = +e.target.value; state.bpm = v >= 40 && v <= 240 ? v : 0; if (!state.bpm) e.target.value = ''; $('#secs').value = Math.round(loopLen() * 100) / 100; syncs.forEach(f => f()); showTime(); note(); };
 
   const track = $('#track');
-  const seek = e => { const r = track.getBoundingClientRect(); phase = Math.min(.9999, Math.max(0, (e.clientX - r.left) / r.width)); if (!busy) draw(phase); showTime(); };
+  const seek = e => { const r = track.getBoundingClientRect(); phase = Math.min(.9999, Math.max(0, (e.clientX - r.left) / r.width)); draw(); showTime(); };
   track.onpointerdown = e => { track.setPointerCapture(e.pointerId); setPlaying(false); seek(e); track.onpointermove = seek; };
   track.onpointerup = track.onpointercancel = () => { track.onpointermove = null; };
   track.onkeydown = e => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
-    e.preventDefault(); setPlaying(false); phase = (phase + d / (state.len * 30) + 1) % 1; if (!busy) draw(phase); showTime();
+    e.preventDefault(); setPlaying(false); phase = (phase + d / frames() + 1) % 1; draw(); showTime();
   };
+  /* dragging on the picture moves the centre of the effect; a double click puts it back in the middle */
+  const aim = e => {
+    const r = cv.getBoundingClientRect();
+    state.cen.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2));
+    state.cen.y = Math.max(-1, Math.min(1, (.5 - (e.clientY - r.top) / r.height) * 2));
+    syncs.forEach(f => f()); changed();
+  };
+  cv.onpointerdown = e => { if (busy) return; cv.setPointerCapture(e.pointerId); aim(e); cv.onpointermove = aim; };
+  cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = null; };
+  cv.ondblclick = () => { state.cen.x = state.cen.y = 0; syncs.forEach(f => f()); changed(); };
   window.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || /^(INPUT|BUTTON|A)$/.test(e.target.tagName)) return;
+    if (e.code !== 'Space' || /^(INPUT|BUTTON|A|SUMMARY)$/.test(e.target.tagName)) return;
     e.preventDefault(); setPlaying(!state.playing);
   });
 
