@@ -8,6 +8,17 @@ import { amount, estimateTotals } from '../lib/estimate.js'
 import { EstimateSheet } from './PublicEstimate.jsx'
 import EstimateLookEditor from '../components/EstimateLookEditor.jsx'
 import { fmtDate, toISODate } from '../lib/dates.js'
+
+// A project's title reads "Artist - Title"; the Title field wants only the title (the artist goes in Client / artist).
+const foldName = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+const titleOnly = (p) => {
+  const t = (p?.title || '').trim()
+  const m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/)
+  if (!m) return t
+  const c = foldName(p?.client)
+  if (!c || foldName(m[1]) === c || foldName(m[1]).includes(c) || c.includes(foldName(m[1]))) return m[2].trim()
+  return t
+}
 import { dirIn, useSlide } from '../lib/glide.js'
 import { Grip, moveItem, useDragSort } from '../components/DragSort.jsx'
 import { pcloudDeliverMany, pcloudDeliveryLabels, pcloudDeliveryLink, pcloudDeliveryRemove } from '../lib/pcloud.js'
@@ -232,7 +243,7 @@ function DeliveriesPage() {
     setDraft((d) => ({
       ...d, projectId,
       creditsText: d.stage === 'deliverables' && !d.creditsText?.trim() ? creditsOf(projectId) : d.creditsText,
-      title: d.title || p?.title || '',
+      title: d.title || titleOnly(p),
       client: d.client || p?.client || '',
       credits: d.credits.length ? d.credits : crewOf(projectId),
       deliverables: d.deliverables.length ? d.deliverables : delivOf(projectId),
@@ -580,7 +591,7 @@ function DeliveriesPage() {
   const pickEstimateProject = (projectId) => {
     const p = state.projects.find((x) => x.id === projectId)
     // Title, client and nothing else. The project's budget is a different thing and stays out of this.
-    setEdraft((d) => ({ ...d, projectId, title: d.title || p?.title || '', client: d.client || p?.client || '' }))
+    setEdraft((d) => ({ ...d, projectId, title: d.title || titleOnly(p), client: d.client || p?.client || '' }))
   }
   const setE = (k, v) => setEdraft((d) => ({ ...d, [k]: v }))
 
