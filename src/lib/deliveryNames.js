@@ -54,12 +54,11 @@ export function readDelivery(files) {
   const title = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0]
   const t = fold(title)
   if (rows.some((r) => dist(fold(r.base), t) > Math.max(3, Math.round(t.length * 0.12)))) return null
-  const groups = [
-    { key: '', name: 'Video', rows: rows.filter((r) => !r.tag) },
-    { key: 'outnow', name: 'Out Now', rows: rows.filter((r) => r.tag === 'outnow') },
-    { key: 'trailer', name: 'Trailer', rows: rows.filter((r) => r.tag === 'trailer') },
-  ].filter((g) => g.rows.length)
+  // one list, no headings (Alex, 4 Dec): YouTube, HDTV, then Out Now Post / Story, then Trailer Post / Reel
   const order = { youtube: 0, tv: 1, spotify: 2, square: 3, upright: 4, file: 5 }
-  groups.forEach((g) => g.rows.sort((a, b) => order[a.screen] - order[b.screen]))
+  const tagRank = { '': 0, outnow: 1, trailer: 2 }
+  rows.forEach((r) => { if (r.tag) r.label = `${r.tag === 'outnow' ? 'Out Now' : 'Trailer'} ${r.screen === 'file' ? '' : r.label}`.trim() })
+  rows.sort((a, b) => tagRank[a.tag] - tagRank[b.tag] || order[a.screen] - order[b.screen])
+  const groups = [{ key: '', name: '', rows }]
   return { title, groups }
 }
