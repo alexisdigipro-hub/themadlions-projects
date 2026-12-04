@@ -26,7 +26,9 @@ function screenOf(w) {
   if (/\bposts?\b|square|1 ?x ?1|4 ?x ?5|feed/.test(w)) return { key: 'square', label: 'Post' }
   return null
 }
-const tagOf = (w) => (/out ?now/.test(w) ? 'outnow' : /trailer|teaser/.test(w) ? 'trailer' : '')
+const tagOf = (w) => (/out ?now/.test(w) ? 'outnow' : /trailer|teaser/.test(w) ? 'trailer' : /\bpromo\b/.test(w) ? 'promo' : '')
+// what else the brackets say (Clean, Logos, Framed Logos), kept after the label
+const extraOf = (inside) => inside.replace(/out ?now|trailer|teaser|promo|you ?tube|yotuube|hd ?tv|spotify|canvas|story|stories|reels?|posts?|\d+/gi, ' ').replace(/\s+/g, ' ').trim()
 
 export function readName(name) {
   const s = String(name || '')
@@ -35,11 +37,12 @@ export function readName(name) {
   const stem = ext ? s.slice(0, dot) : s
   const open = stem.indexOf(' (')
   const base = (open > 0 ? stem.slice(0, open) : stem).trim()
-  const inside = [...stem.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]).filter((x) => !/^\s*\d+\s*$/.test(x)).join(' ')
+  const inside = [...stem.matchAll(/\(([^)]*)(?:\)|$)/g)].map((m) => m[1]).filter((x) => !/^\s*\d+\s*$/.test(x)).join(' ')
   const w = fold(inside)
   const screen = screenOf(w)
   const tag = tagOf(w)
-  const label = screen?.label || (inside.replace(/out ?now|trailer|teaser/gi, '').trim() || inside.trim())
+  const extra = screen ? extraOf(inside) : ''
+  const label = screen ? [screen.label, extra].filter(Boolean).join(' ') : (inside.replace(/out ?now|trailer|teaser|promo/gi, '').trim() || inside.trim())
   return { base, ext: ext.toUpperCase(), screen: screen?.key || 'file', label, tag, known: !!(screen || tag) }
 }
 
@@ -56,9 +59,10 @@ export function readDelivery(files) {
   if (rows.some((r) => dist(fold(r.base), t) > Math.max(3, Math.round(t.length * 0.12)))) return null
   // one list, no headings (Alex, 4 Dec): YouTube, HDTV, then Out Now Post / Story, then Trailer Post / Reel
   const order = { youtube: 0, tv: 1, spotify: 2, square: 3, upright: 4, file: 5 }
-  const tagRank = { '': 0, outnow: 1, trailer: 2 }
-  rows.forEach((r) => { if (r.tag) r.label = `${r.tag === 'outnow' ? 'Out Now' : 'Trailer'} ${r.screen === 'file' ? '' : r.label}`.trim() })
-  rows.sort((a, b) => tagRank[a.tag] - tagRank[b.tag] || order[a.screen] - order[b.screen])
+  const tagRank = { '': 0, outnow: 1, trailer: 2, promo: 3 }
+  const tagWord = { outnow: 'Out Now', trailer: 'Trailer', promo: 'Promo' }
+  rows.forEach((r) => { if (r.tag) r.label = `${tagWord[r.tag]} ${r.screen === 'file' ? '' : r.label}`.trim() })
+  rows.sort((a, b) => tagRank[a.tag] - tagRank[b.tag] || order[a.screen] - order[b.screen] || a.label.localeCompare(b.label))
   const groups = [{ key: '', name: '', rows }]
   return { title, groups }
 }

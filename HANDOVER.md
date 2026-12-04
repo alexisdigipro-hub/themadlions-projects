@@ -2438,3 +2438,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - Delivery page: fine print and credits a little larger, and the "pCloud" word under the button is not shown (4 Dec).
 - Delivery page: themadlions.com in small letters at the very foot, a link to the site (4 Dec).
 - Delivery page thumbnails in even rows of at most five (5 one row, 6 = 3 + 3, 8 = 4 + 4, 10 = 5 + 5; PublicDelivery.jsx thumbCols) (4 Dec).
+- The delivery file list (signs and versions) now reads every delivery: an unclosed bracket ("(Trailer Post.mp4"), Promo, and extras such as Clean / Logos kept after the label (deliveryNames.js) (4 Dec).
