@@ -171,13 +171,28 @@ function SaveToPhotos({ file }) {
   }
   const share = async () => {
     // the file alone: with a title next to it the iPhone may offer to share the text instead of Save Video
-    try { await navigator.share({ files: [state.ready] }) } catch (e) {
-      if (e?.name !== 'AbortError') setState((s) => ({ ...s, err: `${e?.name || 'Error'}: ${e?.message || 'the phone refused'}` }))
-    }
+    const data = { files: [state.ready] }
+    // a phone that will not share this file (too big, or the share sheet never comes up: Alex, 4 Dec, a 135 MB trailer)
+    // gets the video itself, played by Safari, whose Share button has Save Video
+    const fallback = () => setState((s) => ({ ...s, stuck: true }))
+    if (navigator.canShare && !navigator.canShare(data)) { fallback(); return }
+    const wait = setTimeout(fallback, 2500)
+    try { await navigator.share(data) } catch (e) {
+      if (e?.name !== 'AbortError') setState((s) => ({ ...s, err: `${e?.name || 'Error'}: ${e?.message || 'the phone refused'}`, stuck: true }))
+    } finally { clearTimeout(wait) }
+  }
+  const openVideo = () => {
+    // the bytes are already here: Safari plays them, Share > Save Video puts them in Photos
+    window.location.href = URL.createObjectURL(state.ready)
   }
   if (state.step === 'ready') return (
     <>
       <button type="button" className="dlv-btn dlv-each-btn dlv-photos ready" onClick={share}>Tap to save</button>
+      {state.stuck && (
+        <span className="dlv-photos-err dlv-photos-alt">
+          Nothing opened? <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={openVideo}>Open the file</button> then Share &gt; Save Video.
+        </span>
+      )}
       {state.err && <span className="dlv-photos-err">Could not save: {state.err}</span>}
     </>
   )
