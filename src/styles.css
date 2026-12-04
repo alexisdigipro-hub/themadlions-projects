@@ -9359,3 +9359,6 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
   .pub.dlv .dlv-fine, .pub.dlv.dlv-site .dlv-fine { font-size: 13px; }
   .dlv-credits-wrap .dlv-credits dd { font-size: 16px; }
 }
+.dlv-site-link { margin: 14px 0 0; text-align: center; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; }
+.dlv-site-link a { color: var(--muted); text-decoration: none; }
+.dlv-site-link a:hover { color: var(--text); }

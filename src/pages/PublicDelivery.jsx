@@ -327,6 +327,8 @@ export default function PublicDelivery() {
             </p>
           )}
           {d.company?.footer && <p className="dlv-foot">{d.company.footer}</p>}
+          {/* the company's site, small, at the very foot (Alex, 4 Dec) */}
+          <p className="dlv-site-link"><a href="https://themadlions.com/" target="_blank" rel="noreferrer">themadlions.com</a></p>
         </footer>
       </div>
     </div>
