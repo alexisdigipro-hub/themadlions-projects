@@ -9372,3 +9372,10 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 @media (max-width: 900px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: repeat(min(var(--tcols), 2), minmax(0, 1fr)); } }
 @media (max-width: 520px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: 1fr; } }
 .dlv-photos-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); justify-content: flex-end; text-align: right; }
+
+/* Thumbnails line up with the file list above on a computer (Alex, 4 Dec): the same 860px, Download centred */
+@media (min-width: 901px) {
+  .dlv-thumbs[data-cols] { max-width: 860px; }
+  .dlv-thumbs[data-cols] .dlv-thumb-grid { gap: 8px; }
+  .dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-foot .dlv-btn.dlv-each-btn { text-align: center; padding-left: 10px; padding-right: 10px; }
+}
