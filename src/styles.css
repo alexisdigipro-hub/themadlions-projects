@@ -9362,3 +9362,12 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .dlv-site-link { margin: 14px 0 0; text-align: center; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; }
 .dlv-site-link a { color: var(--muted); text-decoration: none; }
 .dlv-site-link a:hover { color: var(--text); }
+
+/* Thumbnails in even rows of at most five (Alex, 4 Dec); wider rows get a wider box, the size and Download stack when tight */
+.dlv-thumbs[data-cols] { max-width: max(860px, min(1240px, calc(var(--tcols) * 240px))); }
+.dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: repeat(var(--tcols), minmax(0, 1fr)); }
+.dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-foot { flex-direction: column; align-items: stretch; gap: 8px; padding: 0 2px 2px; }
+.dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-meta { text-align: center; }
+.dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-foot .dlv-btn.dlv-each-btn { width: 100%; }
+@media (max-width: 900px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: repeat(min(var(--tcols), 2), minmax(0, 1fr)); } }
+@media (max-width: 520px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: 1fr; } }

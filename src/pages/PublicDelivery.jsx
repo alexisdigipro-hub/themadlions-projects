@@ -24,6 +24,8 @@ const mimeOf = (name) => {
   const ext = (name.split('.').pop() || '').toLowerCase()
   return { mov: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/x-m4v', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heif', gif: 'image/gif', webp: 'image/webp' }[ext] || 'application/octet-stream'
 }
+// thumbnails in even rows of at most five (Alex, 4 Dec): 5 is one row, 6 is 3 + 3, 8 is 4 + 4, 10 is 5 + 5
+const thumbCols = (n) => { const rows = Math.ceil(n / 5); return Math.max(1, Math.ceil(n / Math.max(1, rows))) }
 const canShareFiles = () => typeof navigator !== 'undefined' && !!navigator.canShare && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
 /* A direct pCloud address works only for the connection that asked for it (410 Gone from anywhere
    else, checked 12 Oct), so the page asks pCloud's public API itself (it allows any page) for
@@ -267,7 +269,7 @@ export default function PublicDelivery() {
           </p>
           {/* thumbnails (Alex, 22 Oct): each shown as it is, with its own Download */}
           {d.thumbs?.length > 0 && (
-            <div className="dlv-thumbs">
+            <div className="dlv-thumbs" style={{ '--tcols': thumbCols(d.thumbs.length) }} data-cols={thumbCols(d.thumbs.length)}>
               <h2>{d.thumbs.length > 1 ? 'Thumbnails' : 'Thumbnail'}</h2>
               <ul className="dlv-thumb-grid">
                 {d.thumbs.map((t) => (

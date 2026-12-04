@@ -2437,3 +2437,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - Every teammate (My profile, and Settings > Team for an admin: profile.creditName in the member row's profile) and every library person (Crew / Cast: creditName, shared to linked project entries through CONTACT_SHARED) has a Credit name field. Fill from project on a delivery (deliveryCredits.js creditNamer) uses it in place of the name, found by memberId, libraryId or the same name; empty falls back to the name. No database change.
 - Delivery page: fine print and credits a little larger, and the "pCloud" word under the button is not shown (4 Dec).
 - Delivery page: themadlions.com in small letters at the very foot, a link to the site (4 Dec).
+- Delivery page thumbnails in even rows of at most five (5 one row, 6 = 3 + 3, 8 = 4 + 4, 10 = 5 + 5; PublicDelivery.jsx thumbCols) (4 Dec).
