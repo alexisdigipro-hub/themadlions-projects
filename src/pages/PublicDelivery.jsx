@@ -172,25 +172,36 @@ function SaveToPhotos({ file }) {
   const share = async () => {
     // the file alone: with a title next to it the iPhone may offer to share the text instead of Save Video
     const data = { files: [state.ready] }
-    // a phone that will not share this file (too big, or the share sheet never comes up: Alex, 4 Dec, a 135 MB trailer)
-    // gets the video itself, played by Safari, whose Share button has Save Video
-    const fallback = () => setState((s) => ({ ...s, stuck: true }))
-    if (navigator.canShare && !navigator.canShare(data)) { fallback(); return }
-    const wait = setTimeout(fallback, 2500)
+    // a phone that will not share this file gets other ways to keep it (Alex, 4 Dec: Tap to save did nothing)
+    const fallback = (why) => setState((s) => ({ ...s, stuck: true, err: why || s.err }))
+    if (navigator.canShare && !navigator.canShare(data)) { fallback('this iPhone does not share this kind of file'); return }
+    const t0 = Date.now()
+    const wait = setTimeout(() => fallback(''), 2500)
     try { await navigator.share(data) } catch (e) {
-      if (e?.name !== 'AbortError') setState((s) => ({ ...s, err: `${e?.name || 'Error'}: ${e?.message || 'the phone refused'}`, stuck: true }))
+      // Safari answers "aborted" both when the person closes the sheet and when it could not make the sheet at all;
+      // an abort inside a second and a half is the second: nobody closes a sheet that fast
+      if (e?.name !== 'AbortError') fallback(`${e?.name || 'Error'}: ${e?.message || 'the phone refused'}`)
+      else if (Date.now() - t0 < 1500) fallback('the iPhone did not open its Share sheet for this file')
     } finally { clearTimeout(wait) }
   }
-  const openVideo = () => {
-    // the bytes are already here: Safari plays them, Share > Save Video puts them in Photos
-    window.location.href = URL.createObjectURL(state.ready)
+  // the bytes are already here: saved as a file (Files > Downloads), or played by Safari
+  const saveFile = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(state.ready)
+    a.download = file.name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
   }
+  const openVideo = () => { window.location.href = URL.createObjectURL(state.ready) }
   if (state.step === 'ready') return (
     <>
       <button type="button" className="dlv-btn dlv-each-btn dlv-photos ready" onClick={share}>Tap to save</button>
       {state.stuck && (
         <span className="dlv-photos-err dlv-photos-alt">
-          Nothing opened? <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={openVideo}>Open the file</button> then Share &gt; Save Video.
+          <span>Did not save? Keep it another way:</span>
+          <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={saveFile}>Save to Files</button>
+          <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={openVideo}>Open</button>
         </span>
       )}
       {state.err && <span className="dlv-photos-err">Could not save: {state.err}</span>}
