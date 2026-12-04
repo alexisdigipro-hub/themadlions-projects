@@ -26,6 +26,8 @@ const mimeOf = (name) => {
 }
 // thumbnails in even rows of at most five (Alex, 4 Dec): 5 is one row, 6 is 3 + 3, 8 is 4 + 4, 10 is 5 + 5
 const thumbCols = (n) => { const rows = Math.ceil(n / 5); return Math.max(1, Math.ceil(n / Math.max(1, rows))) }
+// a thumbnail's download address with its real name (the stored one came out encoded twice: "%28" in the file's name)
+const thumbDl = (t) => (t.url ? `${t.url}${t.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(String(t.name || 'thumbnail.jpg').normalize('NFC'))}` : t.dl || '')
 const canShareFiles = () => typeof navigator !== 'undefined' && !!navigator.canShare && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
 /* A direct pCloud address works only for the connection that asked for it (410 Gone from anywhere
    else, checked 12 Oct), so the page asks pCloud's public API itself (it allows any page) for
@@ -152,14 +154,15 @@ function FileList({ files, title }) {
     </div>
   )
 }
-function SaveToPhotos({ file }) {
+function SaveToPhotos({ file, direct }) {
   const [state, setState] = useState({ step: 'idle', p: 0, ready: null, err: '' })
   if (!canShareFiles() || !PHOTO_EXT.test(file.name || '')) return null
   const fetchIt = async () => {
     setState({ step: 'loading', p: 0, ready: null, err: '' })
     try {
-      if (file.size > BIG) { window.location.href = safe(await directUrl(file.url, false)); setState({ step: 'idle', p: 0, ready: null, err: '' }); return }
-      const res = await fileThroughFunction(file.url)
+      if (!direct && file.size > BIG) { window.location.href = safe(await directUrl(file.url, false)); setState({ step: 'idle', p: 0, ready: null, err: '' }); return }
+      // a thumbnail is in our own storage and is read straight from it; a pCloud file comes through the function
+      const res = direct ? await fetch(safe(file.url)) : await fileThroughFunction(file.url)
       if (!res.ok || !res.body) throw new Error('No file')
       const total = Number(res.headers.get('content-length')) || file.size || 0
       const reader = res.body.getReader()
@@ -175,7 +178,7 @@ function SaveToPhotos({ file }) {
       // a plain Latin name for the share sheet (4 Dec: Safari 27 gave the share up at once on these Greek, decomposed names;
       // Photos keeps no file name anyway). The download and Save to Files keep the real name.
       const ext = (file.name.split('.').pop() || 'mp4').toLowerCase()
-      const stem = (file.name.match(/\(([^)]*)/)?.[1] || 'video').normalize('NFKD').replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'video'
+      const stem = (file.name.match(/\(([^)]*)/)?.[1] || (direct ? 'thumbnail' : 'video')).normalize('NFKD').replace(/[^A-Za-z0-9 _-]+/g, '').trim() || (direct ? 'thumbnail' : 'video')
       const f = new File([new Blob(parts, { type: mimeOf(file.name) })], `${stem}.${ext}`, { type: mimeOf(file.name) })
       // no more opening the file instead (Alex, 12 Oct: "it does the same as Open"): the share sheet is tried anyway
       setState({ step: 'ready', p: 1, ready: f, err: '' })
@@ -323,7 +326,10 @@ export default function PublicDelivery() {
                         </a>}
                     <div className="dlv-thumb-foot">
                       <span className="dlv-thumb-meta">{t.w && t.h ? `${t.w} × ${t.h}` : t.name}</span>
-                      {!held && <a className="dlv-btn ghost dlv-each-btn" href={safe(t.dl || t.url)} download={t.name}>Download</a>}
+                      {/* a phone saves the picture to Photos (Alex, 4 Dec: Download left ".download" files in Files) */}
+                      {!held && (canShareFiles()
+                        ? <SaveToPhotos file={{ ...t, url: t.url }} direct />
+                        : <a className="dlv-btn ghost dlv-each-btn" href={safe(thumbDl(t))} download={t.name}>Download</a>)}
                     </div>
                   </li>
                 ))}
