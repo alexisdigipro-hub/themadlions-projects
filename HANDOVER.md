@@ -2440,3 +2440,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - Delivery page thumbnails in even rows of at most five (5 one row, 6 = 3 + 3, 8 = 4 + 4, 10 = 5 + 5; PublicDelivery.jsx thumbCols) (4 Dec).
 - The delivery file list (signs and versions) now reads every delivery: an unclosed bracket ("(Trailer Post.mp4"), Promo, and extras such as Clean / Logos kept after the label (deliveryNames.js) (4 Dec).
 - Save to Photos: when Tap to save brings up nothing (the phone refuses the file or the share sheet never opens, 2.5 s), "Nothing opened? Open the file" plays the already fetched file in Safari, whose Share > Save Video saves it (4 Dec, Alex: a 135 MB trailer did not save).
+- Delivery page thumbnails on a computer are as wide as the file list (860px), Download centred (4 Dec).
