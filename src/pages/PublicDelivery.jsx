@@ -77,19 +77,15 @@ async function downloadFiles(files, fallback) {
     window.location.href = safe(fallback || files[0]?.url)
   }
 }
-/* Download all as one zip (Alex, 4 Dec: "all together as a zip, not one by one"): pCloud zips the folder link's files as
-   it sends them (getpubziplink, asked from the page itself, as the single files are). If it does not answer in 10 s or
-   the link is not a folder, the files come one by one as before. */
-async function downloadAll(files, link, name) {
+/* Download all as one zip (Alex, 4 Dec: "all together as a zip, not one by one"): pCloud's getpubzip sends the folder
+   link's files as one zip as it reads them (checked 4 Dec: 200, a zip, its full length; getpubziplink hangs and then
+   fails, so it is not used). It is a plain download started by the tap itself, so no browser blocks it. A link that
+   is not a pCloud one gets the files one by one as before. */
+function downloadAll(files, link, name) {
   try {
     const host = /(^|\.)e\.pcloud\.link$|eapi/.test(new URL(link).hostname) ? 'eapi.pcloud.com' : 'api.pcloud.com'
-    const stem = String(name || 'Files').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Files'
-    const ctl = new AbortController()
-    const t = setTimeout(() => ctl.abort(), 10000)
-    const r = await (await fetch(`https://${host}/getpubziplink?code=${encodeURIComponent(codeOf(link))}&forcedownload=1&filename=${encodeURIComponent(stem + '.zip')}`, { referrerPolicy: 'no-referrer', signal: ctl.signal })).json()
-    clearTimeout(t)
-    if (r.result !== 0 || !r.hosts?.length || !r.path) throw new Error(r.error || 'no zip')
-    fire(`https://${r.hosts[0]}${r.path}`)
+    const stem = String(name || 'Files').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Files'
+    fire(`https://${host}/getpubzip?code=${encodeURIComponent(codeOf(link))}&forcedownload=1&filename=${encodeURIComponent(stem + '.zip')}`)
   } catch { downloadFiles(files, link) }
 }
 const sizeText = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`)
