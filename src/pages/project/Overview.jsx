@@ -432,7 +432,9 @@ export default function Overview() {
       {/* the song first, above the ordino (Alex, 10 Oct) */}
       {/* one song box (Alex, 27 Oct: "the audio is there twice"): with the Script section on and a song uploaded it is the
           full song map (waveform, sections, lyrics); otherwise the simple player, whose Upload song is a pill above */}
-      {isMusicVideo && can(user, 'music') && (sections.includes('script') && hasSong
+      {/* the song map does not wait for the Script section any more (Alex, 4 Dec: "where did the lyrics go" on a project
+          with Script hidden): a song is enough */}
+      {isMusicVideo && can(user, 'music') && (hasSong
         ? <Music split />
         : <Fold k="song" title="Song"><SongPlayer project={project} edit={edit} editable={canEdit('music')} hideEmpty startSignal={start.song} /></Fold>)}
 
