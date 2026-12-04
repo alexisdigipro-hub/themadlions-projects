@@ -9349,3 +9349,13 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
   .pub.dlv.dlv-site .dlv-each-vers .dlv-each-acts .dlv-btn { flex: none; }
   .dlv-sign { width: 36px; height: 36px; border-radius: 11px; }
 }
+
+/* A little larger (Alex, 4 Dec): the fine print and the credits on a delivery page */
+.pub.dlv .dlv-fine, .pub.dlv.dlv-site .dlv-fine { font-size: 13.5px; line-height: 1.65; }
+.dlv-credits-wrap .dlv-credits dt, .pub.dlv.dlv-site .dlv-credits dt { font-size: 12.5px; }
+.dlv-credits-wrap .dlv-credits dd { font-size: 17px; }
+.dlv-credits-wrap > h2 { font-size: 12.5px; }
+@media (max-width: 520px) {
+  .pub.dlv .dlv-fine, .pub.dlv.dlv-site .dlv-fine { font-size: 13px; }
+  .dlv-credits-wrap .dlv-credits dd { font-size: 16px; }
+}
