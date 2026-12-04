@@ -9386,3 +9386,16 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .dlv-photos-alt { justify-content: flex-start; text-align: left; }
 .dlv-photos-alt > span { flex-basis: 100%; }
 .pub.dlv .dlv-each li:has(.dlv-photos-err) .dlv-each-acts { justify-content: flex-start; }
+
+/* The slim player outside a project (Alex, 4 Dec) */
+.mini-player { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 39; display: flex; align-items: center; gap: 10px; width: min(440px, calc(100vw - 24px)); padding: 7px 10px 10px 7px; border-radius: 999px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line-soft); box-shadow: 0 10px 30px rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); overflow: hidden; }
+.mini-pp, .mini-x { flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; font: inherit; }
+.mini-pp { width: 34px; height: 34px; background: var(--accent); color: #fff; }
+.mini-x { width: 28px; height: 28px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
+.mini-x:hover { color: var(--text); }
+.mini-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13.5px; color: var(--text); text-decoration: none; }
+.mini-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mini-line { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; cursor: pointer; display: flex; align-items: flex-end; }
+.mini-line::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.mini-line i { position: relative; display: block; height: 3px; background: var(--accent); }
+@media (max-width: 820px) { .mini-player { bottom: calc(var(--tabbar-h, 62px) + 10px + env(safe-area-inset-bottom)); } }
