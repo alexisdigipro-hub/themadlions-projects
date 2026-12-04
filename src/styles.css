@@ -9379,3 +9379,7 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
   .dlv-thumbs[data-cols] .dlv-thumb-grid { gap: 8px; }
   .dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-foot .dlv-btn.dlv-each-btn { text-align: center; padding-left: 10px; padding-right: 10px; }
 }
+/* a row whose Save to Photos has something to say gives its buttons the whole width under the name */
+.pub.dlv .dlv-each li:has(.dlv-photos-err) { flex-wrap: wrap; }
+.pub.dlv .dlv-each li:has(.dlv-photos-err) .dlv-each-acts { width: 100%; }
+.dlv-photos-alt { flex-basis: 100%; }
