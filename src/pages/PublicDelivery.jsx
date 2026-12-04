@@ -122,7 +122,6 @@ function FileList({ files, title }) {
       {showTitle && <p className="dlv-vers-title">{read.title}</p>}
       {read.groups.map((g) => (
         <div className="dlv-vers-group" key={g.key || 'video'}>
-          {read.groups.length > 1 && <div className="dlv-vers-head">{g.name}</div>}
           <ul className="plain dlv-each dlv-each-vers">
             {g.rows.map((r) => (
               <li key={r.f.url} title={r.f.name}>
