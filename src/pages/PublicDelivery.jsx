@@ -172,7 +172,11 @@ function SaveToPhotos({ file }) {
         got += value.length
         if (total) setState((s) => ({ ...s, p: got / total }))
       }
-      const f = new File(parts, file.name, { type: mimeOf(file.name) })
+      // a plain Latin name for the share sheet (4 Dec: Safari 27 gave the share up at once on these Greek, decomposed names;
+      // Photos keeps no file name anyway). The download and Save to Files keep the real name.
+      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase()
+      const stem = (file.name.match(/\(([^)]*)/)?.[1] || 'video').normalize('NFKD').replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'video'
+      const f = new File([new Blob(parts, { type: mimeOf(file.name) })], `${stem}.${ext}`, { type: mimeOf(file.name) })
       // no more opening the file instead (Alex, 12 Oct: "it does the same as Open"): the share sheet is tried anyway
       setState({ step: 'ready', p: 1, ready: f, err: '' })
     } catch (e) {
@@ -191,8 +195,9 @@ function SaveToPhotos({ file }) {
     try { await navigator.share(data) } catch (e) {
       // Safari answers "aborted" both when the person closes the sheet and when it could not make the sheet at all;
       // an abort inside a second and a half is the second: nobody closes a sheet that fast
+      const ms = Date.now() - t0
       if (e?.name !== 'AbortError') fallback(`${e?.name || 'Error'}: ${e?.message || 'the phone refused'}`)
-      else if (Date.now() - t0 < 1500) fallback('the iPhone did not open its Share sheet for this file')
+      else if (ms < 1500) fallback(`the iPhone did not open its Share sheet (${e?.message || 'no reason given'} · ${ms} ms · ${Math.round((state.ready?.size || 0) / 1e6)} MB)`)
     } finally { clearTimeout(wait) }
   }
   // the bytes are already here: saved as a file (Files > Downloads), or played by Safari

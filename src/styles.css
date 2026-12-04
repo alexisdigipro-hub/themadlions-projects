@@ -9383,3 +9383,6 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .pub.dlv .dlv-each li:has(.dlv-photos-err) { flex-wrap: wrap; }
 .pub.dlv .dlv-each li:has(.dlv-photos-err) .dlv-each-acts { width: 100%; }
 .dlv-photos-alt { flex-basis: 100%; }
+.dlv-photos-alt { justify-content: flex-start; text-align: left; }
+.dlv-photos-alt > span { flex-basis: 100%; }
+.pub.dlv .dlv-each li:has(.dlv-photos-err) .dlv-each-acts { justify-content: flex-start; }
