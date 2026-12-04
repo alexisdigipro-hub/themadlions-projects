@@ -166,6 +166,7 @@ export default function PeopleAll({ kind, slot }) {
         {draft && (
           <div className="stack">
             <Field label="Name"><Input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
+            <Field label="Credit name" hint="The name as it goes in a delivery's credits (English). Empty: the name above."><Input value={draft.creditName || ''} onChange={(e) => setDraft({ ...draft, creditName: e.target.value })} placeholder="Name in English" /></Field>
             <div className="row-2">
               <Field label="Department"><Select value={draft.dept} onChange={(e) => setDraft({ ...draft, dept: e.target.value })} options={DEPTS} /></Field>
               <Field label={draft.kind === 'cast' ? 'Type' : 'Usual role'}><Input value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder={draft.kind === 'cast' ? 'Lead, character actor, stunt double' : 'Gaffer, 1st AC'} /></Field>

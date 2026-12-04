@@ -9,7 +9,7 @@ import { drawShareCard } from '../lib/shareCard.js'
 import { KUDOS_EMOJI, SKILL_IDEAS, addKudos, availabilityOf, cleanSkills, completeness, isBirthday, loadKudos, reelEmbed, removeKudos } from '../lib/profileExtras.js'
 import { remote, supabase } from '../lib/supabase.js'
 
-const BLANK = { photo: '', thumb: '', position: '', dept: '', phone: '', bio: '', birthday: '', showPhone: 'everyone', skills: [], reel: '' }
+const BLANK = { photo: '', thumb: '', position: '', dept: '', phone: '', bio: '', birthday: '', showPhone: 'everyone', skills: [], reel: '', creditName: '' }
 
 export const initialsOf = (name) => (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()
 
@@ -150,6 +150,7 @@ export default function Profile({ mine = false, embedded = false }) {
                 <Field label="Position"><Input value={draft.position} onChange={(e) => set('position', e.target.value)} placeholder="Director of photography" /></Field>
                 <Field label="Department"><Select value={draft.dept} onChange={(e) => set('dept', e.target.value)} options={[['', 'Not set'], ...depts.map((d) => [d, d])]} /></Field>
               </div>
+              <Field label="Credit name" hint="Your name as it goes in the credits of a delivery, written the way you want it (English for the credits)."><Input value={draft.creditName || ''} onChange={(e) => set('creditName', e.target.value)} placeholder="Alex Konstantinidis" /></Field>
               <div className="row-2">
                 <Field label="Phone"><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+30 69…" inputMode="tel" /></Field>
                 <Field label="Birthday"><Input type="date" value={draft.birthday} onChange={(e) => set('birthday', e.target.value)} /></Field>

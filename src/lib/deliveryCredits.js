@@ -17,8 +17,21 @@ const asRole = (cat) => {
   return /^film director$/i.test(role) ? 'Director' : role
 }
 
-export function creditsFromProject(project, company = '', { users = [], settings } = {}) {
+/* Credit names (Alex, 4 Dec: "a field for the credit name on every user and collaborator, the credits take it from
+   there"): a teammate's profile.creditName and a library person's creditName stand in for their name; a person is found by
+   memberId, libraryId or the same name written the same way. */
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+export function creditNamer({ users = [], library } = {}) {
+  const byUser = new Map(), byLib = new Map(), byName = new Map()
+  users.forEach((u) => { const c = (u.profile?.creditName || '').trim(); if (c) { byUser.set(u.id, c); if (u.name) byName.set(fold(u.name), c) } })
+  ;(library?.contacts || []).forEach((p) => { const c = (p.creditName || '').trim(); if (c) { byLib.set(p.id, c); if (p.name && !byName.has(fold(p.name))) byName.set(fold(p.name), c) } })
+  return (name, { memberId, libraryId, creditName } = {}) => (creditName || '').trim()
+    || (memberId && byUser.get(memberId)) || (libraryId && byLib.get(libraryId)) || byName.get(fold(name)) || name
+}
+
+export function creditsFromProject(project, company = '', { users = [], settings, library } = {}) {
   if (!project) return ''
+  const credit = creditNamer({ users, library })
   const groups = new Map() // role (lower case) -> { role, names, rank }
   const add = (role, name, rank) => {
     role = (role || '').trim()
@@ -30,12 +43,12 @@ export function creditsFromProject(project, company = '', { users = [], settings
     g.rank = Math.min(g.rank, rank)
     groups.set(key, g)
   }
-  add('Director', project.director, 0)
-  add('Producer', project.producer, 2)
+  add('Director', credit(project.director), 0)
+  add('Producer', credit(project.producer), 2)
   // the company closes the list (Alex, 23 Oct)
   if (company) add('Production Company', company, 1e9)
   const people = project.contacts || []
-  people.filter((c) => c.kind === 'cast').forEach((c) => add(project.category === 'Event' ? 'Talent' : 'Cast', c.name, 4))
+  people.filter((c) => c.kind === 'cast').forEach((c) => add(project.category === 'Event' ? 'Talent' : 'Cast', credit(c.name, c), 4))
   // the director and the producers lead, wherever they were filed, the director's assistant straight after the director
   const lead = (role) => (/^director$/i.test(role) ? 0 : /^director'?s?\s+assist/i.test(role) ? 0.5
     : /producer/i.test(role) && !/assistant|coordinator/i.test(role) ? 1 : null)
@@ -56,7 +69,9 @@ export function creditsFromProject(project, company = '', { users = [], settings
   const rankOf = (cat, i) => 10 + (cats.indexOf(cat) < 0 ? cats.length : cats.indexOf(cat)) * 1000 + i
   ;(project.budget?.lines || []).filter(credited).forEach((l, i) => {
     const role = asRole(l.category || l.description)
-    const name = (l.memberId && users.find((u) => u.id === l.memberId)?.name) || payeeOf(l)
+    const who = l.contactId ? people.find((c) => c.id === l.contactId) : null
+    const name = l.memberId ? credit(users.find((u) => u.id === l.memberId)?.name || payeeOf(l), { memberId: l.memberId })
+      : who ? credit(who.name || payeeOf(l), who) : credit(payeeOf(l))
     if (l.contactId) linked.add(l.contactId)
     add(role, name, lead(role) ?? rankOf(l.category, i))
   })
@@ -66,7 +81,7 @@ export function creditsFromProject(project, company = '', { users = [], settings
   people.filter((c) => c.kind === 'crew' && c.dept !== 'Client' && !linked.has(c.id) && !(c.memberId && paidMembers.has(c.memberId))).forEach((c, i) => {
     const role = c.role || c.dept
     const rank = lead(role) ?? 1e6 + (DEPT_ORDER.indexOf(c.dept) < 0 ? DEPT_ORDER.length : DEPT_ORDER.indexOf(c.dept)) * 1000 + i
-    add(role, c.name, rank)
+    add(role, credit(c.name, c), rank)
   })
   // an Editing line always, left empty to fill in when nobody is down for it (Alex, 23 Oct)
   if (![...groups.keys()].some((k) => /^edit/.test(k))) groups.set('editing', { role: 'Editing', names: [], rank: rankOf('Editing', 999) })

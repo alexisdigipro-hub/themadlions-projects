@@ -23,7 +23,7 @@ import { dirIn, useSlide } from '../lib/glide.js'
 import { Grip, moveItem, useDragSort } from '../components/DragSort.jsx'
 import { pcloudDeliverMany, pcloudDeliveryLabels, pcloudDeliveryLink, pcloudDeliveryRemove } from '../lib/pcloud.js'
 import { uploadThumbs } from '../lib/deliveryThumbs.js'
-import { copyText, creditsFromProject, parseCredits, youtubeCredits } from '../lib/deliveryCredits.js'
+import { copyText, creditNamer, creditsFromProject, parseCredits, youtubeCredits } from '../lib/deliveryCredits.js'
 import { remote } from '../lib/supabase.js'
 import { ListSearch } from '../components/DbTools.jsx'
 import { matchText } from '../lib/library.js'
@@ -206,7 +206,8 @@ function DeliveriesPage() {
   // than asking Alex to type a crew list he has typed once already.
   const crewOf = (projectId) => {
     const p = state.projects.find((x) => x.id === projectId)
-    return (p?.contacts || []).filter((c) => c.kind === 'crew' && c.name).map((c) => ({ role: c.role || c.dept || '', name: c.name }))
+    const credit = creditNamer({ users: state.users || [], library: state.library })
+    return (p?.contacts || []).filter((c) => c.kind === 'crew' && c.name).map((c) => ({ role: c.role || c.dept || '', name: credit(c.name, c) }))
   }
   // the file list was filled from the project's Post tab, which was taken out (Alex, 10 Oct): it is typed here
   const delivOf = () => []
@@ -237,7 +238,7 @@ function DeliveriesPage() {
       payLock: !!d.payLock,
     })
   }
-  const creditsOf = (projectId) => creditsFromProject(state.projects.find((x) => x.id === projectId), state.workspace.name, { users: state.users || [], settings: state.settings })
+  const creditsOf = (projectId) => creditsFromProject(state.projects.find((x) => x.id === projectId), state.workspace.name, { users: state.users || [], settings: state.settings, library: state.library })
   const pickProject = (projectId) => {
     const p = state.projects.find((x) => x.id === projectId)
     setDraft((d) => ({
