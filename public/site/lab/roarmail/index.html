@@ -468,7 +468,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; } footer nav a:hover { c
     <p class="kicker rv"><i></i><span data-t="hero.kicker">Mail for Mac and Windows · The Mad Lions Lab · Experiment 03</span></p>
     <h1 class="brand rv" style="--d:.04s">
       <span class="f-icon-wrap"><img class="f-icon" src="icon.png" alt="" width="164" height="164"></span>
-      <span class="rm"><span class="a">ROAR</span><span class="b">MAIL</span></span><em class="beta">beta</em>
+      <span class="rm"><span class="a">ROAR</span><span class="b">MAIL</span></span>
     </h1>
     <p class="claim rv" style="--d:.1s" data-t="hero.claim" data-html>Every mailbox.<br><b>One private inbox.</b></p>
     <p class="lead rv" style="--d:.16s" data-t="hero.lead2" data-html>Gmail, iCloud, Outlook and your own domain side by side, at keyboard speed, with trackers blocked, fakes caught and <b>no server of ours between you and your mail</b>.</p>
@@ -677,7 +677,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; } footer nav a:hover { c
 <section id="download">
   <div class="sec-h">
     <div><p class="idx rv" data-t="dl.idx">06 · Download</p><h2 class="rv" data-t="dl.title" data-html>Get <b>RoarMail</b>.</h2><p class="ver rv" id="dl-ver" hidden></p></div>
-    <p class="sub rv" data-t="dl.sub">Free, and in beta: an experiment of The Mad Lions Lab, our own mail every day.</p>
+    <p class="sub rv" data-t="dl.sub">Free: made by The Mad Lions Lab, our own mail every day.</p>
   </div>
   <div class="dls two">
     <div class="dl f-glass rv" id="dl-mac" data-mine="Your computer">
@@ -895,7 +895,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; } footer nav a:hover { c
     'p4.t': 'Σύνδεσμοι που εμπιστεύεσαι', 'p4.p': 'Πέρνα πάνω από έναν σύνδεσμο για να δεις πού πάει στ’ αλήθεια. Τα tags παρακολούθησης φεύγουν, και οι διευθύνσεις που μιμούνται άλλες παίρνουν προειδοποίηση.',
     'p5.t': 'Ψεύτικοι αποστολείς στο φως', 'p5.p': 'Προειδοποίηση όταν ένα μήνυμα αποτυγχάνει στους ελέγχους αποστολέα, όταν το όνομα κρύβει άλλη διεύθυνση, ή όταν οι απαντήσεις θα πήγαιναν αλλού.',
     'p6.t': 'Κλείδωμα με Touch ID', 'p6.p': 'Σε Mac, κλείδωσε το RoarMail στο άνοιγμα, μετά τον ύπνο ή όταν μένει αδρανές· όσο είναι κλειδωμένο, οι ειδοποιήσεις κρύβουν τι γράφουν.',
-    'dl.idx': '05 · Λήψη', 'dl.title': 'Πάρε το <b>RoarMail</b>.', 'dl.sub': 'Δωρεάν, και σε beta: ένα πείραμα του Mad Lions Lab, το δικό μας email κάθε μέρα.',
+    'dl.idx': '05 · Λήψη', 'dl.title': 'Πάρε το <b>RoarMail</b>.', 'dl.sub': 'Δωρεάν: φτιαγμένο από το Mad Lions Lab, το δικό μας email κάθε μέρα.',
     'dl.mac': 'Για Mac με chip της Apple (M1 και νεότερα).', 'dl.get': 'Λήψη', 'dl.intel': 'Παλιότερο Mac με Intel;', 'dl.intelbtn': 'Αυτό', 'dl.win': 'Windows 10 και 11.',
     'dl.upd': '<b>Ενημερώνεται μόνο του.</b> Κάθε δύο ώρες το RoarMail ψάχνει νέα έκδοση και την κατεβάζει στο παρασκήνιο. Κάνε επανεκκίνηση από τις Ρυθμίσεις › Ενημερώσεις, κλείσ’ το και εγκαθίσταται φεύγοντας, ή άνοιξε την Ενημέρωση μόνη της.',
     'dl.help': '<b>Πρώτη φορά σε Mac;</b> Η εφαρμογή δεν είναι ακόμα υπογεγραμμένη από την Apple: κάνε δεξί κλικ στο RoarMail στις Εφαρμογές και διάλεξε Άνοιγμα, ή πάτα Άνοιγμα παρόλα αυτά στις Ρυθμίσεις συστήματος › Απόρρητο και ασφάλεια. Σε Windows: Περισσότερες πληροφορίες › Εκτέλεση παρόλα αυτά.',
@@ -974,7 +974,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; } footer nav a:hover { c
       var re = { mac: /Mac-arm64\.dmg$/, intel: /Mac-x64\.dmg$/, win: /Windows-Setup\.exe$/ }
       Object.keys(re).forEach(function (k) {
         var list = (d.assets || []).filter(function (a) { return re[k].test(a.name) })
-        var pick = list.filter(function (a) { return /\d+\.\d+\.\d+/.test(a.name) })[0] || list[0]
+        var pick = list.filter(function (a) { return /\d+\.\d+\.\d+/.test(a.name) && !/-beta-/.test(a.name) })[0] || list.filter(function (a) { return /\d+\.\d+\.\d+/.test(a.name) })[0] || list[0]
         if (!pick) return
         document.querySelectorAll('a[data-f="' + k + '"]').forEach(function (a) { a.href = pick.browser_download_url })
         FILES[k] = pick.browser_download_url
@@ -984,7 +984,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; } footer nav a:hover { c
   function showVer(l) {
     var e = document.getElementById('dl-ver')
     if (!e || !VER) return
-    e.textContent = (l === 'el' ? '● Τελευταία έκδοση: ' : '● Latest: ') + APP + ' ' + VER + ' beta'
+    e.textContent = (l === 'el' ? '● Τελευταία έκδοση: ' : '● Latest: ') + APP + ' ' + VER
     e.hidden = false
   }
   function setMain(l) {
