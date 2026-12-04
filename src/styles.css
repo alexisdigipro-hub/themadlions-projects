@@ -9371,3 +9371,4 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .dlv-thumbs:is([data-cols='4'], [data-cols='5']) .dlv-thumb-foot .dlv-btn.dlv-each-btn { width: 100%; }
 @media (max-width: 900px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: repeat(min(var(--tcols), 2), minmax(0, 1fr)); } }
 @media (max-width: 520px) { .dlv-thumbs[data-cols] .dlv-thumb-grid { grid-template-columns: 1fr; } }
+.dlv-photos-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); justify-content: flex-end; text-align: right; }
