@@ -221,6 +221,9 @@ export default function Team({ embedded = false }) {
                 <Input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
               </Field>
             </div>
+            <Field label="Credit name" hint="Their name as it goes in a delivery's credits (English). Empty: their name above.">
+              <Input value={draft.profile?.creditName || ''} onChange={(e) => setDraft({ ...draft, profile: { ...(draft.profile || {}), creditName: e.target.value } })} placeholder="Name in English" />
+            </Field>
             <div className="row-2">
               {remote ? (
                 <Field label="Password" hint={draft.isNew ? 'They choose it themselves when they sign up.' : 'They can change it from the sign-in page (Forgot password).'}>

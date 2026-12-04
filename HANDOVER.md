@@ -2432,3 +2432,6 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 
 ## Where we stopped (4 Dec 2026: Outbox title from a project)
 - Picking a project in the Outbox's Delivery page or Cost estimation window fills Title with the song / job title only (Deliveries.jsx titleOnly: the part after "Artist - " when it matches the project's client), the artist going in Client / artist as before.
+
+## Where we stopped (4 Dec 2026: credit names)
+- Every teammate (My profile, and Settings > Team for an admin: profile.creditName in the member row's profile) and every library person (Crew / Cast: creditName, shared to linked project entries through CONTACT_SHARED) has a Credit name field. Fill from project on a delivery (deliveryCredits.js creditNamer) uses it in place of the name, found by memberId, libraryId or the same name; empty falls back to the name. No database change.

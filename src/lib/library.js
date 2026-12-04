@@ -5,7 +5,7 @@ import { uid } from './store.jsx'
   A project entry with `libraryId` shows the library record's shared fields (below);
   the project keeps only its own fields (character, role, call offset, script sets).
 */
-export const CONTACT_SHARED = ['name', 'phone', 'email', 'agent', 'agentPhone', 'photos', 'notes', 'dept']
+export const CONTACT_SHARED = ['name', 'phone', 'email', 'agent', 'agentPhone', 'photos', 'notes', 'dept', 'creditName']
 export const LOCATION_SHARED = ['name', 'address', 'type', 'contact', 'phone', 'notes', 'lat', 'lon', 'coordsText', 'photos']
 
 const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]))
