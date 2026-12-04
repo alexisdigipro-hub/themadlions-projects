@@ -7,7 +7,7 @@ import { projectTabs, tabHidden } from '../lib/tabs.js'
 import { Icon } from '../components/icons.jsx'
 import { useGlide } from '../lib/glide.js'
 import { swipeTabs } from '../lib/swipeTabs.js'
-import { stopProjectAudio } from '../lib/projectAudio.js'
+import { leaveProjectAudio, setAudioProject } from '../lib/projectAudio.js'
 import { fmtDate } from '../lib/dates.js'
 
 // The brainstorm whiteboard is built and working but Alex does not need it yet, so the tab is
@@ -54,9 +54,11 @@ export default function Project() {
   const [slot, setSlot] = useState(null)
   useEffect(() => () => { swipeTabs.project = null }, [])
   // the song plays on across the project's tabs and stops when the project is left (lib/projectAudio.js)
-  useEffect(() => () => stopProjectAudio(), [id])
+  useEffect(() => () => leaveProjectAudio(), [id])
   const raw = state.projects.find((p) => p.id === id)
   const project = raw ? hydrateProject(raw, state.library) : null
+  // the mini player names the project whose song it plays
+  useEffect(() => { if (raw?.title) setAudioProject(id, raw.title) })
 
   if (!project || !canAccessProject(user, id)) return <Navigate to="/" replace />
 
