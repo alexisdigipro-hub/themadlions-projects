@@ -259,7 +259,8 @@ export default function PublicDelivery() {
           {/* one line with dots instead of three stacked greys */}
           <p className="dlv-meta">
             {[
-              d.linkLabel,
+              // the host's name (pCloud) is not shown (Alex, 4 Dec: "not needed")
+              /^\s*pcloud\s*$/i.test(d.linkLabel || '') ? '' : d.linkLabel,
               d.linkExpires ? `Until ${fmt(d.linkExpires)}` : '',
             ].filter(Boolean).map((t, i) => <span key={i}>{t}</span>)}
             {d.password && <span>Password <b className="dlv-pass">{d.password}</b></span>}
