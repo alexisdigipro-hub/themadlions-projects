@@ -9331,3 +9331,21 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .proj-pick-list button.on { color: var(--accent); font-weight: 600; }
 .proj-pick-list button.none { color: var(--muted); }
 .proj-pick-empty { padding: 10px 12px; color: var(--muted); font-size: 13px; }
+
+/* a delivery's files as versions of one song (Alex, 4 Dec 2026): the song once, each file its version with the sign of
+   the screen it is for, grouped Video / Out Now / Trailer (PublicDelivery.jsx FileList, lib/deliveryNames.js) */
+.pub.dlv.dlv-site .dlv-vers { max-width: 860px; margin: 30px auto 0; display: flex; flex-direction: column; gap: 22px; text-align: left; }
+.pub.dlv.dlv-site .dlv-vers-title { margin: 0 0 -8px; text-align: center; font-size: 13px; letter-spacing: .06em; color: var(--muted); }
+.pub.dlv.dlv-site .dlv-vers-head { margin: 0 0 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pub.dlv.dlv-site .dlv-vers .dlv-each.plain { margin: 0; max-width: none; }
+.pub.dlv.dlv-site .dlv-each-vers li::before { display: none; }
+.pub.dlv.dlv-site .dlv-each-vers li { padding-left: 14px; }
+.dlv-sign { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.dlv-sign svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pub.dlv.dlv-site .dlv-each-vers .dlv-each-name { font-weight: 600; font-size: 15.5px; }
+@media (max-width: 520px) {
+  .pub.dlv.dlv-site .dlv-each-vers li { flex-wrap: nowrap; }
+  .pub.dlv.dlv-site .dlv-each-vers .dlv-each-acts { width: auto; }
+  .pub.dlv.dlv-site .dlv-each-vers .dlv-each-acts .dlv-btn { flex: none; }
+  .dlv-sign { width: 36px; height: 36px; border-radius: 11px; }
+}

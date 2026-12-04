@@ -7,6 +7,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from '../lib/supabaseConfig.js'
 import { LOOK_DEFAULT, loadFont, lookProps } from '../lib/estimateLook.js'
 import { upper } from '../lib/estimate.js'
 import { copyText, youtubeCredits } from '../lib/deliveryCredits.js'
+import { readDelivery } from '../lib/deliveryNames.js'
 
 const fmt = (d) => (d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
@@ -73,6 +74,71 @@ async function downloadFiles(files, fallback) {
     // after a wait a new tab would be blocked as a pop-up, so this one goes there
     window.location.href = safe(fallback || files[0]?.url)
   }
+}
+const sizeText = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`)
+/* the sign of each version (Alex, 4 Dec): the screen it is for, drawn as fine lines */
+const FILE_SIGN = {
+  youtube: <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none" /></svg>,
+  tv: <svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2" /><path d="M8.5 20.5h7M12 17v3.5" /></svg>,
+  spotify: <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" /><path d="M7.2 9.6c3.3-1 6.9-.7 9.8.9M7.8 12.6c2.7-.8 5.6-.5 8 .8M8.4 15.4c2.1-.6 4.3-.4 6.2.6" /></svg>,
+  square: <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 15.5l2.8-3 2.2 2.2 1.6-1.6 2.4 2.4" /></svg>,
+  upright: <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6" /><path d="M10.6 5h2.8" /></svg>,
+  file: <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>,
+}
+function FileActs({ f }) {
+  return (
+    <span className="dlv-each-acts">
+      <SaveToPhotos file={f} />
+      {/* on a phone the file goes to Photos with the button beside it, so this one plays it (Alex, 12 Oct) */}
+      {canShareFiles() && PHOTO_EXT.test(f.name || '')
+        ? <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={() => previewFile(f)}>Preview</button>
+        : <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={() => downloadFiles([f], f.url)}>Download</button>}
+    </span>
+  )
+}
+/* several files: one song in versions shows the song once and each file as its version with its sign, in groups
+   Video / Out Now / Trailer (lib/deliveryNames.js); anything else keeps its full names */
+function FileList({ files, title }) {
+  const read = readDelivery(files)
+  if (!read) {
+    return (
+      <ul className="plain dlv-each">
+        {files.map((f) => (
+          <li key={f.url}>
+            <span className="dlv-each-text">
+              <span className="dlv-each-name">{f.name}</span>
+              {f.size > 0 && <span className="dlv-each-size">{sizeText(f.size)}</span>}
+            </span>
+            <FileActs f={f} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const showTitle = !fold(read.title).endsWith(fold(title)) || !fold(title)
+  return (
+    <div className="dlv-vers">
+      {showTitle && <p className="dlv-vers-title">{read.title}</p>}
+      {read.groups.map((g) => (
+        <div className="dlv-vers-group" key={g.key || 'video'}>
+          {read.groups.length > 1 && <div className="dlv-vers-head">{g.name}</div>}
+          <ul className="plain dlv-each dlv-each-vers">
+            {g.rows.map((r) => (
+              <li key={r.f.url} title={r.f.name}>
+                <span className={`dlv-sign s-${r.screen}`} aria-hidden="true">{FILE_SIGN[r.screen]}</span>
+                <span className="dlv-each-text">
+                  <span className="dlv-each-name">{r.label}</span>
+                  <span className="dlv-each-size">{[r.ext, r.f.size > 0 && sizeText(r.f.size)].filter(Boolean).join(' · ')}</span>
+                </span>
+                <FileActs f={r.f} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
 }
 function SaveToPhotos({ file }) {
   const [state, setState] = useState({ step: 'idle', p: 0, ready: null, err: '' })
@@ -183,25 +249,7 @@ export default function PublicDelivery() {
           ) : (
             <a className="dlv-btn" href={safe(d.link)} target="_blank" rel="noreferrer">{stageAction(d.stage)}</a>
           ))}
-          {!held && d.files?.length > 1 && (
-            <ul className="plain dlv-each">
-              {d.files.map((f) => (
-                <li key={f.url}>
-                  <span className="dlv-each-text">
-                    <span className="dlv-each-name">{f.name}</span>
-                    {f.size > 0 && <span className="dlv-each-size">{f.size > 1e9 ? `${(f.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(f.size / 1e6))} MB`}</span>}
-                  </span>
-                  <span className="dlv-each-acts">
-                    <SaveToPhotos file={f} />
-                    {/* on a phone the file goes to Photos with the button beside it, so this one plays it (Alex, 12 Oct) */}
-                    {canShareFiles() && PHOTO_EXT.test(f.name || '')
-                      ? <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={() => previewFile(f)}>Preview</button>
-                      : <button type="button" className="dlv-btn ghost dlv-each-btn" onClick={() => downloadFiles([f], f.url)}>Download</button>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {!held && d.files?.length > 1 && <FileList files={d.files} title={d.title} />}
           {!held && d.files?.length > 1 && (
             <button type="button" className="dlv-btn dlv-all" onClick={() => downloadFiles(d.files, d.link)}>Download all {d.files.length} files</button>
           )}
