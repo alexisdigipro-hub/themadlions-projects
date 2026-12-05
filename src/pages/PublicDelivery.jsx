@@ -165,21 +165,39 @@ function SaveToPhotos({ file, direct }) {
       const res = direct ? await fetch(safe(file.url)) : await fileThroughFunction(file.url)
       if (!res.ok || !res.body) throw new Error('No file')
       const total = Number(res.headers.get('content-length')) || file.size || 0
+      // a plain Latin name for the share sheet (Photos keeps no file name anyway). The download and Save to Files keep
+      // the real name.
+      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase()
+      const stem = (file.name.match(/\(([^)]*)/)?.[1] || (direct ? 'thumbnail' : 'video')).normalize('NFKD').replace(/[^A-Za-z0-9 _-]+/g, '').trim() || (direct ? 'thumbnail' : 'video')
+      const plain = `${stem}.${ext}`
+      /* The bytes go to a file in the browser's own private storage as they come, not into memory (5 Dec: Safari 27
+         answered "Abort due to error while reading files" in 28 ms for a 137 MB video held in memory). The share
+         sheet then gets a real file on disk. A browser without that storage keeps them in memory as before. */
+      let disk = null
+      try {
+        const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('delivery', { create: true })
+        if (!SaveToPhotos.swept) { SaveToPhotos.swept = true; for await (const name of dir.keys()) await dir.removeEntry(name).catch(() => {}) }
+        const handle = await dir.getFileHandle(plain, { create: true })
+        disk = { handle, w: await handle.createWritable() }
+      } catch { disk = null }
       const reader = res.body.getReader()
       const parts = []
       let got = 0
       for (;;) {
         const { done, value } = await reader.read()
         if (done) break
-        parts.push(value)
+        if (disk) await disk.w.write(value)
+        else parts.push(value)
         got += value.length
         if (total) setState((s) => ({ ...s, p: got / total }))
       }
-      // a plain Latin name for the share sheet (4 Dec: Safari 27 gave the share up at once on these Greek, decomposed names;
-      // Photos keeps no file name anyway). The download and Save to Files keep the real name.
-      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase()
-      const stem = (file.name.match(/\(([^)]*)/)?.[1] || (direct ? 'thumbnail' : 'video')).normalize('NFKD').replace(/[^A-Za-z0-9 _-]+/g, '').trim() || (direct ? 'thumbnail' : 'video')
-      const f = new File([new Blob(parts, { type: mimeOf(file.name) })], `${stem}.${ext}`, { type: mimeOf(file.name) })
+      let f
+      if (disk) {
+        await disk.w.close()
+        const onDisk = await disk.handle.getFile()
+        f = onDisk.type ? onDisk : new File([onDisk], plain, { type: mimeOf(file.name) })
+      } else f = new File([new Blob(parts, { type: mimeOf(file.name) })], plain, { type: mimeOf(file.name) })
+      f.how = disk ? 'disk' : 'memory'
       // no more opening the file instead (Alex, 12 Oct: "it does the same as Open"): the share sheet is tried anyway
       setState({ step: 'ready', p: 1, ready: f, err: '' })
     } catch (e) {
@@ -200,7 +218,7 @@ function SaveToPhotos({ file, direct }) {
       // an abort inside a second and a half is the second: nobody closes a sheet that fast
       const ms = Date.now() - t0
       if (e?.name !== 'AbortError') fallback(`${e?.name || 'Error'}: ${e?.message || 'the phone refused'}`)
-      else if (ms < 1500) fallback(`the iPhone did not open its Share sheet (${e?.message || 'no reason given'} · ${ms} ms · ${Math.round((state.ready?.size || 0) / 1e6)} MB)`)
+      else if (ms < 1500) fallback(`the iPhone did not open its Share sheet (${e?.message || 'no reason given'} · ${ms} ms · ${Math.round((state.ready?.size || 0) / 1e6)} MB · ${state.ready?.how || ''})`)
     } finally { clearTimeout(wait) }
   }
   // the bytes are already here: saved as a file (Files > Downloads), or played by Safari
