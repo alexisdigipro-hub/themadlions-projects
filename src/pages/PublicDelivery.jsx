@@ -157,6 +157,9 @@ function FileList({ files, title }) {
 function SaveToPhotos({ file, direct }) {
   const [state, setState] = useState({ step: 'idle', p: 0, ready: null, err: '' })
   if (!canShareFiles() || !PHOTO_EXT.test(file.name || '')) return null
+  // too big to pass through the page into Photos (Alex, 5 Dec: "the big ones, not even to Files?"): a plain download,
+  // which an iPhone keeps in Files > Downloads
+  if (!direct && file.size > BIG) return <button type="button" className="dlv-btn ghost dlv-each-btn dlv-photos" onClick={() => downloadFiles([file], file.url)}>Save to Files</button>
   const fetchIt = async () => {
     setState({ step: 'loading', p: 0, ready: null, err: '' })
     try {
