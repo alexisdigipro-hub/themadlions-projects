@@ -317,7 +317,8 @@ export default function PublicDelivery() {
             <a className="dlv-btn" href={safe(d.link)} target="_blank" rel="noreferrer">{stageAction(d.stage)}</a>
           ))}
           {!held && d.files?.length > 1 && <FileList files={d.files} title={d.title} />}
-          {!held && d.files?.length > 1 && (
+          {/* not on a phone (Alex, 5 Dec): a zip of gigabytes has no use there, each file has its own button */}
+          {!held && d.files?.length > 1 && !canShareFiles() && (
             <button type="button" className="dlv-btn dlv-all" onClick={() => downloadAll(d.files, d.link, (d.title || '').includes(d.client || '\u0000') ? d.title : [d.client, d.title].filter(Boolean).join(' - '))}>Download all {d.files.length} files</button>
           )}
           {/* one file uploaded to pCloud: Save to Photos under the big button, on a phone */}
