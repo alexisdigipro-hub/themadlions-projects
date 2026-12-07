@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { ToastProvider } from './components/ui.jsx'
@@ -82,6 +82,37 @@ function KeepPlace() {
     }
     session((s) => s.setItem('tml_at', here))
   }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Every page stands where it was last scrolled to, when one comes back to it or refreshes (Alex, 7 Dec: "remember
+  // the state I left it in"). A computer scrolls the window, a phone the .content box; both are noted per address.
+  const cur = useRef({ path: '', settled: false })
+  if (cur.current.path !== here) cur.current = { path: here, settled: false }
+  useEffect(() => {
+    const box = () => document.querySelector('.shell > .content')
+    const all = () => session((s) => JSON.parse(s.getItem('tml_scroll') || '{}')) || {}
+    const me = cur.current
+    const want = Number(all()[here]) || 0
+    let tries = 0
+    let raf = 0
+    const put = () => {
+      const b = box()
+      window.scrollTo(0, want)
+      if (b) b.scrollTop = want
+      const got = Math.max(window.scrollY, b ? b.scrollTop : 0)
+      if (Math.abs(got - want) > 4 && ++tries < 90) raf = requestAnimationFrame(put)
+      else me.settled = true
+    }
+    raf = requestAnimationFrame(put)
+    const note = () => {
+      if (!me.settled || cur.current !== me) return
+      const b = box()
+      const m = all()
+      m[here] = Math.max(window.scrollY, b ? b.scrollTop : 0)
+      session((s) => s.setItem('tml_scroll', JSON.stringify(m)))
+    }
+    window.addEventListener('scroll', note, { passive: true, capture: true })
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', note, { capture: true }) }
+  }, [here])
   return null
 }
 
