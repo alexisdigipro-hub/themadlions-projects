@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Act, Badge, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
-import { CATEGORIES, can, emptyProject, nextProjectCode, today, unavailableOn, useCurrentUser, useLive, useStore, visibleProjects } from '../lib/store.jsx'
+import { CATEGORIES, can, emptyProject, today, unavailableOn, useCurrentUser, useLive, useStore, visibleProjects } from '../lib/store.jsx'
 import { fmtDate } from '../lib/dates.js'
 import { projectProgress } from '../lib/progress.js'
 import { useCover } from '../components/CoverCropper.jsx'
@@ -286,7 +286,7 @@ export default function Dashboard() {
   const projects = visibleProjects(state, user)
     // the category holds for the active and the delivered ones alike (Alex, 26 Nov)
     .filter((p) => searching || filter === 'All' || p.category === filter)
-    .filter((p) => !searching || [p.title, p.artist, p.shortTitle, p.client, p.code, p.category].some((v) => plain(v).includes(needle)))
+    .filter((p) => !searching || [p.title, p.artist, p.shortTitle, p.client, p.category].some((v) => plain(v).includes(needle)))
     .sort((!mobile && SORTS[sort]) || SORTS.date)
   // Delivered projects leave the main grid (Alex): the Delivered tab shows them alone, greyed.
   const active = projects.filter((p) => p.status !== 'Delivered')
@@ -336,7 +336,6 @@ export default function Dashboard() {
     try {
       const { project, shared } = await duplicateProject(p)
       update((s) => {
-        project.code = nextProjectCode(s)
         s.projects.push(project)
         return s
       })
@@ -355,7 +354,7 @@ export default function Dashboard() {
       const i = s.projects.findIndex((p) => p.id === draft.id)
       const from = i >= 0 ? s.projects[i].startDate || '' : ''
       if (i >= 0) s.projects[i] = { ...s.projects[i], ...draft, updatedAt: new Date().toISOString() }
-      else { const { isNew, ...fresh } = draft; s.projects.push(emptyProject({ ...fresh, code: draft.code || nextProjectCode(s) })); pushProjectTasks(s, auto) }
+      else { const { isNew, ...fresh } = draft; s.projects.push(emptyProject({ ...fresh, code: draft.code || '' })); pushProjectTasks(s, auto) }
       return syncShootDay(s, draft.id, from, draft.startDate || '')
     })
     // the assignee of the task a new Music Video brings gets the usual "New task for you"
@@ -380,7 +379,6 @@ export default function Dashboard() {
         <h3 title={p.title}><CardName p={p} /></h3>
         <div className="project-meta">
           {p.status === 'Delivered' && <Badge>Delivered</Badge>}
-          {p.code && <span className="project-code">{p.code}</span>}
           {p.client && <span>{p.client}</span>}
         </div>
         <div className="project-foot">
@@ -459,7 +457,7 @@ export default function Dashboard() {
       <span className="pr-thumb">{p.coverThumb ? <img src={p.coverThumb} alt="" /> : <span className="slate-bar" />}</span>
       <span className="pr-main">
         <strong title={p.title}>{p.title}</strong>
-        <span className="muted small">{[p.code, p.client].filter(Boolean).join(' · ')}</span>
+        <span className="muted small">{[p.client].filter(Boolean).join(' · ')}</span>
       </span>
       <span className="pr-cat">{p.category}</span>
       <span className="pr-date muted small">{p.startDate ? fmtDate(p.startDate) : ''}</span>

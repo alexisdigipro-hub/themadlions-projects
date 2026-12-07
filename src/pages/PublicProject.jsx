@@ -102,7 +102,7 @@ export default function PublicProject() {
             <div className="pjh-hero-text">
               {d.artist && <p className="pjh-artist">{upper(d.artist)}</p>}
               <h1>{name}</h1>
-              <p className="pjh-meta">{[d.client, d.category, d.status, d.code].filter(Boolean).join(' · ')}</p>
+              <p className="pjh-meta">{[d.client, d.category, d.status].filter(Boolean).join(' · ')}</p>
               {(d.startDate || d.director || d.producer) && (
                 <p className="pjh-meta">{[d.startDate ? `${fmt(d.startDate)}${d.endDate && d.endDate !== d.startDate ? ` to ${fmt(d.endDate)}` : ''}` : '', d.director ? `Director ${d.director}` : '', d.producer ? `Producer ${d.producer}` : ''].filter(Boolean).join(' · ')}</p>
               )}

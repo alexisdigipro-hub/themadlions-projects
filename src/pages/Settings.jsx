@@ -279,9 +279,6 @@ export default function Settings() {
           <section className="panel" data-tab="calendar" data-k="proj">
             <h2>Projects</h2>
             <div className="stack">
-              <Field label="Project code prefix" hint="New projects get a code like TML-2026-001, counted per year. Leave it empty to stop giving out codes. Existing projects keep whatever they have.">
-                <Input value={state.settings.projectCodePrefix ?? 'TML'} onChange={(e) => setSetting('projectCodePrefix', e.target.value)} placeholder="TML" />
-              </Field>
               <Field label="Category for a new project" hint="What New project is set to before you change it.">
                 <Select value={state.settings.defaultCategory || 'Music Video'} onChange={(e) => setSetting('defaultCategory', e.target.value)} options={CATEGORIES} />
               </Field>
