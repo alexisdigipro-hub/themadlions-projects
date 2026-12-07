@@ -9906,3 +9906,19 @@ html[data-theme][data-theme] body .box-lifted :is(.panel, .fold-bar):first-child
 html.box-dragging .box-grip { cursor: grabbing; }
 /* the song beside the bar is the player: the song box under it keeps its title and buttons, not a second player */
 @media (min-width: 821px) { html[data-theme][data-theme] body .overview .music-split .music-panel .player-row { display: none; } }
+/* The song's buttons beside its player in the progress bar, as small round icons, and the audio wider by half; the song
+   box under the bar is gone on a computer (Alex, 7 Dec), Edit brings it back for the track's name and kind */
+.song-mini-wrap { display: none; }
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .overview .fold:has(> .fold-body > .music-tucked) { display: none; }
+  html[data-theme][data-theme] body .overview .progress .progress-head:has(> .song-mini-wrap) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0; align-items: center; }
+  .progress-head > .song-mini-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 18px; margin-left: 18px; border-left: 1px solid var(--line-soft); }
+  .song-mini-wrap > .song-mini { display: flex; flex: 1 1 auto; height: 28px; padding: 0; margin: 0; border: 0; }
+  .song-mini-acts, .song-mini-btns { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .song-mini-btns > .ov-menu-wrap { position: relative; display: inline-flex; }
+  html[data-theme][data-theme] body .song-mini-btns :is(.add-pill, .ov-round) { width: 30px; height: 30px; min-height: 0; padding: 0; gap: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+  html[data-theme][data-theme] body .song-mini-btns .add-pill > span { display: none; }
+  html[data-theme][data-theme] body .song-mini-btns :is(.add-pill, .ov-round) svg { width: 15px; height: 15px; }
+  html[data-theme][data-theme] body .song-mini-btns select { max-width: 120px; height: 30px; min-height: 0; }
+  .song-mini-btns .ov-menu { right: 0; left: auto; top: calc(100% + 8px); z-index: 60; }
+}

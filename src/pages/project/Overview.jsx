@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Modal, useToast } from '../../components/ui.jsx'
+import { Button, Modal, useIsMobile, useToast } from '../../components/ui.jsx'
 import { ProjectForm } from '../Dashboard.jsx'
 import { useProject } from '../Project.jsx'
 import { can, uid, useStore } from '../../lib/store.jsx'
@@ -250,6 +250,8 @@ export default function Overview() {
   // instead. Pressing a button bumps a counter the panel watches, so it opens its own form.
   const [pillSlot, setPillSlot] = useState(null) // where the Project Database puts its add pills
   const [budgetSlot, setBudgetSlot] = useState(null) // the Budget box's own buttons (7 Dec)
+  const [songActs, setSongActs] = useState(null) // the song's Add / Edit / More beside its player in the progress bar (7 Dec)
+  const mobile = useIsMobile()
   // the project's title row and the whole progress stay at the top while the page scrolls under them (Alex, 29 Oct:
   // "ALL of this fixed"), on a computer (styles.css): the progress sits right under the title row (--proj-top-h), and
   // once the page has moved the title row gets its glass band (.ov-scrolled) and the progress a shadow (.stuck)
@@ -442,7 +444,7 @@ export default function Overview() {
               {next ? (next.manual ? <span className="g-next">Next: <em>{next.label}</em></span> : <button type="button" className="g-next" onClick={() => goStage(next)}>Next: <em>{next.label}</em> ›</button>) : <span className="g-next">All done</span>}
             </div>
           </div>
-          {isMusicVideo && can(user, 'music') && hasSong && <SongPlayer mini project={project} edit={edit} editable={false} />}
+          {isMusicVideo && can(user, 'music') && hasSong && <div className="song-mini-wrap"><SongPlayer mini project={project} edit={edit} editable={false} /><span className="song-mini-acts" ref={setSongActs} /></div>}
         </div>
       </section>
 
@@ -452,7 +454,7 @@ export default function Overview() {
       {/* the song map does not wait for the Script section any more (Alex, 4 Dec: "where did the lyrics go" on a project
           with Script hidden): a song is enough */}
       {isMusicVideo && can(user, 'music') && (hasSong
-        ? <Music split />
+        ? <Music split actsSlot={mobile ? null : songActs} />
         : <Fold k="song" title="Song"><SongPlayer project={project} edit={edit} editable={canEdit('music')} hideEmpty startSignal={start.song} /></Fold>)}
 
       {/* The ordino as one button that looks like the song box above it, for everyone on the project,
