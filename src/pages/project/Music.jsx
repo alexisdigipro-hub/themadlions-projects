@@ -98,7 +98,7 @@ export default function Music({ split = false, actsSlot = null }) {
      (actsSlot, 7 Dec: "the three buttons right of the audio as small round icons; this box goes, the title is not
      needed") the song box is not shown: its player is beside the progress bar and its buttons go there; Edit still
      opens it, for the track's name and kind */
-  const top = (x) => (split ? <Fold k="song" title="Song"><section className={`panel music-panel${actsSlot && track && !trackEdit ? ' music-tucked' : ''}`} data-stage="song">{x}</section></Fold> : x)
+  const top = (x) => (split ? <Fold k="song" title="Song"><section className={`panel music-panel${actsSlot && track ? ' music-tucked' : ''}`} data-stage="song">{x}</section></Fold> : x)
   const map = (x) => (split ? !sections.length ? null : <Fold k="lyrics" title="Lyrics Per Section"><section className="panel song-map-panel">{x}</section></Fold> : x)
   const { project, edit, canEdit } = useProject()
   const { state } = useStore()
@@ -334,7 +334,7 @@ export default function Music({ split = false, actsSlot = null }) {
               )}
             </span>
           )}
-          {track && editable && <button type="button" className={`add-pill ov-edit${trackEdit ? ' on' : ''}`} onClick={() => setTrackEdit((v) => !v)}>{MI.edit}<span>{trackEdit ? 'Done' : 'Edit'}</span></button>}
+          {track && editable && !actsSlot && <button type="button" className={`add-pill ov-edit${trackEdit ? ' on' : ''}`} onClick={() => setTrackEdit((v) => !v)}>{MI.edit}<span>{trackEdit ? 'Done' : 'Edit'}</span></button>}
           {track && (
             <span className="ov-menu-wrap">
               <button type="button" className={`ov-round${menu === 'track' ? ' on' : ''}`} onClick={() => { setDelArmed(false); setMenu(menu === 'track' ? '' : 'track') }} aria-label="More" title="Download, Add version, Export song map, Delete audio">{MI.more}</button>

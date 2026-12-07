@@ -52,6 +52,7 @@ export default function Project() {
   const glide = useGlide()
   const nav = useNavigate()
   const [slot, setSlot] = useState(null)
+  const [under, setUnder] = useState(null) // where the Overview puts its progress card, under the title row (7 Dec)
   useEffect(() => () => { swipeTabs.project = null }, [])
   // the song plays on across the project's tabs and stops when the project is left (lib/projectAudio.js)
   useEffect(() => () => leaveProjectAudio(id), [id])
@@ -116,6 +117,7 @@ export default function Project() {
     editLibrary: (fn) => update((s) => { fn(s.library); return s }),
     // on a computer the tab's own buttons sit at the end of the project's one top row (DbBar, as Database's tabs)
     slot: mobile ? null : slot,
+    under: mobile ? null : under,
     sections,
   }
 
@@ -124,6 +126,7 @@ export default function Project() {
       {/* one top row on a computer (Alex, 27 Oct, the Calendar's and RoarList's way): back, the project's name,
           its tabs as the glass capsule, then the open tab's own buttons; a phone keeps its head and tab bar */}
       {!mobile && (
+        <div className="proj-sticky">
         <div className="db-top proj-top">
           <Link to="/" className="icon-btn proj-back" aria-label="Projects" title="Projects">‹</Link>
           {project.coverThumb && <img className="proj-top-cover" src={project.coverThumb} alt="" />}
@@ -142,6 +145,9 @@ export default function Project() {
             ))}
           </nav>}
           <div className="db-slot" ref={setSlot} />
+        </div>
+        {/* the Overview's progress card comes here, so the two stay at the top together on one frosted band (7 Dec) */}
+        <div className="overview proj-under" ref={setUnder} />
         </div>
       )}
       {mobile && <div className="project-head">

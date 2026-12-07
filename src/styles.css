@@ -9922,3 +9922,25 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body .song-mini-btns select { max-width: 120px; height: 30px; min-height: 0; }
   .song-mini-btns .ov-menu { right: 0; left: auto; top: calc(100% + 8px); z-index: 60; }
 }
+/* The title card and the progress card stay at the top together, never moving, on one frosted band: what scrolls up
+   under them goes soft and blurred instead of showing through (Alex, 7 Dec). The progress card lives in .proj-under
+   (Overview portals it there); the band reaches up over the page's top gap and fades out under the cards */
+.proj-under:empty { display: none; }
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body main.content .project .proj-sticky { position: sticky; top: 0; z-index: 32; display: flex; flex-direction: column; gap: 12px; margin: calc(-1 * var(--pst, 24px)) -12px 20px; padding: var(--pst, 24px) 12px 14px; }
+  html[data-theme][data-theme] body main.content .project .proj-sticky::before { content: ''; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) calc(100% - 26px), transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); opacity: 0; transition: opacity .2s ease; }
+  html[data-theme][data-theme] body main.content .project.ov-scrolled .proj-sticky::before { opacity: 1; }
+  html[data-theme][data-theme] body main.content .project .proj-sticky .proj-top { position: relative; top: auto; margin: 0; }
+  html[data-theme][data-theme] body .proj-under { display: block; gap: 0; }
+  html[data-theme][data-theme] body .proj-under .panel.progress { position: relative; top: auto; margin: 0; }
+  html[data-theme][data-theme] body .proj-under .panel.progress::before { display: none; }
+  html[data-theme][data-theme] body .proj-under .panel.progress.stuck { box-shadow: none; }
+  html[data-theme][data-theme] body .project:has(.proj-under:not(:empty)) .overview:not(.proj-under) > .progress-mark { display: none; }
+}
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body main.content .project .proj-sticky::before { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 90%, transparent) calc(100% - 26px), transparent) !important; -webkit-backdrop-filter: blur(22px) !important; backdrop-filter: blur(22px) !important; }
+}
+@media (min-width: 821px) {
+  /* the band as wide as the page's column (its 30px side room), so it reads as the page, not a dark box */
+  html[data-theme][data-theme] body main.content .project .proj-sticky { margin: -30px -30px 20px; padding: 30px 30px 14px; }
+}
