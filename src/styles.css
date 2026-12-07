@@ -9661,3 +9661,20 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-publi
   background-repeat: repeat, no-repeat;
   background-attachment: fixed; background-color: #0e0e10;
 }
+
+/* One accent in the three new themes (Alex, 7 Dec: "red when something is chosen and blue at the right; make it one
+   thing, the accent we set in Settings"). Each takes the colour picked in Settings > Display > Accent (--pick, set by
+   html[data-accent]; its own colour only with Theme's own), for the main buttons, the lit icons and every project's own
+   colour too (progress, hover rim, category tint), so nothing else colours the page. */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #cfe6e8); --accent-ink: var(--pick-ink, #16201f); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #f2f2f3); --accent-ink: var(--pick-ink, #0c0c0d); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #0a84ff); --accent-ink: var(--pick-ink, #ffffff); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
