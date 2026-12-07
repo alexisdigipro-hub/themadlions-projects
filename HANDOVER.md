@@ -2486,3 +2486,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   The empty tile carries the grain too, on a straight fall (no round light).
 
 - 7 Dec 2026 (Alex: "the code is no use to me"): project codes (TML-2026-…) are no longer given to new projects nor shown anywhere (Home rows and cards, Finance, the shared project page) nor searched; Settings > Projects lost Project code prefix. Old projects keep their code in the data (the RoarMe Production Hub link may still read it); nextProjectCode in store.jsx stays, unused.
+  Then a little less flat: a soft top light, a brighter top edge, a small shadow.
