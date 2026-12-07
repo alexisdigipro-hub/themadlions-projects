@@ -2479,3 +2479,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   The ground no longer bands: a fine grain over it and in the glass (dithering), two soft lights with a middle stop instead of three.
 
 - 7 Dec 2026 (Alex): a project tile with no cover is plain dark graphite with the THEMADLIONS symbol (public/deck/tml-symbol.png as a mask) faint in the middle, no colour (.ptile-cover.none, .ptile-mark at the end of styles.css).
+  The bands came from the wide corner lights (rings, patches); they are gone: one gentle top-to-bottom fall (#111113 to #0c0c0e) with a fine grey grain over it and in the frames.
