@@ -133,14 +133,14 @@ export default function Project() {
             <h1 className="page-title proj-name">{project.title}</h1>
             {facts && <span className="proj-facts">{facts}</span>}
           </div>
-          <nav className="tabs db-tabs">
+          {barTabs.length > 1 && <nav className="tabs db-tabs">
             {barTabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')} onClick={glide.go}>
                 <span className="tab-ico">{Icon[t.icon]?.()}</span>
                 {t.label}
               </NavLink>
             ))}
-          </nav>
+          </nav>}
           <div className="db-slot" ref={setSlot} />
         </div>
       )}
@@ -153,7 +153,7 @@ export default function Project() {
           <h1>{project.title}</h1>
         </div>
       </div>}
-      {mobile && <MobileTabs tabs={barTabs} onPick={glide.go} />}
+      {mobile && barTabs.length > 1 && <MobileTabs tabs={barTabs} onPick={glide.go} />}
       {/* the page slides over when another tab is picked (lib/glide.js) */}
       <div className="tab-body glide-box" ref={glide.boxRef}>
         <div key={pathname.split('/')[3] || ''} className={glide.inClass}>

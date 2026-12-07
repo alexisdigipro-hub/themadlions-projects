@@ -96,9 +96,9 @@ function BudgetCard({ cap, total, spent, editable, onCap }) {
    It decides what the page shows, not what is sent: the budget travels inside the project. */
 export const isFee = (l) => (!!l.memberId && !l.reimburse) || !!l.contactId
 
-export default function Budget() {
+export default function Budget({ slot }) {
   const me = useCurrentUser()
-  return can(me, 'budget') ? <BudgetPage /> : <ReceiptsOnly />
+  return can(me, 'budget') ? <BudgetPage slotOver={slot} /> : <ReceiptsOnly />
 }
 
 /* The Budget tab of someone without Budget: Add receipt, and the receipts they added here */
@@ -142,8 +142,10 @@ function ReceiptsOnly() {
   )
 }
 
-function BudgetPage() {
-  const { project, edit, canEdit, slot } = useProject()
+function BudgetPage({ slotOver }) {
+  const { project, edit, canEdit, slot: topSlot } = useProject()
+  // on the Overview (7 Dec) its buttons go into the Budget box's own head, not the project's top row
+  const slot = slotOver === undefined ? topSlot : slotOver
   const { state, update } = useStore()
   const me = useCurrentUser()
   const team = (state.users || []).filter((u) => u.active !== false)

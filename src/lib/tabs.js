@@ -11,8 +11,10 @@ export function projectTabs(project) {
     // Overview carries the project's own Tasks, and the song player for a Music Video, so both
     // modules stay reachable (gated on their own permission) without a tab of their own.
     { to: '', label: 'Overview', end: true, key: 'projects', icon: 'overview', fixed: true },
+    // the project is one page since 7 Dec (Alex: "all of the project on one page; Budget on it, only the admin sees it"):
+    // Budget and the Event's Run of show are sections of Overview (onOverview), so the top row has no tabs left
     // second, right after Overview (Alex, 9 Oct). Someone without Budget sees it as "Add Receipt" (Project.jsx)
-    { to: 'budget', label: 'Budget', key: 'budget', icon: 'budget' },
+    { to: 'budget', label: 'Budget', key: 'budget', icon: 'budget', onOverview: true },
     // Breakdown is framed inside Script now (its own permission still gates that section)
     ...(cat === 'Event' ? [] : [
       { to: 'script', label: 'Script & Breakdown', key: 'script', icon: 'script', onOverview: true },
@@ -20,7 +22,7 @@ export function projectTabs(project) {
     ]),
     // the Ordino tab is gone (Alex, 23 Oct): the ordino is made in Roardino (side menu) and shows on the
     // Overview's Ordino button; an Event keeps the tab for its Run of show
-    ...(cat === 'Event' ? [{ to: 'schedule', label: 'Run of show', key: 'schedule', icon: 'schedule' }] : []),
+    ...(cat === 'Event' ? [{ to: 'schedule', label: 'Run of show', key: 'schedule', icon: 'schedule', onOverview: true }] : []),
     // Script & Breakdown and Project Database are sections of Overview since 27 Oct (Alex: "put them in Overview and
     // drop those tabs"): onOverview keeps them in Edit details > Tabs (switch the section on or off) but out of the bar
     { to: 'people', label: 'Project Database', key: ['contacts', 'locations', 'gear'], icon: 'people', onOverview: true },

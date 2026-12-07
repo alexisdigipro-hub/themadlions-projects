@@ -116,11 +116,22 @@ export function ProjectForm({ value, onChange }) {
     const next = { ...parts, [k]: e.target.value }
     onChange({ ...value, ...next, title: joinName(next.artist, next.shortTitle) })
   }
-  // laid out tighter (Alex, 27 Oct: "freshen it, no empty space, a nicer layout"): the cover as a square at the left
-  // of the name, the category and the day; the client with the colour; the notes short; the tabs as chips
+  // laid out again (Alex, 7 Dec: "a proper alignment, no rows for nothing"): the cover a square exactly as tall as the
+  // two rows beside it (--ch, measured), Adjust and Remove round icons on the cover itself; the client and, on a saved
+  // project, Delivered as a switch side by side on one row; then the notes and the tabs
+  const main = useRef(null)
+  const [ch, setCh] = useState(0)
+  useEffect(() => {
+    const el = main.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => setCh(Math.round(el.getBoundingClientRect().height)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const delivered = value.status === 'Delivered'
   return (
     <div className="stack pform">
-      <div className="pform-hero">
+      <div className="pform-hero" style={ch ? { '--ch': `${ch}px` } : undefined}>
         <div className="pform-cover">
           <input ref={coverFile} type="file" accept="image/*" hidden onChange={(e) => { cover.pick(e.target.files?.[0]); e.target.value = '' }} />
           <button type="button" className="pform-cover-pick" onClick={openCover} title={value.coverThumb ? 'Change the cover' : 'Choose a cover image'} style={{ '--pc': value.color }}>
@@ -133,8 +144,12 @@ export function ProjectForm({ value, onChange }) {
           </button>
           {value.coverThumb && (
             <span className="pform-cover-acts">
-              <button type="button" className="pform-pill" onClick={cover.adjust}>Adjust</button>
-              <button type="button" className="pform-pill danger" onClick={cover.remove}>Remove</button>
+              <button type="button" className="pform-ico" onClick={cover.adjust} title="Adjust the cover" aria-label="Adjust the cover">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>
+              </button>
+              <button type="button" className="pform-ico danger" onClick={cover.remove} title="Remove the cover" aria-label="Remove the cover">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" /></svg>
+              </button>
             </span>
           )}
           {cover.modal}
@@ -150,7 +165,7 @@ export function ProjectForm({ value, onChange }) {
             </div>
           </Modal>
         </div>
-        <div className="pform-main">
+        <div className="pform-main" ref={main}>
           <div className="row-2">
             <Field label="Artist / Client">
               <Input value={parts.artist} onChange={setPart('artist')} autoFocus placeholder="Γιάννης Φακίνος" />
@@ -170,18 +185,22 @@ export function ProjectForm({ value, onChange }) {
           </div>
         </div>
       </div>
-      {/* no colour per project any more (Alex, 7 Dec): everything takes the accent */}
-      <Field label="Client / label">
-        <Input value={value.client} onChange={set('client')} placeholder="Optional" />
-      </Field>
-      {/* Status, Director and Delivery taken out (Alex, 11 Oct). Delivered stays as a switch: a
-          delivered project leaves the main list and its chat is archived. */}
-      {!value.isNew && (
-        <label className="check-row">
-          <input type="checkbox" checked={value.status === 'Delivered'} onChange={(e) => onChange({ ...value, status: e.target.checked ? 'Delivered' : 'Production' })} />
-          <span><strong>Delivered</strong> <span className="muted small">The project leaves the main list and its chat is archived.</span></span>
-        </label>
-      )}
+      {/* no colour per project any more (Alex, 7 Dec): everything takes the accent. Delivered is a switch beside the
+          client on a saved project: a delivered project leaves the main list and its chat is archived */}
+      <div className={value.isNew ? '' : 'pform-row'}>
+        <Field label="Client / label">
+          <Input value={value.client} onChange={set('client')} placeholder="Optional" />
+        </Field>
+        {!value.isNew && (
+          <label className={`field pform-done${delivered ? ' on' : ''}`} title="A delivered project leaves the main list and its chat is archived">
+            <span className="field-label">Status</span>
+            <span className="pform-done-row">
+              <span>{delivered ? 'Delivered' : 'In work'}</span>
+              <input type="checkbox" role="switch" className="pform-switch" checked={delivered} onChange={(e) => onChange({ ...value, status: e.target.checked ? 'Delivered' : 'Production' })} aria-label="Delivered" />
+            </span>
+          </label>
+        )}
+      </div>
       <Field label="Notes">
         <Textarea rows={2} value={value.notes} onChange={set('notes')} placeholder="Optional" />
       </Field>
