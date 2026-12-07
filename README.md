@@ -225,3 +225,4 @@ The AI key stays in each browser (Settings) for now; moving it into a Supabase E
 - Settings > Display > Icons: Lucide, Phosphor, Phosphor fill and Tabler packs too.
 
 - **The project on one page** (7 Dec): no tabs over a project; Budget (administrators only) and an Event's Run of show are boxes on its page, and the smaller boxes stand two to a row on a wide screen.
+- **Crew from the Budget** (7 Dec): Add line > Paid to > From library adds the person to the project's crew; the project page has no Crew box.

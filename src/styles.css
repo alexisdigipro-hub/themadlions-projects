@@ -9878,3 +9878,12 @@ html[data-theme][data-theme] body .overview > .fold:not(:has(> .fold-body .panel
 @media (min-width: 821px) {
   html[data-theme][data-theme] body .overview .panel.progress::before { content: ''; position: absolute; left: -1px; right: -1px; bottom: 100%; height: 14px; pointer-events: none; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 }
+/* Locations in one column (Alex, 7 Dec), the crew having moved into the Budget */
+@media (min-width: 1200px) {
+  html[data-theme][data-theme] body .overview > .people-db > .fold[data-box='db-locations'] { grid-column: auto; }
+}
+/* the Ordino window scrolls once (Alex, 7 Dec: "why two scroll bars"): the window's body does not scroll, the ordino
+   inside it fills it and scrolls on its own */
+html[data-theme][data-theme] body .modal.ordino-win { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+html[data-theme][data-theme] body .modal.ordino-win .modal-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+html[data-theme][data-theme] body .modal.ordino-win .roardino-page.in-modal { flex: 1 1 auto; height: min(calc(100dvh - 110px), 900px); max-height: 100%; min-height: 0; }
