@@ -2482,3 +2482,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   The bands came from the wide corner lights (rings, patches); they are gone: one gentle top-to-bottom fall (#111113 to #0c0c0e) with a fine grey grain over it and in the frames.
 
 - 7 Dec 2026 (Alex): Sort by Client on Home (Dashboard.jsx SORTS.client, clientOf = client else artist; on a computer the projects stand in a group per client, as the years do). In Glass capsule, Black glass and Liquid glass the accent is the one picked in Settings > Display > Accent (--pick), for the main buttons and every project's own colour (--pc forced to it), so one colour runs through the page; each theme's own colour only with Theme's own.
+  The side menu's chosen page is flat in Liquid glass and Glass capsule (an even 12% fill, a hairline rim).
