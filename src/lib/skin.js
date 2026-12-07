@@ -1,4 +1,3 @@
-import { ensureFontLoaded } from './fonts.js'
 /* Whole-app themes beyond Light and Dark (Alex, 8 Oct, from four designs he sent): not just their
    colours but their layout too, on a computer: a bar across the top with search, chat and you, a
    sidebar shaped like the design's, a card in it to start a project, its cards, tabs, tables and
@@ -74,7 +73,7 @@ export function applyThemeChoice(v) {
   if (v === 'capsule') { html.dataset.capsule = '1' } else { delete html.dataset.capsule }
   if (v === 'onyx') { html.dataset.mono = '1' } else { delete html.dataset.mono }
   if (v === 'liquid') { html.dataset.liquid = '1' } else { delete html.dataset.liquid }
-  if (v === 'cairn') { html.dataset.cairn = '1'; ensureFontLoaded('inter') } else { delete html.dataset.cairn }
+  if (v === 'cairn') { html.dataset.cairn = '1' } else { delete html.dataset.cairn }
   if (skin) {
     html.dataset.theme = skin[2]
     html.dataset.skin = ['capsule', 'onyx', 'liquid', 'cairn'].includes(v) ? 'glassdark' : v

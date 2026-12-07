@@ -97,6 +97,10 @@ export const ICON_SETS = [
   ['esssolid', 'Essentials solid'],
   ['uiline', 'Basic UI line'],
   ['uisolid', 'Basic UI solid'],
+  ['lucide', 'Lucide'],
+  ['phosphor', 'Phosphor'],
+  ['phosphorfill', 'Phosphor fill'],
+  ['tabler', 'Tabler'],
 ]
 const RETIRED = { classic: 'rounded', thin: 'rounded', bold: 'rounded', duo: 'rounded', roundbold: 'rounded', large: 'rounded', ring: 'rounded', picto: 'rounded', glass: 'rounded', neon: 'rounded', tile: 'rounded', gradient: 'rounded', sharp: 'rounded' }
 const ICON_KEY = 'tml_icons'
