@@ -9573,7 +9573,7 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-publi
     linear-gradient(160deg, #0b1030 0%, #0a0d1c 55%, #060814 100%);
   background-attachment: fixed; background-repeat: no-repeat; background-color: #0a0d1c;
 }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body, html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(button, input, select, textarea) { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif; letter-spacing: -.01em; }
+/* (the typeface is Settings > Display > Font's, as in every theme: Alex, 7 Dec) */
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) { -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%); border-radius: 28px; }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; }
@@ -9742,7 +9742,7 @@ html[data-cairn][data-skin='glassdark'][data-theme][data-theme][data-accent] {
   --mx-chosen: linear-gradient(#f3f5f8, #f3f5f8); --mx-chosen-edge: 0 1px 1px rgba(0, 0, 0, .3), 0 8px 18px -10px rgba(0, 0, 0, .8);
 }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body { background: #0e1013; background-image: none; }
-html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body, html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(button, input, select, textarea) { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+/* (the typeface is Settings > Display > Font's: Alex, 7 Dec) */
 /* frames: matte, no blur */
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame, .modal) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-image: none !important; background-color: #15171b !important; border-color: #2a2e35 !important; border-radius: 24px; }
 /* capsules */
@@ -9770,3 +9770,38 @@ html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(input.i
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, select.input, select.select, .input.search, textarea.input, .textarea):focus { border-color: #2e7def !important; box-shadow: 0 0 0 3px rgba(46, 125, 239, .22) !important; outline: none; }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented > button):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(46, 125, 239, .32) !important; }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
+
+/* Cairn in two colours only (Alex, 7 Dec: "no more colours than the accent and white and black"): what was green
+   (paid, ok, money in) is white, what was amber (owed, waiting) is the accent; red stays only where a thing is deleted. */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme][data-accent] { --ok: #e6e9ee; --amber: var(--accent); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.fin-card, .fp-card, .person-card) :is(.ok, .paid, .pos) { color: #e6e9ee; }
+/* the side menu in a normal weight, the chosen page a touch firmer */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .sidenav a { font-weight: 400 !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { font-weight: 500 !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.wl-month-sums, .wl-nums, .tw-nums) .pend, html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .wl-amount.pend { color: var(--accent) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .tw-bar .pend { background: var(--accent) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .tw-bar .paid { background: #e6e9ee !important; }
+
+/* Fields inside a window keep the window's own rounded box, never a capsule, and the focus ring stays inside the box's
+   edge (Alex, 7 Dec: the blue line spilled out of Edit project's fields) */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) { border-radius: 14px !important; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus { box-shadow: inset 0 0 0 1px var(--accent) !important; border-color: var(--accent) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus { box-shadow: inset 0 0 0 1px #2e7def !important; border-color: #2e7def !important; }
+
+/* A window's field is one box: the label's box (.field) carries the edge, the field inside it is bare, and the box shows
+   focus with its own edge in the accent, nothing drawn outside it (Alex, 7 Dec: a second rounded line inside, a ring outside) */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) { border: 0 !important; background: transparent !important; background-image: none !important; box-shadow: none !important; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: var(--accent) !important; box-shadow: none !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: #2e7def !important; }

@@ -221,3 +221,5 @@ The AI key stays in each browser (Settings) for now; moving it into a Supabase E
 - Themes: Glass capsule and Black glass (with the Island), both dark, in Settings > Display > Theme.
 
 - Theme Cairn (dark, matte, white pills), in Settings > Display > Theme.
+
+- Settings > Display > Icons: Lucide, Phosphor, Phosphor fill and Tabler packs too.
