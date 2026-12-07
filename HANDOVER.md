@@ -2477,3 +2477,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   Its glass frames and controls darker too (Alex, same day): --mx-frame and the --gl-* fills tinted black.
   Then a little lighter again (halfway back), same day.
   The ground no longer bands: a fine grain over it and in the glass (dithering), two soft lights with a middle stop instead of three.
+
+- 7 Dec 2026 (Alex): a project tile with no cover is plain dark graphite with the THEMADLIONS symbol (public/deck/tml-symbol.png as a mask) faint in the middle, no colour (.ptile-cover.none, .ptile-mark at the end of styles.css).
