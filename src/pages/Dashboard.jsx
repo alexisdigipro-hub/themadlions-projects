@@ -216,7 +216,11 @@ export const projectDate = (p) =>
 export const SORTS = {
   date: (a, b) => projectDate(b).localeCompare(projectDate(a)) || (b.updatedAt || '').localeCompare(a.updatedAt || ''),
   name: (a, b) => (a.title || '').localeCompare(b.title || '', ['el', 'en'], { sensitivity: 'base', numeric: true }),
+  // by client (Alex, 7 Dec), A to Z, the newest first within each; on Home the projects then stand in a group per client
+  client: (a, b) => clientOf(a).localeCompare(clientOf(b), ['el', 'en'], { sensitivity: 'base', numeric: true }) || SORTS.date(a, b),
 }
+// who a project is for: its client, else its artist; '' sorts last
+function clientOf(p) { return String(p.client || p.artist || '').trim() || '\uffff' }
 
 export default function Dashboard() {
   const { state, update } = useStore()
@@ -468,9 +472,13 @@ export default function Dashboard() {
     : <div className="ptile-grid" style={{ '--pz': pz }}>{list.map((p) => tile(p, grey(p)))}</div>)
   // All shows every project in colour (Alex, 7 Dec); grey stays for the Delivered tab and the delivered ones in a search
   const greyOf = (p) => (searching ? p.status === 'Delivered' : showDelivered)
-  const byYear = (showDelivered || showAll) && !searching && year === 'all'
+  const byClient = !mobile && sort === 'client'
+    ? [...new Set(shown.map(clientOf))].map((c) => [c === '\uffff' ? 'No client' : c, shown.filter((p) => clientOf(p) === c)])
+    : null
+  const byYear = (showDelivered || showAll) && !searching && year === 'all' && !byClient
     ? [...new Set(shown.map(yearOf))].sort().reverse().map((y) => [y, shown.filter((p) => yearOf(p) === y)])
     : null
+  const groups = byClient || byYear
 
   // Sort, Search and New project: on a computer they sit at the right of the team's tile (Alex, 11 Oct:
   // the Calendar's way, every control in the top row, the category pills get a line of their own)
@@ -483,6 +491,7 @@ export default function Dashboard() {
           <span className="segmented small" title="Sort by">
             <button className={sort === 'date' ? 'on' : ''} onClick={() => pickSort('date')}>Date</button>
             <button className={sort === 'name' ? 'on' : ''} onClick={() => pickSort('name')}>Name</button>
+            <button className={sort === 'client' ? 'on' : ''} onClick={() => pickSort('client')}>Client</button>
           </span>
         </span>
       )}
@@ -586,8 +595,8 @@ export default function Dashboard() {
           {searching ? 'No project, live or delivered, has that in its name, client, code or category.' : showDelivered ? 'A project moves here when its status is set to Delivered.' : state.projects.length ? 'Try another category or search term.' : 'A project holds the script, breakdown, schedule, call sheets, locations and people.'}
         </Empty>
       ) : (
-        byYear
-          ? byYear.map(([y, list]) => (
+        groups
+          ? groups.map(([y, list]) => (
             <section key={y} className="year-group">
               <h3 className="year-head">{y || 'No date'} <small>{list.length}</small></h3>
               {listOf(list, greyOf)}
