@@ -439,9 +439,10 @@ export default function Dashboard() {
   const tile = (p, grey) => (
     <Link key={p.id} to={`/p/${p.id}`} className={`ptile ${grey ? 'grey' : ''}`} style={{ '--pc': p.color }}>
       <span className={`ptile-cover ${p.coverThumb ? '' : 'none'}`}>{p.coverThumb ? <img src={p.coverThumb} alt="" loading="lazy" /> : <span className="slate-bar" />}</span>
+      {p.category && <span className="ptile-cat">{p.category}</span>}
+      {seesBudget && (p.budget?.lines || []).some((l) => lineTotal(l) > 0) && <span className="ptile-eur" title="Has a budget" aria-label="Has a budget">€</span>}
       <span className="ptile-info">
         <strong title={p.title}>{p.title || 'Untitled'}</strong>
-        <small>{[p.category, p.code].filter(Boolean).join(' · ')}</small>
         <i className="ptile-prog" title={`${projectProgress(p, state.settings).pct}% done`}><b style={{ width: `${projectProgress(p, state.settings).pct}%` }} /></i>
       </span>
       {tools(p)}
