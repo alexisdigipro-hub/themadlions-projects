@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { ToastProvider } from './components/ui.jsx'
@@ -64,13 +64,34 @@ function Loading() {
   )
 }
 
+// Where one was, kept for the visit. If a refresh ends on Home although the visit was elsewhere (a page that
+// answered before its data was there sends one Home), go back there once (Alex, 7 Dec).
+const bootAt = session((s) => s.getItem('tml_at')) || ''
+const wasReload = (() => { try { return performance.getEntriesByType('navigation')[0]?.type === 'reload' } catch { return false } })()
+const bootTime = Date.now()
+let wentBack = false
+function KeepPlace() {
+  const at = useLocation()
+  const navigate = useNavigate()
+  const here = at.pathname + at.search
+  useEffect(() => {
+    if (wasReload && !wentBack && here === '/' && bootAt && bootAt !== '/' && Date.now() - bootTime < 15000) {
+      wentBack = true
+      navigate(bootAt, { replace: true })
+      return
+    }
+    session((s) => s.setItem('tml_at', here))
+  }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function RequireUser() {
   const user = useCurrentUser()
   const { ready } = useStore()
   const at = useLocation()
   if (!ready) return <Loading />
   // where one was is handed to the sign-in page, so a refresh that passes through it comes back here (Alex, 7 Dec)
-  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: at.pathname + at.search }} />
+  return user ? <><KeepPlace /><Outlet /></> : <Navigate to="/login" replace state={{ from: at.pathname + at.search }} />
 }
 
 function LoginGate() {

@@ -1,5 +1,6 @@
 import { ListSearch } from '../components/DbTools.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useKept } from '../lib/kept.js'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { Link, Navigate } from 'react-router-dom'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Stat, Textarea, useToast } from '../components/ui.jsx'
@@ -68,7 +69,7 @@ function FinancePage({ start }) {
   const allTime = year === 'all'
   const inSel = (d) => allTime || fiscalYearOf(d, fiscalStart) === year
   const yearText = allTime ? 'all time' : fyLabel(year)
-  const [tab, setTab] = useState(start === 'team' || start === 'crew' ? 'people' : start || 'overview') // overview | invoices | transactions | recurring | team | settings
+  const [tab, setTab] = useKept(`tml_fin_tab_${start || ''}`, start === 'team' || start === 'crew' ? 'people' : start || 'overview') // overview | invoices | transactions | recurring | team | settings
   const [draft, setDraft] = useState(null)
   const [f, setF] = useState({ q: '', type: '', project: '', status: '', doc: '', month: '' })
   const [txFilters, setTxFilters] = useState(false) // the rarer filters, folded away until asked for

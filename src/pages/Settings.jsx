@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useKept } from '../lib/kept.js'
 import ScreenInfo from '../components/ScreenInfo.jsx'
 import { Button, Confirm, Field, Input, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
 import { CATEGORIES, DEFAULT_DEPARTMENTS, DEFAULT_GEAR_CATS, STORAGE_KEY, departmentsOf, emptyProject, eventTypesOf, FIXED_EVENT_TYPES, gearCategoriesOf, sampleProject, today, uid, useCurrentUser, useLive, useStore, visibleProjects } from '../lib/store.jsx'
@@ -72,7 +73,7 @@ export default function Settings() {
   // ?tab=<key>: a link may open Settings on one tab
   const [params] = useSearchParams()
   const askedTab = params.get('tab') || ''
-  const [tab, setTab] = useState(() => (askedTab && TABS.some(([k]) => k === askedTab) ? askedTab : 'profile'))
+  const [tab, setTab] = useKept('tml_set_tab', 'profile', (k) => TABS.some(([t]) => t === k))
   useEffect(() => { if (askedTab && TABS.some(([k]) => k === askedTab)) setTab(askedTab) }, [askedTab]) // eslint-disable-line react-hooks/exhaustive-deps
   const { boxRef, slideTo, inClass } = useSlide()
   const logoRef = useRef()
