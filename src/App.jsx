@@ -67,15 +67,18 @@ function Loading() {
 function RequireUser() {
   const user = useCurrentUser()
   const { ready } = useStore()
+  const at = useLocation()
   if (!ready) return <Loading />
-  return user ? <Outlet /> : <Navigate to="/login" replace />
+  // where one was is handed to the sign-in page, so a refresh that passes through it comes back here (Alex, 7 Dec)
+  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: at.pathname + at.search }} />
 }
 
 function LoginGate() {
   const user = useCurrentUser()
   const { ready } = useStore()
+  const from = useLocation().state?.from
   if (!ready) return <Loading />
-  return user ? <Navigate to="/" replace /> : <Login />
+  return user ? <Navigate to={from && from !== '/login' ? from : '/'} replace /> : <Login />
 }
 
 function PresentationMoved() {

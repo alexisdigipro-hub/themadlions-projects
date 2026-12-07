@@ -215,3 +215,5 @@ Settings → AI breakdown → paste an Anthropic API key. It is stored only in t
 Data model: each project is one JSON document (`projects.data`), events one row each, members and invites per workspace. Row Level Security enforces workspace membership, per-project access and edit rights; per-module view/edit levels are applied by the app. Live updates come through Supabase Realtime.
 
 The AI key stays in each browser (Settings) for now; moving it into a Supabase Edge Function is the next step.
+
+- Projects (computer): square tiles as RoarTransfer Studio's, with the total and a size slider at the foot; All shows every project in colour; a refresh keeps the page and the chosen view.

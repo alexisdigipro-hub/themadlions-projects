@@ -224,7 +224,9 @@ export default function Dashboard() {
   const user = useCurrentUser()
   const toast = useToast()
   const [draft, setDraft] = useState(null)
-  const [filter, setFilter] = useState('All')
+  // what the page was showing is kept for the visit, so a refresh comes back to it (Alex, 7 Dec)
+  const kept = (() => { try { return JSON.parse(sessionStorage.getItem('tml_home_at') || '{}') } catch { return {} } })()
+  const [filter, setFilter] = useState(kept.filter || 'All')
   const [q, setQ] = useState('')
   // Sort by Date or Name (Alex), remembered per device like the other view choices.
   const [sort, setSort] = useState(() => { try { return localStorage.getItem('tml_home_sort') || 'date' } catch { return 'date' } })
@@ -233,7 +235,7 @@ export default function Dashboard() {
   const [view, setView] = useState(() => { try { return localStorage.getItem('tml_home_view') || 'grid' } catch { return 'grid' } })
   const pickView = (v) => { setView(v); try { localStorage.setItem('tml_home_view', v) } catch { /* private window */ } }
   // Delivered by year (Alex, 26 Nov): all years in groups, or one year
-  const [year, setYear] = useState('all')
+  const [year, setYear] = useState(kept.year || 'all')
   const canEdit = can(user, 'projects', 'edit')
   // Sort by is on the computer only (Alex, 8 Oct, took it off the phone): a phone always
   // shows Date, whatever the computer last picked.
@@ -270,7 +272,11 @@ export default function Dashboard() {
   const searching = !!needle
   // Delivered is a tab like the others (Alex, 15 Oct): it shows every delivered project, any category
   // and All, the last choice (Alex, 7 Dec: "all the projects in a row, old and new"), with the years as a filter
-  const [mode, setMode] = useState('active') // active | delivered | all
+  const [mode, setMode] = useState(['delivered', 'all'].includes(kept.mode) ? kept.mode : 'active') // active | delivered | all
+  useEffect(() => { try { sessionStorage.setItem('tml_home_at', JSON.stringify({ filter, mode, year })) } catch { /* private window */ } }, [filter, mode, year])
+  // the tiles' size, from the slider at the foot (as RoarTransfer Studio's), kept on this device
+  const [pz, setPz] = useState(() => { try { const v = Number(localStorage.getItem('tml_home_pz')); return v >= 0.7 && v <= 1.5 ? v : 1 } catch { return 1 } })
+  const pickPz = (v) => { setPz(v); try { localStorage.setItem('tml_home_pz', String(v)) } catch { /* private window */ } }
   const showDelivered = mode === 'delivered'
   const showAll = mode === 'all'
   const projects = visibleProjects(state, user)
@@ -407,6 +413,41 @@ export default function Dashboard() {
     </Link>
   )
 
+  // a project as RoarTransfer Studio's tile (Alex, 7 Dec), on a computer: a square filled by the cover, the name on a
+  // glass label that comes up on hover, the tools as small round buttons at the top right
+  const tools = (p) => canEdit && (
+    <div className="ptile-acts" onClick={(e) => e.preventDefault()}>
+      <button className="pt-btn" onClick={() => setDraft({ ...p })} title="Edit" aria-label="Edit">{TOOL_ICONS.edit}</button>
+      <button className={`pt-btn${duping === p.id ? ' busy' : ''}`} disabled={!!duping} onClick={() => duplicate(p)} title="Duplicate" aria-label="Duplicate">{duping === p.id ? '…' : TOOL_ICONS.copy}</button>
+      <Confirm
+        className="pt-btn pt-del"
+        title="Delete"
+        aria-label="Delete"
+        onConfirm={() => {
+          update((s) => {
+            s.projects = s.projects.filter((x) => x.id !== p.id)
+            s.events = s.events.filter((e) => e.projectId !== p.id)
+            return s
+          })
+          toast('Project deleted')
+        }}
+      >
+        {TOOL_ICONS.trash}
+      </Confirm>
+    </div>
+  )
+  const tile = (p, grey) => (
+    <Link key={p.id} to={`/p/${p.id}`} className={`ptile ${grey ? 'grey' : ''}`} style={{ '--pc': p.color }}>
+      <span className={`ptile-cover ${p.coverThumb ? '' : 'none'}`}>{p.coverThumb ? <img src={p.coverThumb} alt="" loading="lazy" /> : <span className="slate-bar" />}</span>
+      <span className="ptile-info">
+        <strong title={p.title}>{p.title || 'Untitled'}</strong>
+        <small>{[p.category, p.code].filter(Boolean).join(' · ')}</small>
+        <i className="ptile-prog" title={`${projectProgress(p, state.settings).pct}% done`}><b style={{ width: `${projectProgress(p, state.settings).pct}%` }} /></i>
+      </span>
+      {tools(p)}
+    </Link>
+  )
+
   // a project as one line of the list (Alex, 26 Nov): picture, name, code and client, category, shoot day, progress
   const row = (p, grey) => (
     <Link key={p.id} to={`/p/${p.id}`} className={`project-row ${grey ? 'grey' : ''}`} style={{ '--pc': p.color }}>
@@ -422,8 +463,10 @@ export default function Dashboard() {
   )
   const listOf = (list, grey) => (view === 'list'
     ? <div className="project-list">{list.map((p) => row(p, grey(p)))}</div>
-    : <div className="project-grid">{list.map((p) => card(p, grey(p)))}</div>)
-  const greyOf = (p) => (searching || showAll ? p.status === 'Delivered' : showDelivered)
+    : mobile ? <div className="project-grid">{list.map((p) => card(p, grey(p)))}</div>
+    : <div className="ptile-grid" style={{ '--pz': pz }}>{list.map((p) => tile(p, grey(p)))}</div>)
+  // All shows every project in colour (Alex, 7 Dec); grey stays for the Delivered tab and the delivered ones in a search
+  const greyOf = (p) => (searching ? p.status === 'Delivered' : showDelivered)
   const byYear = (showDelivered || showAll) && !searching && year === 'all'
     ? [...new Set(shown.map(yearOf))].sort().reverse().map((y) => [y, shown.filter((p) => yearOf(p) === y)])
     : null
@@ -553,6 +596,15 @@ export default function Dashboard() {
       )}
       </div>
       </div>
+      {!mobile && shown.length > 0 && (
+        <div className="ptile-foot">
+          <span className="ptile-count">{shown.length} {shown.length === 1 ? 'project' : 'projects'}</span>
+          {view !== 'list' && (
+            <input className="ptile-zoom" type="range" min="0.7" max="1.5" step="0.01" value={pz} aria-label="Size of the projects" title="Size of the projects · double click for the usual size"
+              style={{ '--p': `${((pz - 0.7) / 0.8) * 100}%` }} onChange={(e) => pickPz(Number(e.target.value))} onDoubleClick={() => pickPz(1)} />
+          )}
+        </div>
+      )}
 
       <Modal
         open={!!draft}
