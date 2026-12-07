@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { DbBar } from '../../components/DbTools.jsx'
-import { uid } from '../../lib/store.jsx'
+import { callsheetDefaults, uid } from '../../lib/store.jsx'
+import { sharedContact } from '../../lib/library.js'
 import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
@@ -155,6 +156,10 @@ function BudgetPage({ slotOver }) {
   const locations = project.locations || []
   const contactLabel = (c) => `${c.name}${c.role ? ` · ${c.role}` : c.character ? ` · ${c.character}` : ''}`
   const locationLabel = (l) => `${l.name}${l.type ? ` · ${l.type}` : ''}`
+  // the company library's crew who are not on this project yet (Alex, 7 Dec: "the crew straight in the budget, with
+  // From library where a line is entered"): picking one makes them this project's crew when the line is saved
+  const onProject = new Set((project.contacts || []).map((c) => c.libraryId).filter(Boolean))
+  const libCrew = (state.library?.contacts || []).filter((c) => c.kind === 'crew' && !c.memberId && !onProject.has(c.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
   const contactKind = (id) => (project.contacts || []).find((c) => c.id === id)?.kind
   const toast = useToast()
   const editable = canEdit('budget')
@@ -163,6 +168,7 @@ function BudgetPage({ slotOver }) {
   const canAdd = editable || (can(me, 'budget') && !project.frozen)
   const budget = project.budget || { lines: [] }
   const [draft, setDraft] = useState(null)
+  const draftState = draft
   const [pay, setPay] = useState(null) // line
   const [addReceipt, setAddReceipt] = useState(false)
   const [viewReceipt, setViewReceipt] = useState(null)
@@ -230,6 +236,7 @@ function BudgetPage({ slotOver }) {
   // whom a line can pay: a teammate is a fee, so only an administrator picks one (a refund line keeps its own)
   const payTeam = admin ? team : team.filter((u) => u.id === draft?.memberId)
   const save = () => {
+    let draft = draftState
     // Alex: crew lines rarely need a description beyond their category, props and gear do. Empty = the category.
     const description = (draft.description || '').trim() || draft.category
     if (!description) return toast('Pick a category or describe the line.', 'error')
@@ -241,14 +248,20 @@ function BudgetPage({ slotOver }) {
     }
     // The whole state, not just the project: a line paid to a team member also writes their My work.
     const who = team.find((u) => u.id === draft.memberId)
-    const contact = draft.contactId ? (project.contacts || []).find((c) => c.id === draft.contactId) : null
+    // someone picked from the library becomes this project's crew, tied to their library entry
+    const libC = draft.libPick ? (state.library?.contacts || []).find((c) => c.id === draft.libPick) : null
+    const newCrew = libC ? { id: uid(), kind: 'crew', libraryId: libC.id, ...sharedContact(libC), dept: libC.dept || 'Production', role: libC.role || draft.category || '', callOffset: Number(callsheetDefaults(state).crewOffset || 0) } : null
+    if (newCrew) draft = { ...draft, contactId: newCrew.id }
+    const contact = newCrew || (draft.contactId ? (project.contacts || []).find((c) => c.id === draft.contactId) : null)
     const loc = draft.locationId ? locations.find((l) => l.id === draft.locationId) : null
     const line = { ...draft, description, vendor: who ? who.name : contact ? contact.name : loc ? loc.name : '' }
     delete line.filledFrom // only the form's note of where the amounts came from
+    delete line.libPick
     update((s) => {
       const p = s.projects.find((x) => x.id === project.id)
       if (!p) return s
       p.budget = p.budget || { lines: [] }
+      if (newCrew) { p.contacts = p.contacts || []; p.contacts.push(newCrew) }
       const i = p.budget.lines.findIndex((l) => l.id === line.id)
       if (i >= 0) p.budget.lines[i] = line
       else p.budget.lines.push(line)
@@ -286,7 +299,10 @@ function BudgetPage({ slotOver }) {
   const removeLine = (id) => update((s) => {
     const p = s.projects.find((x) => x.id === project.id)
     if (!p?.budget) return s
+    const gone = p.budget.lines.find((l) => l.id === id)
     p.budget.lines = p.budget.lines.filter((l) => l.id !== id)
+    // the crew live in the budget now (7 Dec): a crew member whose last line goes leaves the project's crew too
+    if (gone?.contactId && !p.budget.lines.some((l) => l.contactId === gone.contactId)) p.contacts = (p.contacts || []).filter((c) => !(c.id === gone.contactId && c.kind === 'crew'))
     p.updatedAt = new Date().toISOString()
     dropLineWorklog(s, id)
     return s
@@ -408,6 +424,7 @@ function BudgetPage({ slotOver }) {
             <Field label="Paid to" hint={
               draft.filledFrom ? `Category, amount and VAT from their last line, in ${draft.filledFrom}. Change anything below.`
                 : draft.memberId ? 'A team member: this line goes into their My Finance, and turns to paid when you pay it.'
+                : draft.libPick ? 'From the company library: saving the line puts them in this project\'s crew too.'
                 : draft.contactId ? 'This project\'s own cast/crew: the vendor name follows if you rename them.'
                 : draft.locationId ? 'This project\'s own location: the vendor name follows if you rename it.'
                 : ''
@@ -415,13 +432,19 @@ function BudgetPage({ slotOver }) {
               {/* picking a member also takes the project's shooting day as the work date, unless one is set already */}
               <Select
                 autoFocus={isNewLine}
-                value={draft.memberId ? `member:${draft.memberId}` : draft.contactId ? `contact:${draft.contactId}` : draft.locationId ? `location:${draft.locationId}` : ''}
+                value={draft.libPick ? `lib:${draft.libPick}` : draft.memberId ? `member:${draft.memberId}` : draft.contactId ? `contact:${draft.contactId}` : draft.locationId ? `location:${draft.locationId}` : ''}
                 onChange={(e) => {
                   const [kind, id] = e.target.value.split(':')
+                  if (kind === 'lib') {
+                    const c = libCrew.find((x) => x.id === id)
+                    const cat = c && [c.role, c.dept].find((v) => v && CATEGORIES.includes(v))
+                    return setDraft({ ...draft, libPick: id, memberId: '', contactId: '', locationId: '', ...(cat ? { category: cat } : {}), filledFrom: '' })
+                  }
                   // a new line takes the category, amount and VAT of this person's last line on any project (Alex, 16 Oct)
                   const last = isNewLine ? lastLineOf(kind, id) : null
                   setDraft({
                     ...draft,
+                    libPick: '',
                     memberId: kind === 'member' ? id : '',
                     contactId: kind === 'contact' ? id : '',
                     locationId: kind === 'location' ? id : '',
@@ -434,6 +457,7 @@ function BudgetPage({ slotOver }) {
                 {payTeam.length > 0 && <optgroup label="Team">{payTeam.map((u) => <option key={u.id} value={`member:${u.id}`}>{teamLabel(u)}</option>)}</optgroup>}
                 {admin && !!cast.length && <optgroup label="Cast">{cast.map((c) => <option key={c.id} value={`contact:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
                 {admin && !!crew.length && <optgroup label="Crew">{crew.map((c) => <option key={c.id} value={`contact:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
+                {admin && !!libCrew.length && <optgroup label="From library">{libCrew.map((c) => <option key={c.id} value={`lib:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
                 {!!locations.length && <optgroup label="Locations">{locations.map((l) => <option key={l.id} value={`location:${l.id}`}>{locationLabel(l)}</option>)}</optgroup>}
               </Select>
             </Field>

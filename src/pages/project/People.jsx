@@ -78,9 +78,9 @@ export default function People({ onOverview = false, pillSlot = null }) {
     : setStart((s0) => ({ ...s0, [k]: (s0[k] || 0) + 1 })))
   const inLib = (kind) => (library?.contacts || []).some((c) => c.kind === kind)
   const adds = [
-    can(user, 'contacts') && editable && !crew.length && ['crew', 'Add crew'],
+    !onOverview && can(user, 'contacts') && editable && !crew.length && ['crew', 'Add crew'],
     // the library pickers live in the cards, which stay hidden while empty: their way in is up here too (Alex, 9 Oct)
-    can(user, 'contacts') && editable && !crew.length && inLib('crew') && ['crewLib', 'Crew from library'],
+    !onOverview && can(user, 'contacts') && editable && !crew.length && inLib('crew') && ['crewLib', 'Crew from library'],
     can(user, 'contacts') && editable && !cast.length && ['cast', project.category === 'Event' ? 'Add talent' : 'Add cast'],
     can(user, 'contacts') && editable && !cast.length && inLib('cast') && ['castLib', project.category === 'Event' ? 'Talent from library' : 'Cast from library'],
     can(user, 'locations') && canEdit('locations') && !project.locations.length && ['location', 'Add location'],
@@ -221,9 +221,10 @@ export default function People({ onOverview = false, pillSlot = null }) {
       )}
       </>}
 
-      {can(user, 'contacts') && (crew.length > 0 || cast.length > 0) && (
-        <div className={`cols db-grid${crew.length && cast.length ? '' : ' one'}`}>
-          {group('crew')}
+      {can(user, 'contacts') && ((crew.length > 0 && !onOverview) || cast.length > 0) && (
+        <div className={`cols db-grid${crew.length && cast.length && !onOverview ? '' : ' one'}`}>
+          {/* on the project's page the crew live in the Budget (Alex, 7 Dec): no Crew box there */}
+          {!onOverview && group('crew')}
           {group('cast')}
         </div>
       )}
