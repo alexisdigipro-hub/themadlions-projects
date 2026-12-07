@@ -481,6 +481,7 @@ export default function Overview() {
       <Modal
         open={!!draft}
         title="Edit project"
+        className="pform-win"
         onClose={() => setDraft(null)}
         footer={
           <>
