@@ -19,6 +19,9 @@ export const SKINS = [
   // Black glass (Alex, 7 Dec, from two pictures): the same build in black and grey, smoked glass, white as the accent,
   // and the Island at the top (data-mono beside data-skin 'glassdark')
   ['onyx', 'Black glass', 'dark'],
+  // Liquid glass (Alex, 7 Dec: "a copy of iOS and macOS liquid glass, dark"): clear glass over a deep wallpaper,
+  // bright edges, capsules, the system's blue and the system's own typeface (data-liquid beside 'glassdark')
+  ['liquid', 'Liquid glass', 'dark'],
   // RoarList's own look on the whole hub (Alex, 27 Oct): graphite glass, a glowing coral-red accent
   ['roarlist', 'RoarList', 'dark'],
   // Soft UI on an aurora, a bento Home and the Island at the top (Alex, 29 Oct), dark and light
@@ -28,11 +31,11 @@ export const SKINS = [
   ['softlight', 'Soft aurora light', 'light', true],
 ]
 /* the icon set each skin comes with (Settings > Display > Icons can change it afterwards) */
-export const SKIN_ICONS = { coral: 'rounded', glass: 'rounded', glassdark: 'rounded', glasslight: 'rounded', capsule: 'rounded', onyx: 'rounded', roarlist: 'rounded', soft: 'rounded', softlight: 'rounded' }
+export const SKIN_ICONS = { coral: 'rounded', glass: 'rounded', glassdark: 'rounded', glasslight: 'rounded', capsule: 'rounded', onyx: 'rounded', liquid: 'rounded', roarlist: 'rounded', soft: 'rounded', softlight: 'rounded' }
 export const isSkin = (v) => SKINS.some(([k]) => k === v)
 /* what every device starts on (main.jsx switches each device to it once) */
 export const DEFAULT_THEME = 'glassdark'
-const COLORS = { light: '#f3f4f7', dark: '#17181c', violet: '#0a0a0c', teal: '#1f2226', ember: '#0d0d0f', coral: '#fbf1ec', glass: '#3a0aa0', glassdark: '#0b1018', glasslight: '#eef1f8', capsule: '#1b1c1e', onyx: '#0c0c0d', roarlist: '#1c1f24', soft: '#1c1e25', softlight: '#cbcfd6' }
+const COLORS = { light: '#f3f4f7', dark: '#17181c', violet: '#0a0a0c', teal: '#1f2226', ember: '#0d0d0f', coral: '#fbf1ec', glass: '#3a0aa0', glassdark: '#0b1018', glasslight: '#eef1f8', capsule: '#1b1c1e', onyx: '#0c0c0d', liquid: '#0a0d1c', roarlist: '#1c1f24', soft: '#1c1e25', softlight: '#cbcfd6' }
 
 /* Soft aurora's dark mode, each person's own (Alex, 29 Oct): '' follows the team's choice, 'light' / 'dark' fix it,
    'auto' follows the device (light by day, dark at night, as the phone or computer is set). Kept in localStorage
@@ -66,9 +69,10 @@ export function applyThemeChoice(v) {
   const skin = SKINS.find(([k]) => k === v)
   if (v === 'capsule') { html.dataset.capsule = '1' } else { delete html.dataset.capsule }
   if (v === 'onyx') { html.dataset.mono = '1' } else { delete html.dataset.mono }
+  if (v === 'liquid') { html.dataset.liquid = '1' } else { delete html.dataset.liquid }
   if (skin) {
     html.dataset.theme = skin[2]
-    html.dataset.skin = v === 'capsule' || v === 'onyx' ? 'glassdark' : v
+    html.dataset.skin = ['capsule', 'onyx', 'liquid'].includes(v) ? 'glassdark' : v
   } else {
     html.dataset.theme = v === 'dark' ? 'dark' : 'light'
     delete html.dataset.skin
