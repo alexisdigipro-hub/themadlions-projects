@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { uid } from '../../lib/store.jsx'
@@ -92,9 +93,12 @@ export function Waveform({ peaks = [], duration = 0, time = 0, sections = [], on
   return <canvas ref={ref} className="wave" onClick={seek} onMouseMove={(e) => e.buttons === 1 && seek(e)} />
 }
 
-export default function Music({ split = false }) {
-  /* on Overview the song and Lyrics Per Section are two boxes, each folding on its own (Alex, 18 Nov) */
-  const top = (x) => (split ? <Fold k="song" title="Song"><section className="panel music-panel" data-stage="song">{x}</section></Fold> : x)
+export default function Music({ split = false, actsSlot = null }) {
+  /* on Overview the song and Lyrics Per Section are two boxes, each folding on its own (Alex, 18 Nov). On a computer
+     (actsSlot, 7 Dec: "the three buttons right of the audio as small round icons; this box goes, the title is not
+     needed") the song box is not shown: its player is beside the progress bar and its buttons go there; Edit still
+     opens it, for the track's name and kind */
+  const top = (x) => (split ? <Fold k="song" title="Song"><section className={`panel music-panel${actsSlot && track && !trackEdit ? ' music-tucked' : ''}`} data-stage="song">{x}</section></Fold> : x)
   const map = (x) => (split ? !sections.length ? null : <Fold k="lyrics" title="Lyrics Per Section"><section className="panel song-map-panel">{x}</section></Fold> : x)
   const { project, edit, canEdit } = useProject()
   const { state } = useStore()
@@ -307,6 +311,7 @@ export default function Music({ split = false }) {
             are mixed up", then "put them in one row"): + Add for the song map (a section, the lyrics pasted or heard
             from the vocal), Edit, and ⋯ for Download, Add version and Export song map; Upload song when there is none */}
         <div className="toolbar-actions ov-acts">
+          {(() => { const acts = (<>
           {music.tracks.length > 1 && (
             <Select className="compact" value={track?.id || ''} onChange={(e) => setMusic((m) => (m.activeTrackId = e.target.value))} options={music.tracks.map((t) => [t.id, `${t.name} (${TRACK_KINDS.find(([v]) => v === t.kind)?.[1]})`])} />
           )}
@@ -346,6 +351,7 @@ export default function Music({ split = false }) {
               )}
             </span>
           )}
+          </>); return actsSlot && track ? createPortal(<span className="song-mini-btns">{acts}</span>, actsSlot) : acts })()}
         </div>
       </div>
 
