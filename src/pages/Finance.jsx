@@ -1,3 +1,4 @@
+import { ListSearch } from '../components/DbTools.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { Link, Navigate } from 'react-router-dom'
@@ -77,6 +78,7 @@ function FinancePage({ start }) {
   const [pay, setPay] = useState(null) // { project, line }
   const [pKind, setPKind] = useState('') // People: '' | member | crew | cast
   const [pShow, setPShow] = useState('owed') // People: owed | all
+  const [pQ, setPQ] = useState('') // People: the search (Alex, 7 Dec)
   const [pWho, setPWho] = useState('')
   // a person's jobs sorted by any column, a second tap flips it (Alex, 30 Nov: "sort by the dates"); newest first to start
   const [pSort, setPSort] = useState({ k: 'date', dir: -1 })
@@ -563,7 +565,11 @@ function FinancePage({ start }) {
         const setHidden = (key, on) => update((s) => { const h = new Set(s.finance.settings.hiddenPeople || []); if (on) h.add(key); else h.delete(key); s.finance.settings = { ...s.finance.settings, hiddenPeople: [...h] }; return s })
         const nHidden = people.filter((r) => hiddenP.includes(r.key)).length
         const ofKind = people.filter((r) => (!pKind || r.kind === pKind) && (pShowHidden ? hiddenP.includes(r.key) : !hiddenP.includes(r.key)))
-        const list = ofKind.filter((r) => pShow === 'all' || r.balance > 0).sort((a, b) => b.balance - a.balance || b.agreed - a.agreed || a.name.localeCompare(b.name))
+        // the search looks at the name and the role, whatever the accents or case, and through everyone, owed or not
+        const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        const words = fold(pQ).split(/\s+/).filter(Boolean)
+        const hit = (r) => { const t = fold(`${r.name} ${r.role || ''}`); return words.every((w) => t.includes(w)) }
+        const list = ofKind.filter((r) => (words.length ? hit(r) : pShow === 'all' || r.balance > 0)).sort((a, b) => b.balance - a.balance || b.agreed - a.agreed || a.name.localeCompare(b.name))
         const max = Math.max(1, ...list.map((r) => (pShow === 'all' ? r.agreed : r.balance)))
         const sel = people.find((r) => r.key === pWho)
         const openN = (r) => r.rows.filter((x) => x.balance > 0).length
@@ -576,6 +582,7 @@ function FinancePage({ start }) {
             <div className="toolbar cc-bar">
               <div className="segmented small">{[['', 'Everyone'], ['member', 'Team'], ['crew', 'Crew'], ['cast', 'Cast']].map(([k, l]) => <button key={k} className={pKind === k ? 'on' : ''} onClick={() => setPKind(k)}>{l}</button>)}</div>
               <div className="segmented small">{[['owed', 'Owed'], ['all', 'All']].map(([k, l]) => <button key={k} className={pShow === k ? 'on' : ''} onClick={() => setPShow(k)}>{l}</button>)}</div>
+              <ListSearch value={pQ} onChange={(e) => setPQ(e.target.value)} placeholder="Search people" />
               {(() => {
                 // every card can be ticked (Alex, 30 Nov: "the empty ones too, to delete many"); Pay counts only those still owed
                 const pickedAll = list.filter((r) => pPeople.includes(r.key))
