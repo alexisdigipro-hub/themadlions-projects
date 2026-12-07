@@ -2489,3 +2489,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   Then a little less flat: a soft top light, a brighter top edge, a small shadow.
 
 - 7 Dec 2026 (Alex): Home's cards / list switch no longer squeezed to 8px with its icon spilling out (.view-pick and the toolbar's segmented flex none). New / Edit project is 860px wide on a computer with 46px fields (.pform-win); Adjust and Remove under the cover are glass pills (.pform-pill), no longer underlined words.
+  The empty tile is one flat colour (#1a1a1c, no fall, no grain: nothing to band), the mark at 9%, 16% on hover with a sheen passing over the tile.

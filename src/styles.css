@@ -9711,3 +9711,13 @@ html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav 
 .pform-pill:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
 .pform-pill.danger { color: var(--danger, #ff5d52); }
 .pform-pill.danger:hover { background: var(--danger, #ff5d52); border-color: var(--danger, #ff5d52); color: #fff; }
+
+/* The empty tile with no fall at all (Alex, 7 Dec: it still banded): one flat dark colour cannot break into steps.
+   Its life is the mark: faint at rest, brighter on hover with a slow sheen passing over it. */
+html[data-theme] body .ptile-cover.none { background: #1a1a1c !important; background-image: none !important; }
+.ptile-mark { opacity: .09; }
+.ptile:hover .ptile-mark { opacity: .16; }
+.ptile-cover.none::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .05) 50%, transparent 62%) no-repeat; background-size: 250% 100%; background-position: 100% 0; }
+.ptile:hover .ptile-cover.none::after { opacity: 1; background-position: 0 0; transition: background-position 1.1s cubic-bezier(.4, 0, .2, 1), opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .ptile:hover .ptile-cover.none::after { transition: none; } }
