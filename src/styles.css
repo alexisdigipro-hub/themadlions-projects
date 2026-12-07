@@ -9449,3 +9449,94 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
   .shell > .content:has(> .ptile-foot) > * { flex: none; }
   .shell > .content > .ptile-foot { margin-top: auto; padding-bottom: 0; }
 }
+
+/* ---------- Glass capsule (Alex, 7 Dec: "a whole theme from C, the Glass Capsule; dark only") ----------
+   Glass dark's build (data-skin 'glassdark' stays on) with data-capsule on <html>: a graphite ground, frames of glass
+   crossed by soft bands of light with a bright rim, every control a capsule, the chosen thing a clearer glass pill
+   with a fine bright edge, the main action bright glass instead of blue. */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme][data-accent] {
+  --bg: #1b1c1e; --panel: #232527; --raised: #2b2d30; --line: #3a3d41; --line-soft: #2f3235;
+  --text: #f0f2f3; --muted: rgba(226, 230, 232, .66); --accent: #cfe6e8; --accent-ink: #16201f;
+  --sidebar-bg: rgba(30, 32, 34, .92); --photo-bg: #202224; --hover-tint: rgba(255, 255, 255, .07);
+  --radius: 18px; --radius-lg: 26px;
+  --skin-grad: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14));
+  --gl-edge: rgba(255, 255, 255, .22); --gl-active: rgba(255, 255, 255, .14); --gl-glow: rgba(190, 225, 228, .3);
+  --gl-bar: rgba(30, 32, 34, .74);
+  --mx-frame: rgba(38, 40, 43, .62);
+  --mx-light: linear-gradient(100deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .02) 18%, rgba(170, 200, 205, .16) 38%, rgba(255, 255, 255, .025) 55%, rgba(170, 200, 205, .19) 76%, rgba(255, 255, 255, .05) 100%);
+  --mx-edge: rgba(255, 255, 255, .26);
+  --mx-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .07), inset 0 0 18px rgba(255, 255, 255, .035), 0 22px 50px -22px rgba(0, 0, 0, .75);
+  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .02) 100%);
+  --mx-gloss-edge: inset 0 1px 0 rgba(255, 255, 255, .13), 0 1px 2px rgba(0, 0, 0, .22);
+  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .08) 100%);
+  --mx-chosen-edge: inset 0 0 0 1px rgba(255, 255, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -6px 10px -8px rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .3);
+}
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body {
+  background:
+    radial-gradient(900px 620px at 12% 10%, rgba(150, 175, 180, .16) 0%, transparent 62%),
+    radial-gradient(820px 640px at 92% 88%, rgba(140, 170, 175, .14) 0%, transparent 62%),
+    linear-gradient(160deg, #1a1b1d 0%, #1f2022 55%, #18191b 100%);
+  background-attachment: fixed; background-repeat: no-repeat; background-color: #1b1c1e;
+}
+/* every control a capsule */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; border-color: rgba(255, 255, 255, .22); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, input.input, select.input, .input.search) { border-color: rgba(255, 255, 255, .2); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, .input.search, textarea.input, .textarea) { background-color: rgba(0, 0, 0, .2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); background-image: none; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, .input.search, textarea.input, .textarea):focus { border-color: rgba(255, 255, 255, .55); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .35); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 20px; }
+/* the main action: bright clear glass, white words */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .act.main, .add-pill.main) { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .12)); border: 1px solid rgba(255, 255, 255, .45); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 14px rgba(0, 0, 0, .3); }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .act.main, .add-pill.main) svg { color: #fff; }
+/* frames: a little rounder */
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel) { border-radius: 28px; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active .nav-ico { color: #fff; }
+
+/* ---------- Black glass (Alex, 7 Dec, from two pictures: a smoked glass card on black waves, and a glass capsule of
+   round buttons; "dark only, and a dynamic island") ----------
+   Glass dark's build (data-skin 'glassdark' stays on) with data-mono on <html>: black ground with slow grey waves and
+   grain, frames of smoked grey glass with a fine pale rim, controls as capsules, the chosen thing white with black ink
+   (as the lit round button of the second picture), and the Island at the top centre in the same glass. */
+html[data-mono][data-skin='glassdark'][data-theme][data-theme][data-accent] {
+  --bg: #0c0c0d; --panel: #18181a; --raised: #212123; --line: #333336; --line-soft: #262628;
+  --text: #f2f2f3; --muted: rgba(235, 235, 238, .62); --accent: #f2f2f3; --accent-ink: #0c0c0d;
+  --sidebar-bg: rgba(20, 20, 22, .9); --photo-bg: #161617; --hover-tint: rgba(255, 255, 255, .07);
+  --radius: 18px; --radius-lg: 24px;
+  --skin-grad: linear-gradient(180deg, #ffffff, #d9d9dc);
+  --gl-edge: rgba(255, 255, 255, .16); --gl-active: rgba(255, 255, 255, .14); --gl-glow: rgba(255, 255, 255, .18);
+  --gl-bar: rgba(20, 20, 22, .74);
+  --mx-frame: rgba(44, 44, 47, .5);
+  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .09) 0%, rgba(255, 255, 255, .025) 34%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .03) 100%);
+  --mx-edge: rgba(255, 255, 255, .2);
+  --mx-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 26px 60px -24px rgba(0, 0, 0, .85);
+  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .025) 100%);
+  --mx-gloss-edge: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 2px rgba(0, 0, 0, .3);
+  --mx-chosen: linear-gradient(180deg, #ffffff, #dedee1);
+  --mx-chosen-edge: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, .45);
+  --island: rgba(60, 60, 64, .55); --island-ink: #f2f2f3;
+}
+html[data-mono][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-mono][data-skin='glassdark'][data-theme][data-theme] body {
+  background:
+    radial-gradient(120% 34% at 30% 22%, rgba(120, 120, 126, .3) 0%, transparent 62%),
+    radial-gradient(110% 30% at 78% 52%, rgba(96, 96, 102, .26) 0%, transparent 60%),
+    radial-gradient(120% 34% at 22% 84%, rgba(84, 84, 90, .24) 0%, transparent 62%),
+    linear-gradient(170deg, #111112 0%, #0b0b0c 55%, #070708 100%);
+  background-attachment: fixed; background-repeat: no-repeat; background-color: #0c0c0d;
+}
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 20px; }
+/* the chosen thing: white, black ink */
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today), html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { color: #0c0c0d; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today) small, html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active :is(.nav-ico, svg, span) { color: #0c0c0d; opacity: .8; }
+/* the main action: white too */
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, #ffffff, #dedee1); border: 1px solid #fff; color: #0c0c0d; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, .45); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: #0c0c0d; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel) { border-radius: 26px; }
+/* the Island, in smoked glass; the Soft looks' Light / Dark / Auto row has no place here */
+html[data-mono][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']) .island { display: block; position: fixed; z-index: 900; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); color: var(--island-ink); font-size: 13px; -webkit-user-select: none; user-select: none; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island :is(.island-pill, .island-card) { -webkit-backdrop-filter: blur(26px) saturate(120%); backdrop-filter: blur(26px) saturate(120%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 36px rgba(0, 0, 0, .55); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-card { background: rgba(40, 40, 43, .86); }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-mode { display: none; }
+html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-dot { background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .6); }
+@media (min-width: 821px) { html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .shell > .content { padding-top: 62px; } }

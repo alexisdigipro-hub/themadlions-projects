@@ -217,3 +217,5 @@ Data model: each project is one JSON document (`projects.data`), events one row 
 The AI key stays in each browser (Settings) for now; moving it into a Supabase Edge Function is the next step.
 
 - Projects (computer): square tiles as RoarTransfer Studio's, with the total and a size slider at the foot; All shows every project in colour; a refresh keeps the page and the chosen view.
+
+- Themes: Glass capsule and Black glass (with the Island), both dark, in Settings > Display > Theme.
