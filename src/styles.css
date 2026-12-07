@@ -9439,3 +9439,6 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 .ptile-cat { left: 10px; max-width: calc(100% - 62px); padding: 5px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ptile-eur { right: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 700; transition: opacity .2s; }
 .ptile:has(.ptile-acts):hover .ptile-eur, .ptile:has(.ptile-acts):focus-within .ptile-eur { opacity: 0; }
+
+/* the category sits in the label under the name, both centred (Alex, 7 Dec) */
+.ptile-info { text-align: center; }
