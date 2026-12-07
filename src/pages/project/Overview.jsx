@@ -39,7 +39,7 @@ const emptyMusic = () => ({ tracks: [], activeTrackId: '', sections: [], notes: 
    just no sections/lyrics editing, that lives on the Script tab now. Writes to the same
    project.music.tracks the Script page's song map reads, so a track added here shows up there
    too, and the other way round. */
-function SongPlayer({ project, edit, editable, hideEmpty = false, startSignal = 0 }) {
+function SongPlayer({ project, edit, editable, hideEmpty = false, startSignal = 0, mini = false }) {
   const toast = useToast()
   const { state } = useStore()
   const music = { ...emptyMusic(), ...(project.music || {}) }
@@ -109,6 +109,18 @@ function SongPlayer({ project, edit, editable, hideEmpty = false, startSignal = 
     return editable ? <><input ref={fileRef} type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" hidden onChange={(e) => onFile(e.target.files?.[0])} />{audioChoice}</> : null
   }
 
+  // beside the progress bar, as tall as it (Alex, 7 Dec: "the song goes right of that bar, the same height"):
+  // play, the waveform and the time in one slim row
+  if (mini && track) {
+    return (
+      <div className="song-mini" title={track.name}>
+        <button type="button" className="play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚' : '▶'}</button>
+        <Waveform peaks={track.peaks} duration={track.duration} time={time} sections={sections} onSeek={seek} active={current?.id} />
+        <span className="player-time">{fmtTime(time)} <span className="muted">/ {fmtTime(track.duration)}</span></span>
+        {audioChoice}
+      </div>
+    )
+  }
   return (
     <section className="panel song-card" data-stage="song">
       <div className="panel-head">
@@ -430,6 +442,7 @@ export default function Overview() {
               {next ? (next.manual ? <span className="g-next">Next: <em>{next.label}</em></span> : <button type="button" className="g-next" onClick={() => goStage(next)}>Next: <em>{next.label}</em> ›</button>) : <span className="g-next">All done</span>}
             </div>
           </div>
+          {isMusicVideo && can(user, 'music') && hasSong && <SongPlayer mini project={project} edit={edit} editable={false} />}
         </div>
       </section>
 
