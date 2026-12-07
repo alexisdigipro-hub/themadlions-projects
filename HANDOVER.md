@@ -2487,3 +2487,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 
 - 7 Dec 2026 (Alex: "the code is no use to me"): project codes (TML-2026-…) are no longer given to new projects nor shown anywhere (Home rows and cards, Finance, the shared project page) nor searched; Settings > Projects lost Project code prefix. Old projects keep their code in the data (the RoarMe Production Hub link may still read it); nextProjectCode in store.jsx stays, unused.
   Then a little less flat: a soft top light, a brighter top edge, a small shadow.
+
+- 7 Dec 2026 (Alex): Home's cards / list switch no longer squeezed to 8px with its icon spilling out (.view-pick and the toolbar's segmented flex none). New / Edit project is 860px wide on a computer with 46px fields (.pform-win); Adjust and Remove under the cover are glass pills (.pform-pill), no longer underlined words.

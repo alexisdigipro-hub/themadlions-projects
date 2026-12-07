@@ -9692,3 +9692,22 @@ html[data-theme] body .ptile-cover.none { background: url("data:image/svg+xml;ut
    and a small shadow, in between the swollen glass and the flat fill */
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .13) !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 6px rgba(0, 0, 0, .22) !important; }
 html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .13) !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 6px rgba(0, 0, 0, .22) !important; }
+
+/* Home's cards / list switch never squeezed shut (Alex, 7 Dec: its list icon spilled out; the row shrank it to 8px) */
+.toolbar-actions > .segmented, .toolbar-actions > .sort-by, .view-pick { flex: none; }
+
+/* New / Edit project with room to write (Alex, 7 Dec): wider on a computer, roomier fields; Adjust and Remove under the
+   cover are glass pills, never underlined words */
+@media (min-width: 821px) {
+  html body .modal.pform-win { width: min(860px, calc(100vw - 48px)); }
+  .pform-win .pform { gap: 16px; }
+  .pform-win .pform-hero { gap: 20px; }
+  .pform-win .row-2 { gap: 14px; }
+  .pform-win :is(input.input, select.input, select.select, .input) { min-height: 46px; font-size: 15px; }
+}
+.pform-cover-acts { display: flex; gap: 6px; justify-content: center; }
+.pform-pill { font: inherit; font-size: 12.5px; font-weight: 600; height: 28px; padding: 0 12px; border-radius: 999px; cursor: pointer; text-decoration: none;
+  color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); }
+.pform-pill:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.pform-pill.danger { color: var(--danger, #ff5d52); }
+.pform-pill.danger:hover { background: var(--danger, #ff5d52); border-color: var(--danger, #ff5d52); color: #fff; }

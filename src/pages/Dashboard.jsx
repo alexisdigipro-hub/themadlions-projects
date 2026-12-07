@@ -134,8 +134,8 @@ export function ProjectForm({ value, onChange }) {
           </button>
           {value.coverThumb && (
             <span className="pform-cover-acts">
-              <button type="button" className="link small" onClick={cover.adjust}>Adjust</button>
-              <button type="button" className="link small danger" onClick={cover.remove}>Remove</button>
+              <button type="button" className="pform-pill" onClick={cover.adjust}>Adjust</button>
+              <button type="button" className="pform-pill danger" onClick={cover.remove}>Remove</button>
             </span>
           )}
           {cover.modal}
@@ -617,6 +617,7 @@ export default function Dashboard() {
       <Modal
         open={!!draft}
         title={draft?.isNew ? 'New project' : 'Edit project'}
+        className="pform-win"
         onClose={() => setDraft(null)}
         footer={
           <>
