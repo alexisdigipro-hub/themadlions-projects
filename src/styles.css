@@ -9649,3 +9649,15 @@ html[data-theme] body .ptile-cover.none { background: radial-gradient(120% 90% a
 .ptile-mark { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 790 / 900; transform: translate(-50%, -50%) rotate(0deg); background: #fff; opacity: .07;
   -webkit-mask: url('/deck/tml-symbol.png') center / contain no-repeat; mask: url('/deck/tml-symbol.png') center / contain no-repeat; transition: opacity .3s; }
 .ptile:hover .ptile-mark { opacity: .11; }
+
+/* Liquid glass, the ground made smooth for good (Alex, 7 Dec, a screenshot: still bands and blotches). The corner lights
+   were wide round gradients with only a few shades to step through, so they showed rings and patches; they are gone.
+   What is left is one gentle fall from top to bottom with a fine grey grain over it, light and dark specks alike, which
+   dithers the few shades into a smooth tone. The frames carry the same grain. */
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --mx-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 .06'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 .06'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), linear-gradient(180deg, #111113 0%, #0c0c0e 100%);
+  background-size: 256px 256px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-attachment: fixed; background-color: #0e0e10;
+}
