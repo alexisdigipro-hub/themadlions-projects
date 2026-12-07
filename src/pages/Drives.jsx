@@ -104,7 +104,7 @@ function DrivesPage({ slot }) {
     for (const d of drives) for (const it of d.items || []) {
       const k = filmKey(it)
       const p = it.projectId ? projects.find((x) => x.id === it.projectId) : null
-      const f = m.get(k) || { key: k, title: it.title || p?.title || 'Untitled', projectId: it.projectId || '', cover: p?.coverThumb || '', color: p?.color || '', copies: [], size: 0, date: '' }
+      const f = m.get(k) || { key: k, title: it.title || p?.title || 'Untitled', projectId: it.projectId || '', cover: p?.coverThumb || '', color: p ? 'var(--accent)' : '', copies: [], size: 0, date: '' }
       f.copies.push({ d, it })
       f.size = Math.max(f.size, parseSize(it.size))
       if (it.date && it.date > f.date) f.date = it.date

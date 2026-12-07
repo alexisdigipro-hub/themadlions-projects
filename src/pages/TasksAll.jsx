@@ -226,7 +226,7 @@ export default function TasksAll({ slot = null }) {
     // projects still running, and a delivered one only while it has something left open
     ...projects
       .filter((p) => p.status !== 'Delivered' || (p.tasks || []).some((t) => !t.deletedAt && t.status !== 'done'))
-      .map((p) => ({ key: `p:${p.id}`, pid: p.id, name: p.title, color: p.color || '#5856d6', icon: '🎬', project: true })),
+      .map((p) => ({ key: `p:${p.id}`, pid: p.id, name: p.title, color: 'var(--accent)', icon: '🎬', project: true })),
   ]
   // the side column shows only the lists an administrator made (departments); Company was taken off
   // too (Alex, 9 Oct): a task on no list and no project shows in My Tasks and All tasks

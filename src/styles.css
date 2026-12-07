@@ -9805,3 +9805,8 @@ html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal .fiel
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: var(--accent) !important; box-shadow: none !important; }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: #2e7def !important; }
+
+/* One colour for every project (Alex, 7 Dec: "take the little colours out, everything takes the accent"): the colour
+   picked per project is gone from New / Edit project, and wherever a page still hands a project's old colour over as
+   --pc, the accent wins */
+[style*="--pc"] { --pc: var(--accent) !important; }
