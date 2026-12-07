@@ -92,26 +92,23 @@ const ROUNDED = {
    packs he brought (iconPacks.js); an icon a pack has no drawing for is drawn Rounded. The older looks (Classic, Thin,
    Bold, Duotone, and the ones tried on 27 Oct) move to Rounded. */
 export const ICON_SETS = [
-  ['rounded', 'Rounded'],
-  ['essline', 'Essentials line'],
-  ['esssolid', 'Essentials solid'],
-  ['uiline', 'Basic UI line'],
-  ['uisolid', 'Basic UI solid'],
+  // only the four free packs since 7 Dec (Alex: "take out every pack we had before, keep the four you just put");
+  // whoever was on an older set moves to Lucide (RETIRED)
   ['lucide', 'Lucide'],
   ['phosphor', 'Phosphor'],
   ['phosphorfill', 'Phosphor fill'],
   ['tabler', 'Tabler'],
 ]
-const RETIRED = { classic: 'rounded', thin: 'rounded', bold: 'rounded', duo: 'rounded', roundbold: 'rounded', large: 'rounded', ring: 'rounded', picto: 'rounded', glass: 'rounded', neon: 'rounded', tile: 'rounded', gradient: 'rounded', sharp: 'rounded' }
+const RETIRED = Object.fromEntries(['classic', 'thin', 'bold', 'duo', 'roundbold', 'large', 'ring', 'picto', 'glass', 'neon', 'tile', 'gradient', 'sharp', 'rounded', 'essline', 'esssolid', 'uiline', 'uisolid'].map((k) => [k, 'lucide']))
 const ICON_KEY = 'tml_icons'
-const read = () => { try { const v0 = localStorage.getItem(ICON_KEY); const v = RETIRED[v0] || v0; return ICON_SETS.some(([k]) => k === v) ? v : 'rounded' } catch { return 'rounded' } }
-let current = typeof window === 'undefined' ? 'rounded' : read()
+const read = () => { try { const v0 = localStorage.getItem(ICON_KEY); const v = RETIRED[v0] || v0; return ICON_SETS.some(([k]) => k === v) ? v : 'lucide' } catch { return 'lucide' } }
+let current = typeof window === 'undefined' ? 'lucide' : read()
 const subs = new Set()
 
 /* Sets the icons for the whole app and remembers it. Called at start-up and from Settings. */
 export function applyIconSet(id) {
   id = RETIRED[id] || id
-  current = ICON_SETS.some(([k]) => k === id) ? id : 'rounded'
+  current = ICON_SETS.some(([k]) => k === id) ? id : 'lucide'
   try { localStorage.setItem(ICON_KEY, current) } catch {}
   document.documentElement.dataset.icons = current
   subs.forEach((f) => f())

@@ -34,7 +34,7 @@ export const SKINS = [
   ['softlight', 'Soft aurora light', 'light', true],
 ]
 /* the icon set each skin comes with (Settings > Display > Icons can change it afterwards) */
-export const SKIN_ICONS = { coral: 'rounded', glass: 'rounded', glassdark: 'rounded', glasslight: 'rounded', capsule: 'rounded', onyx: 'rounded', liquid: 'rounded', cairn: 'rounded', roarlist: 'rounded', soft: 'rounded', softlight: 'rounded' }
+export const SKIN_ICONS = { coral: 'lucide', glass: 'lucide', glassdark: 'lucide', glasslight: 'lucide', capsule: 'lucide', onyx: 'lucide', liquid: 'lucide', cairn: 'lucide', roarlist: 'lucide', soft: 'lucide', softlight: 'lucide' }
 export const isSkin = (v) => SKINS.some(([k]) => k === v)
 /* what every device starts on (main.jsx switches each device to it once) */
 export const DEFAULT_THEME = 'glassdark'
