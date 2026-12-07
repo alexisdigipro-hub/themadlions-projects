@@ -200,6 +200,9 @@ function FinancePage({ start }) {
     const map = new Map()
     const get = (key, base) => { if (!map.has(key)) map.set(key, { key, rows: [], agreed: 0, paid: 0, balance: 0, ...base }); return map.get(key) }
     const push = (r, row) => { r.rows.push(row); r.agreed += row.agreed; r.paid += row.paid; r.balance += row.balance }
+    const foldN = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+    const byName = new Map(state.users.filter((u) => u.active !== false && u.name).map((u) => [foldN(u.name), u]))
+    const userByCrew = (memberId, name) => (memberId && state.users.find((u) => u.id === memberId)) || byName.get(foldN(name)) || null
     for (const p of state.projects) {
       for (const l of p.budget?.lines || []) {
         if (l.txId || l.category === 'Contingency') continue
@@ -218,6 +221,14 @@ function FinancePage({ start }) {
         const name = (c?.name || payeeOf(l) || '').trim()
         if (!name) continue
         const le = c?.libraryId ? lib.get(c.libraryId) : null
+        /* the same person twice (Alex, 7 Dec: a teammate had a Team card and a Crew card): a line that pays them as crew,
+           tied to them by their crew entry or written with their very name, goes on the teammate's own card */
+        const mate = userByCrew(c?.memberId || le?.memberId, le?.name || name)
+        if (mate) {
+          if (mate.role === 'admin') continue
+          push(get(`u:${mate.id}`, { name: mate.name || name, role: mate.profile?.position || '', kind: 'member' }), row)
+          continue
+        }
         const kind = (c?.kind || le?.kind || (/cast/i.test(l.category || '') ? 'cast' : 'crew')) === 'cast' ? 'cast' : 'crew'
         push(get(le ? `lib:${le.id}` : `n:${name.toLowerCase()}`, { name: le?.name || name, role: le?.role || c?.role || '', kind }), row)
       }
