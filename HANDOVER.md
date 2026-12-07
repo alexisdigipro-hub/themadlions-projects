@@ -2475,3 +2475,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   Liquid glass's ground is dark grey since the same day (Alex), not the blue / violet wallpaper.
   Darker again the same day (#19191b to #0e0e10).
   Its glass frames and controls darker too (Alex, same day): --mx-frame and the --gl-* fills tinted black.
+  Then a little lighter again (halfway back), same day.
