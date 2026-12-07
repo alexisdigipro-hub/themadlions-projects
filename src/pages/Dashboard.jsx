@@ -274,6 +274,32 @@ export default function Dashboard() {
   // and All, the last choice (Alex, 7 Dec: "all the projects in a row, old and new"), with the years as a filter
   const [mode, setMode] = useState(['delivered', 'all'].includes(kept.mode) ? kept.mode : 'active') // active | delivered | all
   useEffect(() => { try { sessionStorage.setItem('tml_home_at', JSON.stringify({ filter, mode, year })) } catch { /* private window */ } }, [filter, mode, year])
+  // Back from a project (or after a refresh) the page stands where it was scrolled to (Alex, 7 Dec). A computer scrolls
+  // the window, a phone the .content box: both are noted, and put back once the page is tall enough again.
+  useEffect(() => {
+    const box = () => document.querySelector('.shell > .content')
+    let want = 0
+    try { want = Number(sessionStorage.getItem('tml_home_y')) || 0 } catch { /* private window */ }
+    let tries = 0
+    let raf = 0
+    let settled = !want
+    const put = () => {
+      const b = box()
+      window.scrollTo(0, want)
+      if (b) b.scrollTop = want
+      const got = Math.max(window.scrollY, b ? b.scrollTop : 0)
+      if (Math.abs(got - want) > 4 && ++tries < 60) raf = requestAnimationFrame(put)
+      else settled = true
+    }
+    if (want) raf = requestAnimationFrame(put)
+    const note = () => {
+      if (!settled) return
+      const b = box()
+      try { sessionStorage.setItem('tml_home_y', String(Math.max(window.scrollY, b ? b.scrollTop : 0))) } catch { /* private window */ }
+    }
+    window.addEventListener('scroll', note, { passive: true, capture: true })
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', note, { capture: true }) }
+  }, [])
   // the tiles' size, from the slider at the foot (as RoarTransfer Studio's), kept on this device
   const [pz, setPz] = useState(() => { try { const v = Number(localStorage.getItem('tml_home_pz')); return v >= 0.7 && v <= 1.5 ? v : 1 } catch { return 1 } })
   const pickPz = (v) => { setPz(v); try { localStorage.setItem('tml_home_pz', String(v)) } catch { /* private window */ } }
