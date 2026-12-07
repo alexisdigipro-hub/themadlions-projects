@@ -9810,3 +9810,32 @@ html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .fie
    picked per project is gone from New / Edit project, and wherever a page still hands a project's old colour over as
    --pc, the accent wins */
 [style*="--pc"] { --pc: var(--accent) !important; }
+
+/* Project window laid out again (Alex, 7 Dec): the cover exactly as tall as the two rows beside it, its tools on it */
+html[data-theme][data-theme] body .modal .modal-body .pform-hero { grid-template-columns: var(--ch, 120px) minmax(0, 1fr); align-items: stretch; }
+html[data-theme][data-theme] body .modal .modal-body .pform-cover { position: relative; display: block; }
+html[data-theme][data-theme] body .modal .modal-body .pform-cover-pick { width: var(--ch, 120px); height: var(--ch, 120px); }
+.pform-cover-acts { position: absolute !important; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 8px; opacity: 0; transition: opacity .2s; }
+.pform-cover:hover .pform-cover-acts, .pform-cover:focus-within .pform-cover-acts { opacity: 1; }
+@media (hover: none) { .pform-cover-acts { opacity: 1; } }
+.pform-ico { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; cursor: pointer; color: #fff;
+  background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pform-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pform-ico:hover { background: rgba(255, 255, 255, .22); }
+.pform-ico.danger:hover { background: var(--danger, #ff5d52); border-color: var(--danger, #ff5d52); }
+/* client and status on one row, the status a third */
+.pform-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--wg, 14px); align-items: stretch; }
+.pform-done { cursor: pointer; }
+.pform-done-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; font-size: 15px; }
+.pform-done.on .pform-done-row > span { color: var(--accent); font-weight: 600; }
+.pform-switch { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 999px; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 18%, transparent); transition: background .2s; }
+.pform-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+.pform-switch:checked { background: var(--accent); }
+.pform-switch:checked::after { transform: translateX(16px); }
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .modal .modal-body .pform-hero { grid-template-columns: 1fr; }
+  html[data-theme][data-theme] body .modal .modal-body .pform-cover-pick { width: 96px; height: 96px; }
+  .pform-cover-acts { justify-content: flex-start; left: 4px; bottom: 4px; gap: 4px; }
+  .pform-row { grid-template-columns: 1fr; }
+}
