@@ -9442,3 +9442,10 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
 
 /* the category sits in the label under the name, both centred (Alex, 7 Dec) */
 .ptile-info { text-align: center; }
+
+/* the total and the size slider stand at the very foot of the page, however few projects there are (Alex, 7 Dec) */
+@media (min-width: 821px) {
+  html[data-theme] body .shell > .content:has(> .ptile-foot) { display: flex; flex-direction: column; }
+  .shell > .content:has(> .ptile-foot) > * { flex: none; }
+  .shell > .content > .ptile-foot { margin-top: auto; padding-bottom: 0; }
+}
