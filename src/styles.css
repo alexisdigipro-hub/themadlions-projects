@@ -9678,3 +9678,8 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { 
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
+
+/* The chosen page in the side menu, flatter (Alex, 7 Dec: "not so swollen"): an even soft fill and a hairline rim,
+   no fall of light and no drop shadow; in Liquid glass and Glass capsule */
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
+html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
