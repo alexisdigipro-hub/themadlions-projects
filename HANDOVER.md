@@ -2452,3 +2452,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - Save to Photos works on an iPhone since the file is kept on disk (Alex, 5 Dec: "it saved"). A file over 600 MB shows Save to Files on a phone instead: a plain pCloud download, kept in Files > Downloads.
 - Download all is not shown on a phone (5 Dec, Alex); the zip works on a computer (he tried it).
 - The song goes on into other projects too (5 Dec, Alex: "until you put another song on or close it"): projectAudio.js keeps one <audio> per open project; the playing one is the owner and changes only when another project song starts (the first then stops) or the mini player X closes it. The mini player and the zip were tried by Alex on 5 Dec; this change is built, not clicked through.
+- Finance > People has a search (7 Dec): beside Owed | All, by name or role, accents and case aside; while something is typed it looks through everyone, owed or not (Finance.jsx pQ).
