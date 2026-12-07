@@ -2473,3 +2473,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 
 - 7 Dec 2026 (Alex: "a theme that copies iOS and macOS liquid glass, dark"): **Liquid glass** ('liquid', html[data-liquid] beside data-skin 'glassdark'): a blue / violet wallpaper, frames of clear glass (blur 40px, colours kept) with a bright rim, capsule controls, the chosen thing a brighter lens, the system's blue for the main action, the system's own typeface. Last block of styles.css. Seen on Home and Finance in a local build at 1440px only.
   Liquid glass's ground is dark grey since the same day (Alex), not the blue / violet wallpaper.
+  Darker again the same day (#19191b to #0e0e10).

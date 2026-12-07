@@ -9593,3 +9593,13 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-publi
     linear-gradient(160deg, #2a2b2e 0%, #222326 55%, #1b1c1e 100%);
   background-attachment: fixed; background-repeat: no-repeat; background-color: #222326;
 }
+
+/* Liquid glass, darker still (Alex, 7 Dec: "even darker") */
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
+  background:
+    radial-gradient(70% 60% at 14% 8%, rgba(120, 122, 130, .2) 0%, transparent 62%),
+    radial-gradient(60% 55% at 88% 20%, rgba(100, 102, 110, .15) 0%, transparent 62%),
+    radial-gradient(70% 60% at 78% 96%, rgba(110, 112, 120, .16) 0%, transparent 62%),
+    linear-gradient(160deg, #19191b 0%, #131315 55%, #0e0e10 100%);
+  background-attachment: fixed; background-repeat: no-repeat; background-color: #131315;
+}
