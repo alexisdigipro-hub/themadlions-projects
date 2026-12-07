@@ -20,6 +20,8 @@ import Script from './Script.jsx'
 import Music, { Waveform } from './Music.jsx'
 import Fold, { BoxOrderCtx, useBoxOrder } from '../../components/Fold.jsx'
 import People from './People.jsx'
+import Budget from './Budget.jsx'
+import RunOfShow from './RunOfShow.jsx'
 import RoardinoPage from '../RoardinoPage.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { syncShootDay } from '../../lib/shootDays.js'
@@ -212,11 +214,12 @@ export default function Overview() {
   /* a stage chip takes you to its place (Alex, 29 Oct: they all threw him to Home, the old tabs being gone): Budget and
      Schedule are tabs of the project; the rest are boxes on this page (data-stage), scrolled to under the progress;
      a stage whose box is not there yet (nothing added) does nothing */
-  const STAGE_BOXES = { doc: ['song', 'script'], brief: ['script'], breakdown: ['script'], cast: ['cast'], crew: ['crew', 'cast'], locations: ['locations'], venue: ['locations'], schedule: ['ordino'] }
+  const STAGE_BOXES = { doc: ['song', 'script'], brief: ['script'], breakdown: ['script'], cast: ['cast'], crew: ['crew', 'cast'], locations: ['locations'], venue: ['locations'], schedule: ['ordino'], budget: ['budget'], ros: ['ros'] }
   const goStage = (st) => {
     const to = (st.to || '').split('?')[0]
-    if (to === 'budget' || to === 'schedule') return navigate(`/p/${project.id}/${to}`)
-    for (const k of STAGE_BOXES[st.key] || []) {
+    const boxes = [...(STAGE_BOXES[st.key] || []), ...(to === 'budget' ? ['budget'] : to === 'schedule' ? ['ros'] : [])]
+    if ((to === 'budget' || to === 'schedule') && !boxes.some((k) => document.querySelector(`.overview [data-stage="${k}"]`))) return navigate(`/p/${project.id}/${to}`)
+    for (const k of boxes) {
       let el = document.querySelector(`.overview [data-stage="${k}"]`)
       if (el && el.style.display === 'contents') el = el.firstElementChild
       if (!el) continue
@@ -234,6 +237,7 @@ export default function Overview() {
   // Each one keeps quiet until it has something in it, and its button lives in one row up here
   // instead. Pressing a button bumps a counter the panel watches, so it opens its own form.
   const [pillSlot, setPillSlot] = useState(null) // where the Project Database puts its add pills
+  const [budgetSlot, setBudgetSlot] = useState(null) // the Budget box's own buttons (7 Dec)
   // the project's title row and the whole progress stay at the top while the page scrolls under them (Alex, 29 Oct:
   // "ALL of this fixed"), on a computer (styles.css): the progress sits right under the title row (--proj-top-h), and
   // once the page has moved the title row gets its glass band (.ov-scrolled) and the progress a shadow (.stuck)
@@ -475,6 +479,19 @@ export default function Overview() {
 
       {/* Project Database and Script & Breakdown, once tabs, are Overview's own sections now (Alex, 27 Oct); a
           project can still switch either off in Edit details > Tabs */}
+      {/* Budget and the Event's Run of show, once tabs, are sections of this page too (Alex, 7 Dec: "all of the project on
+          one page"); Budget only for an administrator, the team has Add receipt above */}
+      {sections.includes('budget') && user?.role === 'admin' && (
+        <Fold k="budget" title="Budget">
+          <section className="panel ov-sec" data-stage="budget">
+            <div className="toolbar ov-sec-head"><h3>Budget</h3><span className="ov-sec-acts" ref={setBudgetSlot} /><div className="toolbar-actions" /></div>
+            <Budget slot={budgetSlot} />
+          </section>
+        </Fold>
+      )}
+      {sections.includes('schedule') && project.category === 'Event' && (
+        <Fold k="ros" title="Run of show"><section className="panel ov-sec" data-stage="ros"><RunOfShow /></section></Fold>
+      )}
       {sections.includes('people') && <People onOverview pillSlot={pillSlot} />}
       {sections.includes('script') && <Fold k="script" title="Script &amp; Breakdown"><div data-stage="script" style={{ display: 'contents' }}><Script hideEmpty uploadSignal={start.script} pasteSignal={start.paste} /></div></Fold>}
 

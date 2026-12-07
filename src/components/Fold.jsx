@@ -120,6 +120,9 @@ export default function Fold({ k, box, title, off = false, children }) {
   const [head, setHead] = useState(null)
   // after every render: the head may have arrived (a first task) or changed (a script uploaded)
   useLayoutEffect(() => { const h = folded ? null : headOf(body.current); if (h !== head) setHead(h) })
+  // whether the box holds anything yet, as a class the page's two columns can count (7 Dec; CSS cannot nest :has)
+  const [filled, setFilled] = useState(false)
+  useLayoutEffect(() => { const f = !!body.current?.querySelector('.panel'); if (f !== filled) setFilled(f) })
   if (off) return children
   const btn = (
     <span className={`fold-tools${head ? '' : ' loose'}`}>
@@ -128,7 +131,7 @@ export default function Fold({ k, box, title, off = false, children }) {
     </span>
   )
   return (
-    <div className={`fold${folded ? ' folded' : ''}`} data-box={id}>
+    <div className={`fold${folded ? ' folded' : ''}${filled ? ' filled' : ''}`} data-box={id}>
       {folded && (
         <div role="button" tabIndex={0} className="panel fold-bar" onClick={() => set(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(false) } }} aria-expanded="false">
           <strong>{title}</strong>
