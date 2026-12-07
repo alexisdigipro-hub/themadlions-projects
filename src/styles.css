@@ -9642,3 +9642,10 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-publi
   background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed; background-color: #131315;
 }
+
+/* A project with no cover (Alex, 7 Dec: "no colour; something dark, and a faint Mad Lions mark, not the letters"):
+   a plain dark graphite square, a soft light from the top, and the THEMADLIONS symbol faint in the middle. */
+html[data-theme] body .ptile-cover.none { background: radial-gradient(120% 90% at 30% 0%, #2a2a2d 0%, #1c1c1f 45%, #141416 100%); }
+.ptile-mark { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 790 / 900; transform: translate(-50%, -50%) rotate(0deg); background: #fff; opacity: .07;
+  -webkit-mask: url('/deck/tml-symbol.png') center / contain no-repeat; mask: url('/deck/tml-symbol.png') center / contain no-repeat; transition: opacity .3s; }
+.ptile:hover .ptile-mark { opacity: .11; }
