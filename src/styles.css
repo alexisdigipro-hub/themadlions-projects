@@ -9615,3 +9615,15 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
   --panel: #161618; --raised: #1f1f22;
 }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { background-color: rgba(0, 0, 0, .22); }
+
+/* Liquid glass: the glass a little lighter again, halfway back (Alex, 7 Dec) */
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
+  --mx-frame: rgba(60, 60, 66, .3);
+  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .025) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .03) 100%);
+  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .11) 0%, rgba(255, 255, 255, .04) 100%);
+  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .29) 0%, rgba(255, 255, 255, .15) 100%);
+  --gl-fill: rgba(255, 255, 255, .03); --gl-fill-2: rgba(255, 255, 255, .05); --gl-input: rgba(0, 0, 0, .12);
+  --gl-bar: rgba(28, 28, 32, .55); --sidebar-bg: rgba(28, 28, 32, .38);
+  --panel: #1a1a1d; --raised: #252528;
+}
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { background-color: rgba(255, 255, 255, .02); }
