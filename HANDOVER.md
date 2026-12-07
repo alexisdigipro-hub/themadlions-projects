@@ -2461,3 +2461,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 
 - 7 Dec 2026 (Alex): the Studio tile keeps the category (glass pill top left) and the € of a project with a budget (top right, gone on hover where the tools come); the code (TML-2026-…) is off the tile.
   The category is in the label under the name, centred (no pill at the top).
+
+- 7 Dec 2026 (Alex: "on whatever page of the hub, a refresh comes back to the same page"): src/lib/kept.js useKept (sessionStorage) keeps the tab of Finance and Settings and the view of Breakdown and Script for the visit; App.jsx KeepPlace notes the address (sessionStorage tml_at) and, if a refresh ends on Home although the visit was elsewhere, goes back there once. A new page with tabs in state uses useKept. Built, not seen on screen.

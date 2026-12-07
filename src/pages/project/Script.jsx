@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useKept } from '../../lib/kept.js'
 import { Button, Confirm, Empty, Field, Input, Modal, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { ACCEPTED, extractText } from '../../lib/scriptImport.js'
@@ -40,7 +41,7 @@ export default function Script({ hideEmpty = false, uploadSignal = 0, pasteSigna
   useEffect(() => { if (uploadSignal) fileRef.current?.click() }, [uploadSignal])
   useEffect(() => { if (pasteSignal) setEditing(true) }, [pasteSignal])
   const [text, setText] = useState(project.script.text)
-  const [view, setView] = useState('script') // script | revisions
+  const [view, setView] = useKept('tml_script_view', 'script', (k) => k === 'script' || k === 'revisions') // script | revisions
   const [compare, setCompare] = useState(null) // version id
   const [show, setShow] = useState(null) // version id
   const [note, setNote] = useState('')

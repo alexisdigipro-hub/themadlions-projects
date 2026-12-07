@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useKept } from '../../lib/kept.js'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
@@ -19,7 +20,7 @@ export default function Breakdown() {
   const toast = useToast()
   const [open, setOpen] = useState(null)
   const [progress, setProgress] = useState(null)
-  const [view, setView] = useState('scenes')
+  const [view, setView] = useKept('tml_bd_view', 'scenes')
   const [groupBy, setGroupBy] = useState('set')
   const [doc, setDoc] = useState(null) // { files, notes, useText, wantShots, mode, paste }
   const [docBusy, setDocBusy] = useState('')
