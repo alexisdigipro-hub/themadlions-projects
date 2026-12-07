@@ -9887,3 +9887,7 @@ html[data-theme][data-theme] body .overview > .fold:not(:has(> .fold-body .panel
 html[data-theme][data-theme] body .modal.ordino-win { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
 html[data-theme][data-theme] body .modal.ordino-win .modal-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 html[data-theme][data-theme] body .modal.ordino-win .roardino-page.in-modal { flex: 1 1 auto; height: min(calc(100dvh - 110px), 900px); max-height: 100%; min-height: 0; }
+/* the project's title card 50% taller (Alex, 7 Dec), its top edge where it was */
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body main.content .project .proj-top { min-height: 126px; }
+}
