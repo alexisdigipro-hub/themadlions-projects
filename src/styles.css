@@ -9627,3 +9627,18 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
   --panel: #1a1a1d; --raised: #252528;
 }
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { background-color: rgba(255, 255, 255, .02); }
+
+/* Liquid glass: the ground no longer breaks into bands (Alex, 7 Dec). A dark gradient spread over a whole screen has
+   only a few shades to step through, so 8-bit screens show steps; a fine grain on top dithers them away, and the
+   glass frames carry the same grain so their blurred copy of the ground is dithered too. */
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --mx-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(75% 65% at 14% 8%, rgba(120, 122, 130, .18) 0%, rgba(120, 122, 130, .09) 35%, transparent 75%),
+    radial-gradient(70% 65% at 82% 92%, rgba(110, 112, 120, .15) 0%, rgba(110, 112, 120, .07) 35%, transparent 75%),
+    linear-gradient(160deg, #18181a 0%, #131315 55%, #0f0f11 100%);
+  background-size: 200px 200px, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed; background-color: #131315;
+}
