@@ -8493,7 +8493,7 @@ html[data-theme] body .ov-round.box-grip svg { width: 16px; height: 16px; fill: 
 html[data-theme] body .ov-round.box-grip:hover { color: var(--text); }
 .fold-bar .box-grip { width: 30px !important; height: 30px !important; }
 html.box-dragging, html.box-dragging * { cursor: grabbing !important; user-select: none; }
-.box-lifted { position: relative; z-index: 40; transform: scale(1.01); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35)); transition: transform .15s; }
+.box-lifted { position: relative; z-index: 40; will-change: transform; transition: none !important; }
 .box-lifted .panel { border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important; }
 .overview .people-db, .overview .people-db > .cols.db-grid { display: contents; }
 .fold-btn:active { transform: scale(.94); }
@@ -9891,3 +9891,18 @@ html[data-theme][data-theme] body .modal.ordino-win .roardino-page.in-modal { fl
 @media (min-width: 821px) {
   html[data-theme][data-theme] body main.content .project .proj-top { min-height: 126px; }
 }
+/* The song beside the progress bar, as tall as it, part of the bar and never dragged (Alex, 7 Dec) */
+.song-mini { display: none; }
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .overview .progress .progress-head:has(> .song-mini) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0; align-items: center; }
+  .progress-head > .song-mini { display: flex; align-items: center; gap: 10px; min-width: 0; height: 28px; padding-left: 18px; margin-left: 18px; border-left: 1px solid var(--line-soft); }
+  .song-mini .play { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 10px; line-height: 1; }
+  .song-mini > :not(.play):not(.player-time) { flex: 1 1 auto; min-width: 0; height: 26px; }
+  .song-mini canvas, .song-mini svg { max-height: 26px; }
+  .song-mini .player-time { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+/* the lifted box: a soft deep shadow and the accent at its edge while it rides under the finger (7 Dec) */
+html[data-theme][data-theme] body .box-lifted :is(.panel, .fold-bar):first-child, html[data-theme][data-theme] body .box-lifted.panel { box-shadow: 0 28px 60px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+html.box-dragging .box-grip { cursor: grabbing; }
+/* the song beside the bar is the player: the song box under it keeps its title and buttons, not a second player */
+@media (min-width: 821px) { html[data-theme][data-theme] body .overview .music-split .music-panel .player-row { display: none; } }

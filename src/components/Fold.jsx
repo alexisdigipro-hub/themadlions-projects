@@ -47,6 +47,9 @@ export function useBoxOrder(ref) {
     return { items, seq }
   }
   useLayoutEffect(() => { apply() })
+  // Dragging a box, made smooth (Alex, 7 Dec: "our dragging system much better, it is a bit 90s"): the box lifts and
+  // follows the finger in both directions, the others glide out of its way (FLIP with the Web Animations API), the
+  // place it will land stays open as a hole, it works across the two columns, and on release the box glides home.
   const startDrag = (key, ev) => {
     ev.preventDefault()
     ev.stopPropagation()
@@ -55,47 +58,76 @@ export function useBoxOrder(ref) {
     let { items, seq } = apply()
     const el = items.find((e) => e.dataset.box === key)
     if (!el) return
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const EASE = 'cubic-bezier(.2, .8, .2, 1)'
+    const r0 = el.getBoundingClientRect()
+    const grab = { x: ev.clientX - r0.left, y: ev.clientY - r0.top }
+    let px = ev.clientX, py = ev.clientY
+    let tx = 0, ty = 0
     el.classList.add('box-lifted')
     document.documentElement.classList.add('box-dragging')
-    let y = ev.clientY
-    let raf = 0
-    const scroll = () => {
-      const edge = 90
-      const d = y < edge ? -(edge - y) / 4 : y > innerHeight - edge ? (y - (innerHeight - edge)) / 4 : 0
-      if (d) { window.scrollBy(0, d); check() }
-      raf = requestAnimationFrame(scroll)
+    // where the box sits in the layout (its own transform taken out)
+    const home = () => { const r = el.getBoundingClientRect(); return { left: r.left - tx, top: r.top - ty, width: r.width, height: r.height } }
+    const follow = () => {
+      const h = home()
+      tx = px - grab.x - h.left
+      ty = py - grab.y - h.top
+      el.style.transform = `translate(${tx}px, ${ty}px) scale(1.015)`
     }
+    const shownItems = () => items.filter((e) => e !== el && e.getClientRects().length)
+    let quietUntil = 0
     const check = () => {
-      // only boxes on screen count (a box with nothing in it yet is hidden)
-      const shown = (k) => { const e = items.find((x) => x.dataset.box === k); return e && e.getClientRects().length ? e : null }
-      const at = seq.indexOf(key)
-      let pi = at - 1; while (pi >= 0 && !shown(seq[pi])) pi--
-      let ni = at + 1; while (ni < seq.length && !shown(seq[ni])) ni++
-      const prev = pi >= 0 ? shown(seq[pi]) : null
-      const next = ni < seq.length ? shown(seq[ni]) : null
-      const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }
-      let to = -1
-      if (prev && y < mid(prev)) to = pi
-      else if (next && y > mid(next)) to = ni
-      if (to < 0) return
+      if (performance.now() < quietUntil) return
+      const others = shownItems()
+      const over = others.find((o) => { const r = o.getBoundingClientRect(); return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom })
+      if (!over) return
+      const at = seq.indexOf(key), to = seq.indexOf(over.dataset.box)
+      if (to < 0 || to === at) return
+      const r = over.getBoundingClientRect()
+      const sameRow = Math.abs(r.top - home().top) < 8
+      // past the middle of the box it is over, in the way it is going, so the two never swap back and forth
+      const past = to > at ? (sameRow ? px > r.left + r.width / 2 : py > r.top + r.height / 2) : (sameRow ? px < r.left + r.width / 2 : py < r.top + r.height / 2)
+      if (!past) return
+      const before = new Map(others.map((o) => [o, o.getBoundingClientRect()]))
       seq.splice(at, 1)
       seq.splice(to, 0, key)
       writeOrder(seq)
       ;({ items, seq } = apply())
+      if (!calm) for (const [o, b] of before) {
+        const a = o.getBoundingClientRect()
+        const dx = b.left - a.left, dy = b.top - a.top
+        if (dx || dy) o.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: EASE })
+      }
+      follow()
+      quietUntil = performance.now() + 140
     }
-    const move = (e) => { y = e.clientY; check() }
+    let raf = 0
+    const tick = () => {
+      const edge = 90
+      const d = py < edge ? -(edge - py) / 4 : py > innerHeight - edge ? (py - (innerHeight - edge)) / 4 : 0
+      if (d) window.scrollBy(0, d)
+      follow()
+      check()
+      raf = requestAnimationFrame(tick)
+    }
+    const move = (e) => { px = e.clientX; py = e.clientY }
     const up = () => {
       cancelAnimationFrame(raf)
-      el.classList.remove('box-lifted')
-      document.documentElement.classList.remove('box-dragging')
       grip.removeEventListener('pointermove', move)
       grip.removeEventListener('pointerup', up)
       grip.removeEventListener('pointercancel', up)
+      document.documentElement.classList.remove('box-dragging')
+      const from = el.style.transform
+      el.style.transform = ''
+      const done = () => el.classList.remove('box-lifted')
+      if (calm || !from) return done()
+      el.animate([{ transform: from }, { transform: 'none' }], { duration: 280, easing: EASE }).finished.then(done, done)
     }
     grip.addEventListener('pointermove', move)
     grip.addEventListener('pointerup', up)
     grip.addEventListener('pointercancel', up)
-    raf = requestAnimationFrame(scroll)
+    follow()
+    raf = requestAnimationFrame(tick)
   }
   return { startDrag }
 }
