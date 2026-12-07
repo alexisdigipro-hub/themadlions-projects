@@ -269,7 +269,10 @@ export default function Dashboard() {
   const needle = plain(q.trim())
   const searching = !!needle
   // Delivered is a tab like the others (Alex, 15 Oct): it shows every delivered project, any category
-  const [showDelivered, setShowDelivered] = useState(false)
+  // and All, the last choice (Alex, 7 Dec: "all the projects in a row, old and new"), with the years as a filter
+  const [mode, setMode] = useState('active') // active | delivered | all
+  const showDelivered = mode === 'delivered'
+  const showAll = mode === 'all'
   const projects = visibleProjects(state, user)
     // the category holds for the active and the delivered ones alike (Alex, 26 Nov)
     .filter((p) => searching || filter === 'All' || p.category === filter)
@@ -279,7 +282,7 @@ export default function Dashboard() {
   const active = projects.filter((p) => p.status !== 'Delivered')
   const closed = projects.filter((p) => p.status === 'Delivered')
   // while searching, the live ones first and then the delivered ones, greyed as on their own chip
-  const shown = searching ? [...active, ...closed] : showDelivered ? closed.filter((p) => year === 'all' || yearOf(p) === year) : active
+  const shown = searching ? [...active, ...closed] : showAll ? projects.filter((p) => year === 'all' || yearOf(p) === year) : showDelivered ? closed.filter((p) => year === 'all' || yearOf(p) === year) : active
 
   // A new category or Active / Delivered slides the projects over, left or right by where it sits.
   const slideRef = useRef(null)
@@ -299,21 +302,23 @@ export default function Dashboard() {
     if (!stillMotion()) slideTo(CAT_ORDER.indexOf(c) > CAT_ORDER.indexOf(current) ? 'next' : 'prev')
     setFilter(c)
   }
-  const pickStatus = (delivered) => {
-    if (delivered === showDelivered) return
-    if (!stillMotion()) slideTo(delivered ? 'next' : 'prev')
-    setShowDelivered(delivered)
+  const MODES = ['active', 'delivered', 'all']
+  const pickStatus = (m) => {
+    if (m === mode) return
+    if (!stillMotion()) slideTo(MODES.indexOf(m) > MODES.indexOf(mode) ? 'next' : 'prev')
+    setMode(m)
   }
   const pickYear = (y) => {
     if (y === year) return
     if (!stillMotion()) slideTo(y === 'all' || (year !== 'all' && y < year) ? 'next' : 'prev')
     setYear(y)
   }
-  const liveAll = state.projects.filter((p) => (showDelivered ? p.status === 'Delivered' : p.status !== 'Delivered'))
+  const inMode = (p) => showAll || (showDelivered ? p.status === 'Delivered' : p.status !== 'Delivered')
+  const liveAll = state.projects.filter(inMode)
   const catCount = (c) => liveAll.filter((p) => c === 'All' || p.category === c).length
   // only the categories that hold something, and the one picked (Alex, 26 Nov: fewer)
   const catItems = CAT_ORDER.filter((c) => c === 'All' || c === current || catCount(c) > 0).map((c) => [c, c === 'All' ? 'All categories' : c, catCount(c)])
-  const deliveredYears = [...new Set(state.projects.filter((p) => p.status === 'Delivered' && (current === 'All' || p.category === current)).map(yearOf).filter(Boolean))].sort().reverse()
+  const deliveredYears = [...new Set(state.projects.filter((p) => (showAll || p.status === 'Delivered') && (current === 'All' || p.category === current)).map(yearOf).filter(Boolean))].sort().reverse()
 
   const [duping, setDuping] = useState('')
   const duplicate = async (p) => {
@@ -418,8 +423,8 @@ export default function Dashboard() {
   const listOf = (list, grey) => (view === 'list'
     ? <div className="project-list">{list.map((p) => row(p, grey(p)))}</div>
     : <div className="project-grid">{list.map((p) => card(p, grey(p)))}</div>)
-  const greyOf = (p) => (searching ? p.status === 'Delivered' : showDelivered)
-  const byYear = showDelivered && !searching && year === 'all'
+  const greyOf = (p) => (searching || showAll ? p.status === 'Delivered' : showDelivered)
+  const byYear = (showDelivered || showAll) && !searching && year === 'all'
     ? [...new Set(shown.map(yearOf))].sort().reverse().map((y) => [y, shown.filter((p) => yearOf(p) === y)])
     : null
 
@@ -453,19 +458,22 @@ export default function Dashboard() {
     <>
       {/* Active or Delivered first, apart (Alex, 26 Nov: "All is not all, it is the active ones"), then the categories,
           which hold for both: Delivered then Music Video shows the old music videos */}
-      {(!mobile || showDelivered || deliveredCount > 0) && (
+      {(!mobile || mode !== 'active' || deliveredCount > 0) && (
         <div className="segmented small home-status">
-          <button type="button" className={showDelivered ? '' : 'on'} onClick={() => pickStatus(false)} title="Projects still in work">
+          <button type="button" className={mode === 'active' ? 'on' : ''} onClick={() => pickStatus('active')} title="Projects still in work">
             Active <small>{state.projects.length - deliveredCount}</small>
           </button>
-          <button type="button" className={showDelivered ? 'on' : ''} onClick={() => pickStatus(true)} title="Delivered projects">
+          <button type="button" className={showDelivered ? 'on' : ''} onClick={() => pickStatus('delivered')} title="Delivered projects">
             Delivered <small>{deliveredCount}</small>
+          </button>
+          <button type="button" className={showAll ? 'on' : ''} onClick={() => pickStatus('all')} title="Every project, in work and delivered">
+            All <small>{state.projects.length}</small>
           </button>
         </div>
       )}
-      {showDelivered && deliveredYears.length > 0 && (
+      {(showDelivered || showAll) && deliveredYears.length > 0 && (
         <PillMenu className="year-menu" label={year === 'all' ? 'All years' : year} value={year} onPick={pickYear}
-          items={[['all', 'All years'], ...deliveredYears.map((y) => [y, y, state.projects.filter((p) => p.status === 'Delivered' && yearOf(p) === y && (current === 'All' || p.category === current)).length])]} />
+          items={[['all', 'All years'], ...deliveredYears.map((y) => [y, y, state.projects.filter((p) => (showAll || p.status === 'Delivered') && yearOf(p) === y && (current === 'All' || p.category === current)).length])]} />
       )}
       <PillMenu className="cat-menu" label={current === 'All' ? 'All categories' : current} count={catCount(current)} value={current} onPick={pickTab} items={catItems} />
     </>
@@ -525,7 +533,7 @@ export default function Dashboard() {
       )}
 
       <div className="glide-box" ref={slideRef}>
-      <div key={`${current}|${showDelivered}|${year}|${view}`} className={`glide-in${slide ? ` in-${slide}` : ''}`}>
+      <div key={`${current}|${mode}|${year}|${view}`} className={`glide-in${slide ? ` in-${slide}` : ''}`}>
       {shown.length === 0 ? (
         <Empty
           title={searching ? 'Nothing matches' : showDelivered ? 'No delivered projects here' : state.projects.length ? 'Nothing matches' : 'No projects yet'}
