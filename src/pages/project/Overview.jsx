@@ -181,7 +181,7 @@ const UNLINK_I = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
 const ROAR_I = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 18.5V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8.5z" /><path d="M9 9.5h6M9 12.5h4" /></svg>
 
 export default function Overview() {
-  const { project, edit, canEdit, user, sections = [], slot } = useProject()
+  const { project, edit, canEdit, user, sections = [], slot, under } = useProject()
   // Share with collaborators (Alex, 18 Nov): the window, and the open link following the project
   const [sharing, setSharing] = useState(false)
   useProjectShareSync(project)
@@ -373,11 +373,7 @@ export default function Overview() {
     </>
   )
 
-  return (
-    <BoxOrderCtx.Provider value={boxOrder}>
-    <div className="overview" ref={ovRef}>
-      {slot && createPortal(<span className="g-slot-acts">{ovActs}</span>, slot)}
-      <span ref={stickMark} className="progress-mark" aria-hidden="true" />
+  const progressCard = (
       <section ref={stickPanel} className={`panel progress${stuck ? ' stuck' : ''}`}>
         <div className="progress-head">
           <div className="progress-cover">
@@ -447,6 +443,13 @@ export default function Overview() {
           {isMusicVideo && can(user, 'music') && hasSong && <div className="song-mini-wrap"><SongPlayer mini project={project} edit={edit} editable={false} /><span className="song-mini-acts" ref={setSongActs} /></div>}
         </div>
       </section>
+  )
+  return (
+    <BoxOrderCtx.Provider value={boxOrder}>
+    <div className="overview" ref={ovRef}>
+      {slot && createPortal(<span className="g-slot-acts">{ovActs}</span>, slot)}
+      <span ref={stickMark} className="progress-mark" aria-hidden="true" />
+      {under ? createPortal(progressCard, under) : progressCard}
 
       {/* the song first, above the ordino (Alex, 10 Oct) */}
       {/* one song box (Alex, 27 Oct: "the audio is there twice"): with the Script section on and a song uploaded it is the
