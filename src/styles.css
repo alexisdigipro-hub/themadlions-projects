@@ -9683,3 +9683,7 @@ html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.proje
    no fall of light and no drop shadow; in Liquid glass and Glass capsule */
 html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
 html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
+
+/* the empty tile's dark fall no longer bands (Alex, 7 Dec): the same fine grey grain over it, and a straight fall
+   instead of a round light */
+html[data-theme] body .ptile-cover.none { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 .06'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), linear-gradient(170deg, #1d1d20 0%, #151517 100%); background-size: 256px 256px, 100% 100%; }
