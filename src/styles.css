@@ -9721,3 +9721,52 @@ html[data-theme] body .ptile-cover.none { background: #1a1a1c !important; backgr
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .05) 50%, transparent 62%) no-repeat; background-size: 250% 100%; background-position: 100% 0; }
 .ptile:hover .ptile-cover.none::after { opacity: 1; background-position: 0 0; transition: background-position 1.1s cubic-bezier(.4, 0, .2, 1), opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .ptile:hover .ptile-cover.none::after { transition: none; } }
+
+/* ---------- Cairn (Alex, 7 Dec: "make a theme from this, dark"; from Uiverse's Cairn kit by uiverse-astronaut: tabs,
+   button, search) ----------
+   Glass dark's build with data-cairn on <html>, the glass taken out: a near-black ground, flat graphite panels with a
+   hairline edge and a long soft shadow, every control a capsule (rows of tabs a capsule of their own), the chosen thing
+   and the main button a white pill with ink words, fields with a blue rim and halo on focus, Inter, motion on Cairn's
+   curve (.22, 1, .36, 1) in 140 to 220 ms. The accent picked in Settings still colours progress and project marks. */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme][data-accent] {
+  --bg: #0e1013; --panel: #15171b; --raised: #1b1e23; --line: #2a2e35; --line-soft: #22262c;
+  --text: #f3f5f8; --muted: #9aa3b0; --accent: var(--pick, #2e7def); --accent-ink: var(--pick-ink, #ffffff);
+  --sidebar-bg: #15171b; --photo-bg: #15171b; --hover-tint: rgba(255, 255, 255, .05);
+  --radius: 14px; --radius-lg: 22px;
+  --skin-grad: linear-gradient(180deg, #f3f5f8, #f3f5f8);
+  --gl-fill: #1b1e23; --gl-fill-2: #1b1e23; --gl-edge: #2a2e35; --gl-active: #f3f5f8; --gl-glow: rgba(46, 125, 239, .22);
+  --gl-bar: #15171b; --gl-input: #1b1e23; --gl-blur: none;
+  --mx-grain: none; --mx-light: none; --mx-frame: #15171b; --mx-edge: #2a2e35;
+  --mx-frame-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 20px 40px -24px rgba(0, 0, 0, .7);
+  --mx-gloss: none; --mx-gloss-edge: 0 1px 1px rgba(0, 0, 0, .3);
+  --mx-chosen: linear-gradient(#f3f5f8, #f3f5f8); --mx-chosen-edge: 0 1px 1px rgba(0, 0, 0, .3), 0 8px 18px -10px rgba(0, 0, 0, .8);
+}
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body { background: #0e1013; background-image: none; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body, html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(button, input, select, textarea) { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+/* frames: matte, no blur */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame, .modal) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-image: none !important; background-color: #15171b !important; border-color: #2a2e35 !important; border-radius: 24px; }
+/* capsules */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 18px; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 5px; gap: 4px; background: #1b1e23 !important; background-image: none !important; border: 1px solid #2a2e35 !important; box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 20px 40px -24px rgba(0, 0, 0, .6) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) > :is(button, a) { color: #9aa3b0; font-weight: 500; background: transparent; transition: background-color 220ms cubic-bezier(.22, 1, .36, 1), color 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms cubic-bezier(.22, 1, .36, 1); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) > :is(button, a):hover { color: #f3f5f8; }
+/* the chosen thing: a white pill with ink words */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today), html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: #f3f5f8 !important; background-image: none !important; color: #0e1116 !important; box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 8px 18px -10px rgba(0, 0, 0, .8) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today) :is(small, svg, span), html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active :is(.nav-ico, svg, span) { color: #0e1116 !important; }
+/* plain buttons and pickers: flat graphite capsules */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .cal-zoom-btn) { background: #1b1e23 !important; background-image: none !important; border: 1px solid #2a2e35 !important; color: #f3f5f8; box-shadow: 0 1px 1px rgba(0, 0, 0, .3) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transition: background-color 220ms cubic-bezier(.22, 1, .36, 1), transform 140ms cubic-bezier(.22, 1, .36, 1); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn):hover { background: #22262c !important; }
+/* the main button: a white pill (Cairn's ink pill, turned), deeper shadow on hover, sinks 1px when pressed */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: #f3f5f8 !important; background-image: none !important; border: 0 !important; color: #0e1116 !important; font-weight: 500; letter-spacing: -.005em;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 14px 28px -18px rgba(0, 0, 0, .8) !important; transition: transform 140ms cubic-bezier(.22, 1, .36, 1), background-color 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms cubic-bezier(.22, 1, .36, 1); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: #0e1116 !important; transition: transform 220ms cubic-bezier(.22, 1, .36, 1); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main):hover { background: #ffffff !important; box-shadow: 0 1px 1px rgba(0, 0, 0, .35), 0 20px 36px -16px rgba(0, 0, 0, .9) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main):hover svg { transform: translate(2px, -2px); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill):active { transform: translateY(1px); }
+/* fields: graphite capsules, a blue rim and halo on focus */
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, select.input, select.select, .input.search, textarea.input, .textarea) { background: #1b1e23 !important; background-image: none !important; border: 1px solid #2a2e35 !important; color: #f3f5f8; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transition: border-color 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms cubic-bezier(.22, 1, .36, 1); }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, .input.search, textarea.input, .textarea)::placeholder { color: #6c7482; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, select.input, select.select, .input.search, textarea.input, .textarea):focus { border-color: #2e7def !important; box-shadow: 0 0 0 3px rgba(46, 125, 239, .22) !important; outline: none; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented > button):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(46, 125, 239, .32) !important; }
+html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
