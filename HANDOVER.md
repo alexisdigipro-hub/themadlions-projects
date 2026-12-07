@@ -2476,3 +2476,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
   Darker again the same day (#19191b to #0e0e10).
   Its glass frames and controls darker too (Alex, same day): --mx-frame and the --gl-* fills tinted black.
   Then a little lighter again (halfway back), same day.
+  The ground no longer bands: a fine grain over it and in the glass (dithering), two soft lights with a middle stop instead of three.
