@@ -42,7 +42,7 @@ export default function Settings() {
   const [theme, setTheme] = useState(() => localStorage.getItem('tml_theme') || DEFAULT_THEME)
   const [accent, setAccent] = useState(() => localStorage.getItem('tml_accent') || 'amber')
   const [font, setFont] = useState(currentFont)
-  const [icons, setIcons] = useState(() => document.documentElement.dataset.icons || 'rounded')
+  const [icons, setIcons] = useState(() => document.documentElement.dataset.icons || 'lucide')
   // the look is the administrator's, kept for the whole team (Alex, 22 Oct; lib/teamLook.js): each change is saved
   // there too, and everyone's app takes it when it opens
   const keepLook = () => update((s) => { s.settings = { ...s.settings, look: localLook() }; return s })
