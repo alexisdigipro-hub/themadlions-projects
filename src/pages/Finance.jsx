@@ -560,7 +560,7 @@ function FinancePage({ start }) {
             </div>
             {!list.length ? <Empty title="Nothing here">{prOpen ? 'Every project of this year is settled both ways.' : 'No project has its shoot day in this year.'}</Empty> : list.map((r) => (
               <Link key={r.p.id} to={`/p/${r.p.id}/budget`} className="fp-row" style={{ '--pc': r.p.color }}>
-                <span className="fp-name"><strong>{r.p.title}</strong><span className="muted small">{[r.p.code, r.date ? fmtDate(r.date) : ''].filter(Boolean).join(' · ')}</span></span>
+                <span className="fp-name"><strong>{r.p.title}</strong><span className="muted small">{[r.date ? fmtDate(r.date) : ''].filter(Boolean).join(' · ')}</span></span>
                 <span data-l="Fee">{r.fee ? money(r.fee, cur) : ''}</span>
                 <span data-l="Costs">{r.costs ? money(r.costs, cur) : ''}</span>
                 <span data-l="Profit" className={r.profit < 0 ? 'over' : 'under'}>{r.fee || r.costs ? money(r.profit, cur) : ''}</span>

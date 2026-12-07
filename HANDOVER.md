@@ -2484,3 +2484,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 7 Dec 2026 (Alex): Sort by Client on Home (Dashboard.jsx SORTS.client, clientOf = client else artist; on a computer the projects stand in a group per client, as the years do). In Glass capsule, Black glass and Liquid glass the accent is the one picked in Settings > Display > Accent (--pick), for the main buttons and every project's own colour (--pc forced to it), so one colour runs through the page; each theme's own colour only with Theme's own.
   The side menu's chosen page is flat in Liquid glass and Glass capsule (an even 12% fill, a hairline rim).
   The empty tile carries the grain too, on a straight fall (no round light).
+
+- 7 Dec 2026 (Alex: "the code is no use to me"): project codes (TML-2026-…) are no longer given to new projects nor shown anywhere (Home rows and cards, Finance, the shared project page) nor searched; Settings > Projects lost Project code prefix. Old projects keep their code in the data (the RoarMe Production Hub link may still read it); nextProjectCode in store.jsx stays, unused.
