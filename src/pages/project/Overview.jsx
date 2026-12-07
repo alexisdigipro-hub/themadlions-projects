@@ -364,7 +364,7 @@ export default function Overview() {
         <div className="progress-head">
           <div className="progress-cover">
             {/* Change / Adjust under the picture went (Alex, 11 Oct): the cover is changed in Edit details */}
-            {project.coverThumb ? <img src={project.coverThumb} alt="" /> : <span className="progress-cover-empty" style={{ background: project.color }} />}
+            {project.coverThumb ? <img src={project.coverThumb} alt="" /> : <span className="progress-cover-empty" style={{ background: 'var(--accent)' }} />}
           </div>
           <div className="progress-main">
             <div className="progress-top">

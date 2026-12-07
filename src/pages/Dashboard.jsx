@@ -39,7 +39,6 @@ export function TabPicker({ project, onChange }) {
   )
 }
 
-const COLORS = ['#C8503F', '#D9A441', '#5B9E7A', '#6C9BD1', '#B07FD1', '#E08A5A', '#4FB3BF', '#9AA0A6']
 
 // On a computer the two parts stack, centred (styles.css); a phone still reads "Artist - Title" in one run.
 /* The card's hover tools as round glass icons (Alex, 11 Oct: "the buttons above it, 2026") */
@@ -171,19 +170,10 @@ export function ProjectForm({ value, onChange }) {
           </div>
         </div>
       </div>
-      <div className="row-2">
-        <Field label="Client / label">
-          <Input value={value.client} onChange={set('client')} placeholder="Optional" />
-        </Field>
-        <div className="field">
-          <span className="field-label">Colour</span>
-          <div className="swatches color-swatches pform-colours">
-            {COLORS.map((c) => (
-              <button key={c} type="button" className={`swatch ${value.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => onChange({ ...value, color: c })} aria-label={c} />
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* no colour per project any more (Alex, 7 Dec): everything takes the accent */}
+      <Field label="Client / label">
+        <Input value={value.client} onChange={set('client')} placeholder="Optional" />
+      </Field>
       {/* Status, Director and Delivery taken out (Alex, 11 Oct). Delivered stays as a switch: a
           delivered project leaves the main list and its chat is archived. */}
       {!value.isNew && (

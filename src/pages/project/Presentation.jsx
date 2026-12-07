@@ -67,7 +67,7 @@ export default function Presentation({ ctx }) {
   const { artist, shortTitle } = nameParts(project)
   const subtitle = [artist, shortTitle].filter(Boolean).join(' – ')
   const theme = THEMES.some(([k]) => k === project.deck?.theme) ? project.deck.theme : 'mb'
-  const look = { theme, accent: project.color || '', company: state.workspace.name || '' }
+  const look = { theme, accent: '', company: state.workspace.name || '' }
   const setTheme = (t) => edit((p) => { p.deck = { ...(p.deck || { slides: [] }), theme: t } })
 
   const setSlides = (fn) => edit((p) => {

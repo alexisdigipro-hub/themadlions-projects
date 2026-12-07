@@ -40,7 +40,7 @@ export default function Presentations() {
             <Link key={p.id} to={`/office/deck/${p.id}`} className="deck-tile">
               <span className="deck-tile-cover" style={p.coverThumb ? { backgroundImage: `url("${p.coverThumb}")` } : { background: p.color }} />
               <span className="deck-tile-body">
-                <span className="deck-tile-proj"><i style={{ background: p.color }} />{p.category}</span>
+                <span className="deck-tile-proj"><i style={{ background: 'var(--accent)' }} />{p.category}</span>
                 <strong>{name(p)}</strong>
                 <span className="deck-tile-chips"><span>{slidesOf(p)} slides</span></span>
               </span>
