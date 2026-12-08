@@ -27,8 +27,8 @@ export default function OfficeHub() {
   const tabs = [
     can(user, 'tasks') && { to: '/tasks', key: 'tasks', label: 'Tasks', icon: 'tasks' },
     { to: '/notes', key: 'notes', label: 'Notes', icon: 'notes' },
-    remote && can(user, 'roarlist') && { to: '/roarlist', key: 'roarlist', label: 'RoarList', icon: 'shots' },
-    can(user, 'files') && { to: '/office', key: 'office', label: 'Documents', icon: 'office' },
+    !mobile && remote && can(user, 'roarlist') && { to: '/roarlist', key: 'roarlist', label: 'RoarList', icon: 'shots' },
+    !mobile && can(user, 'files') && { to: '/office', key: 'office', label: 'Documents', icon: 'office' },
   ].filter(Boolean)
   const tab = pathname.startsWith('/tasks') ? 'tasks' : pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/roarlist') ? 'roarlist' : 'office'
   if (!tabs.some((t) => t.key === tab)) return <Navigate to={tabs[0].to} replace />
