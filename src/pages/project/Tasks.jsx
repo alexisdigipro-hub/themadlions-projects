@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../../components/ui.jsx'
+import { ACT_ICON, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { departmentsOf, today, uid, useCurrentUser, useStore } from '../../lib/store.jsx'
 import { sendAutoNotice, userByName } from '../../components/Notices.jsx'
@@ -134,8 +134,8 @@ export function TaskList({ tasks, onEdit, onStatus, onDelete, editable, showProj
             </div>
             {editable && (
               <div className="row-actions no-print">
-                <button onClick={() => onEdit(t)}>Edit</button>
-                <Confirm onConfirm={() => onDelete(t)} label="Delete">×</Confirm>
+                <button type="button" className="row-ico" onClick={() => onEdit(t)} title="Edit" aria-label="Edit">{ACT_ICON.edit}</button>
+                <Confirm onConfirm={() => onDelete(t)} label="Delete" className="row-ico danger" title="Delete" aria-label="Delete">{ACT_ICON.trash}</Confirm>
               </div>
             )}
           </li>
@@ -337,23 +337,21 @@ export default function Tasks({ hideEmpty = false, startSignal = 0 }) {
     <Wrap {...(hideEmpty ? { className: 'panel' } : {})}>
     <div className="tasks">
       <div className="toolbar">
-        <div className="toolbar-info">
-          <strong>{open} open</strong>
-          <span className="muted">{tasks.length - open} done{overdue ? ` · ${overdue} overdue` : ''}</span>
-        </div>
-        <div className="toolbar-actions">
+        {/* one row, all to the right (Alex, 8 Dec): no "1 open / 0 done", the departments, Open / Done / All and a round + */}
+        <div className="toolbar-info"><strong>Tasks</strong></div>
+        <div className="toolbar-actions tk-acts">
+          {tasks.length > 0 && <DeptChips tasks={tasks} dept={dept} setDept={setDept} filter={filter} />}
           <div className="segmented small">
             {[['open', 'Open'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => (
               <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
             ))}
           </div>
           {editable && (
-            <Button variant="primary" onClick={() => setDraft(emptyTask({ projectId: project.id }))}>Add task</Button>
+            <button type="button" className="ov-round b-plus" onClick={() => setDraft(emptyTask({ projectId: project.id }))} aria-label="Add task" title="Add task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
           )}
         </div>
       </div>
 
-      {tasks.length > 0 && <DeptChips tasks={tasks} dept={dept} setDept={setDept} filter={filter} />}
 
       {!tasks.length ? (
         <Empty title="No tasks yet">Permits, casting calls, gear pickups, client approvals. Assign each one to a person with a due date and it shows up on their Tasks page.</Empty>
