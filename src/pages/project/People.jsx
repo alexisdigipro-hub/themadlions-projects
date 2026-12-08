@@ -9,6 +9,7 @@ import PhotoGrid from '../../components/PhotoGrid.jsx'
 import { InfoCard, QuickLinks } from '../../components/InfoCard.jsx'
 import { contactToLibrary, matchText, sharedContact } from '../../lib/library.js'
 import { waLink } from '../../lib/share.js'
+import { payeeOf } from '../../lib/budget.js'
 import Locations from './Locations.jsx'
 import Gear from './Gear.jsx'
 
@@ -371,10 +372,15 @@ export default function People({ onOverview = false, pillSlot = null }) {
 const MAP_I = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></svg>
 const mapHref = (l) => (l.lat && l.lon ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lon}` : l.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}` : '')
 function TeamBox({ project, crew, cast, locs, showContacts, onPerson }) {
+  // only who and what a budget line pays (Alex, 8 Dec: people deleted from the budget stayed here)
+  const lines = project.budget?.lines || []
+  const nm = (x) => String(x || '').trim().toLowerCase()
+  const paid = (c) => lines.some((l) => l.contactId === c.id || (c.memberId && l.memberId === c.memberId) || (nm(payeeOf(l)) && nm(payeeOf(l)) === nm(c.name)))
+  const placed = (x) => lines.some((l) => l.locationId === x.id || (nm(payeeOf(l)) && nm(payeeOf(l)) === nm(x.name)))
   const rows = [
-    ...crew.map((c) => ({ k: 'crew', c })),
-    ...cast.map((c) => ({ k: 'cast', c })),
-    ...locs.map((l) => ({ k: 'loc', l })),
+    ...crew.filter(paid).map((c) => ({ k: 'crew', c })),
+    ...cast.filter(paid).map((c) => ({ k: 'cast', c })),
+    ...locs.filter(placed).map((l) => ({ k: 'loc', l })),
   ]
   if (!rows.length) return null
   const castWord = project.category === 'Event' ? 'Talent' : 'Cast'
