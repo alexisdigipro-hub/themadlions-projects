@@ -187,7 +187,7 @@ export default function People({ onOverview = false, pillSlot = null }) {
 
   return (
     <div className="people-db">
-      {onOverview ? pillSlot && createPortal(<>
+      {onOverview ? null && pillSlot && createPortal(<>
         {adds.map(([k, label]) => <button key={k} type="button" className="add-pill" onClick={() => begin(k)}>{pillIcon(k)}<span>{label}</span></button>)}
       </>, pillSlot) : <>
       <DbBar slot={slot}>
@@ -209,17 +209,18 @@ export default function People({ onOverview = false, pillSlot = null }) {
       )}
       </>}
 
-      {can(user, 'contacts') && ((crew.length > 0 && !onOverview) || cast.length > 0) && (
+      {onOverview && <TeamBox project={project} crew={can(user, 'contacts') ? crew.filter((c) => c.dept !== 'Client') : []} cast={can(user, 'contacts') ? cast : []} locs={can(user, 'locations') ? project.locations : []} showContacts={showContacts} onPerson={setPhotosFor} />}
+      {!onOverview && can(user, 'contacts') && crew.length + cast.length > 0 && (
         <div className={`cols db-grid${crew.length && cast.length && !onOverview ? '' : ' one'}`}>
           {/* on the project's page the crew live in the Budget (Alex, 7 Dec): no Crew box there */}
           {!onOverview && group('crew')}
           {group('cast')}
         </div>
       )}
-      {can(user, 'locations') && (project.locations.length > 0
+      {!onOverview && can(user, 'locations') && (project.locations.length > 0
         ? <Fold k="db-locations" title="Locations" off={!onOverview}><section className="panel db-card" data-stage="locations"><Locations hideEmpty startSignal={start.location} librarySignal={start.locationLib} /></section></Fold>
         : <Locations hideEmpty startSignal={start.location} librarySignal={start.locationLib} />)}
-      {can(user, 'gear') && ((project.gear || []).length > 0
+      {!onOverview && can(user, 'gear') && ((project.gear || []).length > 0
         ? <Fold k="db-gear" title="Gear" off={!onOverview}><section className="panel db-card"><Gear hideEmpty startSignal={start.gear} /></section></Fold>
         : <Gear hideEmpty startSignal={start.gear} />)}
 
@@ -344,7 +345,7 @@ export default function People({ onOverview = false, pillSlot = null }) {
           ['Agent', photoTarget.agent && `${photoTarget.agent}${photoTarget.agentPhone ? ` · ${photoTarget.agentPhone}` : ''}`],
         ] : []}
         notes={photoTarget?.notes}
-        footer={photoTarget && editable && <>
+        footer={photoTarget && editable && !onOverview && <>
           <Confirm onConfirm={() => { edit((p) => (p.contacts = p.contacts.filter((x) => x.id !== photoTarget.id))); setPhotosFor(null) }} label="Delete" className="ab-del">Delete</Confirm>
           <span className="grow" />
           <Button variant="primary" onClick={() => { const d = photoTarget; setPhotosFor(null); setDraft({ ...d }) }}>Edit</Button>
@@ -355,11 +356,58 @@ export default function People({ onOverview = false, pillSlot = null }) {
             photos={photoTarget.photos || []}
             projectId={photoTarget.libraryId ? 'library' : project.id}
             ownerId={photoTarget.libraryId || photoTarget.id}
-            editable={editable}
+            editable={editable && !onOverview}
             onChange={(photos) => setPhotos(photoTarget.id, photos)}
           />
         )}
       </InfoCard>
     </div>
+  )
+}
+
+/* The project's people and places in one box on the Overview (Alex, 8 Dec: "cast, crew and locations in one frame,
+   grouped, not many lines in height; they are only entered from the budget's Add line, here only to be seen"): one slim
+   row each, crew then cast then locations, a tap on a person opens their card, a tap on a place opens it on the map. */
+const MAP_I = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></svg>
+const mapHref = (l) => (l.lat && l.lon ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lon}` : l.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}` : '')
+function TeamBox({ project, crew, cast, locs, showContacts, onPerson }) {
+  const rows = [
+    ...crew.map((c) => ({ k: 'crew', c })),
+    ...cast.map((c) => ({ k: 'cast', c })),
+    ...locs.map((l) => ({ k: 'loc', l })),
+  ]
+  if (!rows.length) return null
+  const castWord = project.category === 'Event' ? 'Talent' : 'Cast'
+  return (
+    <Fold k="db-team" title="Team & Locations">
+      <section className="panel db-card tm-box" data-stage="cast">
+        <div className="toolbar">
+          <div className="toolbar-info"><strong>Team & Locations</strong></div>
+          <div className="toolbar-actions" />
+        </div>
+        <div className="tm-rows">
+          {rows.map((r) => r.k === 'loc' ? (() => {
+            const l = r.l, href = mapHref(l)
+            return (
+              <a key={'l' + l.id} className={`tm-row${href ? '' : ' still'}`} href={href || undefined} target="_blank" rel="noreferrer" onClick={(e) => { if (!href) e.preventDefault() }}>
+                <span className="tm-ava sq">{l.photos?.[0]?.thumb ? <img src={l.photos[0].thumb} alt="" /> : MAP_I}</span>
+                <strong className="tm-name">{l.name}</strong>
+                <span className="tm-chip loc">Location</span>
+                <span className="tm-what">{[l.type, l.address].filter(Boolean).join(' · ')}</span>
+                <span className="tm-tel">{showContacts ? [l.contact, l.phone].filter(Boolean).join(' · ') : ''}</span>
+              </a>
+            )
+          })() : (
+            <button key={r.c.id} type="button" className="tm-row" onClick={() => onPerson(r.c.id)}>
+              <span className="tm-ava">{r.c.photos?.[0]?.thumb ? <img src={r.c.photos[0].thumb} alt="" /> : initials(r.c.name)}</span>
+              <strong className="tm-name">{r.c.name}</strong>
+              <span className={`tm-chip ${r.k}`}>{r.k === 'cast' ? castWord : 'Crew'}</span>
+              <span className="tm-what">{r.k === 'cast' ? [r.c.character, r.c.role].filter(Boolean).join(' · ') : r.c.role || r.c.dept}</span>
+              <span className="tm-tel">{showContacts ? r.c.phone || '' : ''}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </Fold>
   )
 }
