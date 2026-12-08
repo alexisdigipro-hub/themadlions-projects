@@ -146,28 +146,22 @@ export default function Profile({ mine = false, embedded = false }) {
         <section className="panel profile-fields">
           {editable ? (
             <div className="stack">
-              <div className="row-2">
+              {/* gathered in height, no hints under the fields: what they mean is the field's own grey words (Alex, 8 Dec) */}
+              <div className="pf-grid three">
                 <Field label="Position"><Input value={draft.position} onChange={(e) => set('position', e.target.value)} placeholder="Director of photography" /></Field>
                 <Field label="Department"><Select value={draft.dept} onChange={(e) => set('dept', e.target.value)} options={[['', 'Not set'], ...depts.map((d) => [d, d])]} /></Field>
-              </div>
-              <Field label="Credit name" hint="Your name as it goes in the credits of a delivery, written the way you want it (English for the credits)."><Input value={draft.creditName || ''} onChange={(e) => set('creditName', e.target.value)} placeholder="Alex Konstantinidis" /></Field>
-              <div className="row-2">
+                <Field label="Credit name"><Input value={draft.creditName || ''} onChange={(e) => set('creditName', e.target.value)} placeholder="As in the credits, English" /></Field>
                 <Field label="Phone"><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+30 69…" inputMode="tel" /></Field>
                 <Field label="Birthday"><Input type="date" value={draft.birthday} onChange={(e) => set('birthday', e.target.value)} /></Field>
+                <Field label="Showreel"><Input value={draft.reel} onChange={(e) => set('reel', e.target.value)} placeholder="YouTube or Vimeo" inputMode="url" /></Field>
+                <Field label="Visible to"><Select value={draft.showPhone === 'admins' ? 'admins' : 'everyone'} onChange={(e) => set('showPhone', e.target.value)} options={[['everyone', 'The team'], ['admins', 'Admins only']]} /></Field>
               </div>
-              <Field label="A few words"><Textarea rows={4} placeholder="What you have worked on, what you are good at, anything the team should know" value={draft.bio} onChange={(e) => set('bio', e.target.value)} /></Field>
+              <Field label="A few words"><Textarea rows={2} placeholder="What you have worked on, what you are good at, anything the team should know" value={draft.bio} onChange={(e) => set('bio', e.target.value)} /></Field>
               {/* a div, not Field's label: a label would pass a click on its empty space to the first × */}
               <div className="field">
                 <span className="field-label">Skills</span>
                 <SkillsInput value={cleanSkills(draft.skills)} onChange={(v) => set('skills', v)} />
-                <span className="field-hint">What you are good at, as tags: the team finds you by them.</span>
               </div>
-              <Field label="Showreel" hint="A YouTube or Vimeo link. It plays on your profile.">
-                <Input value={draft.reel} onChange={(e) => set('reel', e.target.value)} placeholder="https://vimeo.com/…" inputMode="url" />
-              </Field>
-              <Field label="Who can see my phone and birthday" hint="Your name, photo, position and the few words are always visible to the team.">
-                <Select value={draft.showPhone === 'admins' ? 'admins' : 'everyone'} onChange={(e) => set('showPhone', e.target.value)} options={[['everyone', 'Everyone in the team'], ['admins', 'Administrators only']]} />
-              </Field>
               {/* Save sits in the page's top row; inside Settings, where there is no top row, here */}
               {embedded && <div className="row-actions"><Button variant="primary" onClick={save} disabled={busy}>Save profile</Button></div>}
             </div>
