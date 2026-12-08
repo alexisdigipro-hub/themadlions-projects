@@ -4,7 +4,7 @@ import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast
 import { useProject } from '../Project.jsx'
 import { DbBar } from '../../components/DbTools.jsx'
 import { callsheetDefaults, uid } from '../../lib/store.jsx'
-import { sharedContact } from '../../lib/library.js'
+import { sharedContact, sharedLocation } from '../../lib/library.js'
 import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
@@ -171,6 +171,12 @@ function BudgetPage({ slotOver }) {
   // From library where a line is entered"): picking one makes them this project's crew when the line is saved
   const onProject = new Set((project.contacts || []).map((c) => c.libraryId).filter(Boolean))
   const libCrew = (state.library?.contacts || []).filter((c) => c.kind === 'crew' && !c.memberId && !onProject.has(c.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  const libCast = (state.library?.contacts || []).filter((c) => c.kind === 'cast' && !onProject.has(c.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  const locOnProject = new Set((project.locations || []).map((l) => l.libraryId).filter(Boolean))
+  const libLocs = (state.library?.locations || []).filter((l) => !locOnProject.has(l.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  // the kinds of expense offered in a new line (Alex, 8 Dec), and his own added to them, kept in Settings
+  const expenseTypes = [...new Set([...EXPENSE_TYPES, ...(state.settings?.budgetExpenseTypes || [])])]
+  const addExpenseType = (name) => update((s) => { s.settings = s.settings || {}; const l = s.settings.budgetExpenseTypes || []; if (!l.includes(name) && !EXPENSE_TYPES.includes(name)) s.settings.budgetExpenseTypes = [...l, name]; return s })
   const contactKind = (id) => (project.contacts || []).find((c) => c.id === id)?.kind
   const toast = useToast()
   const editable = canEdit('budget')
@@ -249,10 +255,15 @@ function BudgetPage({ slotOver }) {
   // whom a line can pay: a teammate is a fee, so only an administrator picks one (a refund line keeps its own)
   const payTeam = admin ? team : team.filter((u) => u.id === draft?.memberId)
   const save = () => {
-    let draft = draftState
+    let draft = { ...draftState }
+    // the category behind a line that is not a person's job (Alex, 8 Dec): locations, props and expenses file themselves
+    if (draft.kind && !['crew', 'cast'].includes(draft.kind)) draft.category = catFor(draft, CATEGORIES)
+    if (['crew', 'cast'].includes(draft.kind) && !draft.category) draft.category = draft.kind === 'cast' ? 'Cast' : CATEGORIES[0] || 'Misc'
     // Alex: crew lines rarely need a description beyond their category, props and gear do. Empty = the category.
     const description = (draft.description || '').trim() || draft.category
     if (!description) return toast('Pick a category or describe the line.', 'error')
+    if (draft.kind === 'props' && !(draftState.description || '').trim()) return toast('Write what the prop is.', 'error')
+    if (draft.kind === 'expense' && !(draftState.description || '').trim()) return toast('Pick the kind of expense.', 'error')
     if (admin && budget.cap) {
       const others = budget.lines.filter((l) => l.id !== draft.id).reduce((a, l) => a + lineTotal(l), 0)
       const newTotal = others + lineTotal(draft)
@@ -263,18 +274,29 @@ function BudgetPage({ slotOver }) {
     const who = team.find((u) => u.id === draft.memberId)
     // someone picked from the library becomes this project's crew, tied to their library entry
     const libC = draft.libPick ? (state.library?.contacts || []).find((c) => c.id === draft.libPick) : null
-    const newCrew = libC ? { id: uid(), kind: 'crew', libraryId: libC.id, ...sharedContact(libC), dept: libC.dept || 'Production', role: libC.role || draft.category || '', callOffset: Number(callsheetDefaults(state).crewOffset || 0) } : null
+    const offset = (k) => Number(callsheetDefaults(state)[k === 'cast' ? 'castOffset' : 'crewOffset'] || 0)
+    const newCrew = libC ? { id: uid(), kind: libC.kind === 'cast' ? 'cast' : 'crew', libraryId: libC.id, ...sharedContact(libC), dept: libC.dept || (libC.kind === 'cast' ? 'Cast' : 'Production'), role: libC.role || draft.category || '', callOffset: offset(libC.kind) }
+      : draft.newName?.trim() && ['crew', 'cast'].includes(draft.kind) ? { id: uid(), kind: draft.kind, name: draft.newName.trim(), dept: draft.kind === 'cast' ? 'Cast' : 'Production', role: draft.category || '', phone: '', email: '', callOffset: offset(draft.kind) }
+      : null
+    const libL = draft.libLoc ? (state.library?.locations || []).find((l) => l.id === draft.libLoc) : null
+    const newLoc = libL ? { id: uid(), libraryId: libL.id, ...sharedLocation(libL), sceneLocations: [] }
+      : draft.kind === 'location' && draft.newName?.trim() && !draft.locationId ? { id: uid(), name: draft.newName.trim(), sceneLocations: [] }
+      : null
+    if (newLoc) draft = { ...draft, locationId: newLoc.id }
     if (newCrew) draft = { ...draft, contactId: newCrew.id }
     const contact = newCrew || (draft.contactId ? (project.contacts || []).find((c) => c.id === draft.contactId) : null)
-    const loc = draft.locationId ? locations.find((l) => l.id === draft.locationId) : null
+    const loc = newLoc || (draft.locationId ? locations.find((l) => l.id === draft.locationId) : null)
     const line = { ...draft, description, vendor: who ? who.name : contact ? contact.name : loc ? loc.name : '' }
     delete line.filledFrom // only the form's note of where the amounts came from
     delete line.libPick
+    delete line.libLoc
+    delete line.newName
     update((s) => {
       const p = s.projects.find((x) => x.id === project.id)
       if (!p) return s
       p.budget = p.budget || { lines: [] }
       if (newCrew) { p.contacts = p.contacts || []; p.contacts.push(newCrew) }
+      if (newLoc) { p.locations = p.locations || []; p.locations.push(newLoc) }
       const i = p.budget.lines.findIndex((l) => l.id === line.id)
       if (i >= 0) p.budget.lines[i] = line
       else p.budget.lines.push(line)
@@ -336,7 +358,7 @@ function BudgetPage({ slotOver }) {
               {menu === 'add' && <>
                 <div className="b-scrim" onClick={() => setMenu('')} />
                 <div className="ov-menu b-menu">
-                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...emptyLine(), category: CATEGORIES.includes('Camera') ? 'Camera' : CATEGORIES[0] || '' }) }}>{B_I.line}<span>Add line</span></button>
+                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...emptyLine(), kind: 'crew', category: '' }) }}>{B_I.line}<span>Add line</span></button>
                   <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setAddReceipt(true) }}>{B_I.receipt}<span>Add receipt</span></button>
                 </div>
               </>}
@@ -345,12 +367,14 @@ function BudgetPage({ slotOver }) {
         </DbBar>
       )}
 
-      {admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
+      {!shown.length && admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
 
       {!shown.length ? (
         <Empty title="No budget lines yet">Start with the big blocks: crew, camera and lighting packages, locations, post. One amount per line.</Empty>
       ) : (
         <article className="sheet topsheet">
+          {/* the amount card and the lines are one frame (Alex, 8 Dec) */}
+          {admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
           <header className="sheet-head b-print-only">
             <div>
               <div className="sheet-brand">{project.producer || 'THEMADLIONS'}</div>
@@ -383,7 +407,7 @@ function BudgetPage({ slotOver }) {
                     </td>
                   )}
                   {canPay && openIds.length > 0 && <td className="pick no-print">{payable(l) && <label className="b-tick"><input type="checkbox" checked={picked.includes(l.id)} onChange={(e) => togglePick([l.id], e.target.checked)} aria-label={`Select ${l.description} to pay`} /></label>}</td>}
-                  <td className="b-item" onClick={editable ? () => setDraft({ ...l }) : undefined}>
+                  <td className="b-item" onClick={editable ? () => setDraft({ ...l, kind: kindOf(l, project.contacts) }) : undefined}>
                     <span className="b-cat"><i />{l.category}</span>
                     {l.description && l.description.trim().toLowerCase() !== String(l.category || '').trim().toLowerCase() && <span className="b-desc">{l.description}</span>}
                     {l.receipt && <button type="button" className="receipt-chip no-print" onClick={() => setViewReceipt(l.receipt)} title="Open the receipt">🧾<span>Receipt</span></button>}
@@ -403,7 +427,7 @@ function BudgetPage({ slotOver }) {
                         {menu === l.id && <>
                           <div className="b-scrim" onClick={() => setMenu('')} />
                           <div className="ov-menu b-menu">
-                            <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...l }) }}>{B_I.edit}<span>Edit</span></button>
+                            <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...l, kind: kindOf(l, project.contacts) }) }}>{B_I.edit}<span>Edit</span></button>
                             {me?.role === 'admin' && (l.payments?.length > 0 || (!l.txId && l.actual !== '' && l.actual != null && Number(l.actual) > 0)) && (
                               <button type="button" className="ov-menu-row" onClick={() => { if (armed !== 'unpay') return setArmed('unpay'); setMenu(''); unpay(l.id); toast('Payment taken back') }}>{B_I.undo}<span>{armed === 'unpay' ? 'Tap again to unpay' : 'Unpay'}</span></button>
                             )}
@@ -453,62 +477,11 @@ function BudgetPage({ slotOver }) {
             </>
           }
         >
-          <div className="row-2">
-            <Field label="Paid to" hint={
-              draft.filledFrom ? `Category, amount and VAT from their last line, in ${draft.filledFrom}. Change anything below.`
-                : draft.memberId ? 'A team member: this line goes into their My Finance, and turns to paid when you pay it.'
-                : draft.libPick ? 'From the company library: saving the line puts them in this project\'s crew too.'
-                : draft.contactId ? 'This project\'s own cast/crew: the vendor name follows if you rename them.'
-                : draft.locationId ? 'This project\'s own location: the vendor name follows if you rename it.'
-                : ''
-            }>
-              {/* picking a member also takes the project's shooting day as the work date, unless one is set already */}
-              <Select
-                autoFocus={isNewLine}
-                value={draft.libPick ? `lib:${draft.libPick}` : draft.memberId ? `member:${draft.memberId}` : draft.contactId ? `contact:${draft.contactId}` : draft.locationId ? `location:${draft.locationId}` : ''}
-                onChange={(e) => {
-                  const [kind, id] = e.target.value.split(':')
-                  if (kind === 'lib') {
-                    const c = libCrew.find((x) => x.id === id)
-                    const cat = c && [c.role, c.dept].find((v) => v && CATEGORIES.includes(v))
-                    return setDraft({ ...draft, libPick: id, memberId: '', contactId: '', locationId: '', ...(cat ? { category: cat } : {}), filledFrom: '' })
-                  }
-                  // a new line takes the category, amount and VAT of this person's last line on any project (Alex, 16 Oct)
-                  const last = isNewLine ? lastLineOf(kind, id) : null
-                  setDraft({
-                    ...draft,
-                    libPick: '',
-                    memberId: kind === 'member' ? id : '',
-                    contactId: kind === 'contact' ? id : '',
-                    locationId: kind === 'location' ? id : '',
-                    date: draft.date || (kind === 'member' ? projectWorkDate(project) : draft.date),
-                    ...(last ? { category: last.line.category, estimate: lineEstimate(last.line) || '', qty: 1, unit: 'flat', rate: 0, vatPct: last.line.vatPct ?? '', filledFrom: last.project.title } : { filledFrom: '' }),
-                  })
-                }}
-              >
-                <option value="">Someone outside the team</option>
-                {payTeam.length > 0 && <optgroup label="Team">{payTeam.map((u) => <option key={u.id} value={`member:${u.id}`}>{teamLabel(u)}</option>)}</optgroup>}
-                {admin && !!cast.length && <optgroup label="Cast">{cast.map((c) => <option key={c.id} value={`contact:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
-                {admin && !!crew.length && <optgroup label="Crew">{crew.map((c) => <option key={c.id} value={`contact:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
-                {admin && !!libCrew.length && <optgroup label="From library">{libCrew.map((c) => <option key={c.id} value={`lib:${c.id}`}>{contactLabel(c)}</option>)}</optgroup>}
-                {!!locations.length && <optgroup label="Locations">{locations.map((l) => <option key={l.id} value={`location:${l.id}`}>{locationLabel(l)}</option>)}</optgroup>}
-              </Select>
-            </Field>
-            <Field label="Category">
-              <select className="input select" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
-                {BUDGET_GROUPS.map(([g, cats]) => (
-                  <optgroup key={g} label={g}>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
-                ))}
-                {draft.category && !CATEGORIES.includes(draft.category) && <option value={draft.category}>{draft.category} (unlisted)</option>}
-              </select>
-            </Field>
-          </div>
-          {draft.memberId ? (
-            <Field label="Work date" hint={`From the project's shooting days. Goes into ${team.find((u) => u.id === draft.memberId)?.name || 'their'} My Finance as "${project.title}${draft.description || draft.category ? ` · ${draft.description || draft.category}` : ''}"${draft.date ? ` on ${fmtDate(draft.date)}` : ', dated today'}.`}><Input type="date" value={draft.date || ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></Field>
-          ) : !draft.contactId && !draft.locationId ? (
-            null
-          ) : null}
-          <Field label="Description (optional)" hint={`Leave it empty and the line is called "${draft.category || 'its category'}". Worth writing for props, gear, permits.`}><Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder={draft.category || 'Alexa Mini LF package, rooftop permit'} /></Field>
+          <LineWho draft={draft} setDraft={setDraft} isNew={isNewLine} admin={admin} payTeam={payTeam} cast={cast} crew={crew} libCast={libCast} libCrew={libCrew} locations={locations} libLocs={libLocs}
+            categories={CATEGORIES} expenseTypes={expenseTypes} onAddExpense={addExpenseType} lastLineOf={lastLineOf} workDate={() => projectWorkDate(project)} />
+          {draft.memberId && (
+            <Field label="Work date" hint={`Goes into ${team.find((u) => u.id === draft.memberId)?.name || 'their'} My Finance${draft.date ? ` on ${fmtDate(draft.date)}` : ', dated today'}.`}><Input type="date" value={draft.date || ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></Field>
+          )}
           {/* One amount per line, Alex's call. An old line made as quantity × rate shows its total here and is saved as that total. VAT is optional, next to it, and folds into the line's total. */}
           <div className="row-2">
             <Field label={`Amount (${cur})`} hint={draft.payments?.length ? `${money(linePaid(draft), cur)} paid so far, ${draft.payments.length} payment${draft.payments.length === 1 ? '' : 's'} recorded in Finance.` : 'What this costs. Payments are recorded from Finance or with Pay on the line.'}>
@@ -526,6 +499,115 @@ function BudgetPage({ slotOver }) {
             return next
           })} />
         </Modal>
+      )}
+    </div>
+  )
+}
+
+/* A new budget line in steps (Alex, 8 Dec): first the kind (Crew, Cast, Location, Props, Expenses), then who or what
+   (the team, the project's own people and the company library, searchable, or someone new with +; a location from the
+   project or the library or a new one; for props what it is; for expenses one of the usual kinds or one's own), then,
+   for people, the job they do, filled from the library when there is one and free to change. */
+export const EXPENSE_TYPES = ['Transport', 'Accommodation', 'Food & coffee', 'Equipment rental', 'Wardrobe']
+const KINDS = [['crew', 'Crew'], ['cast', 'Cast'], ['location', 'Location'], ['props', 'Props'], ['expense', 'Expenses']]
+const EXP_CAT = { Transport: ['Transport'], Accommodation: ['Travel & accommodation', 'Accommodation'], 'Food & coffee': ['Catering', 'Food & coffee'], 'Equipment rental': ['Equipment rental'], Wardrobe: ['Wardrobe', 'Wardrobe & makeup'] }
+export function catFor(d, cats) {
+  const pick = (list) => list.find((c) => cats.includes(c))
+  if (d.kind === 'location') return pick(['Locations', 'Location', 'Studio']) || d.category || 'Misc'
+  if (d.kind === 'props') return pick(['Props', 'Art & set', 'Art Set Design']) || d.category || 'Misc'
+  if (d.kind === 'expense') return pick([...(EXP_CAT[d.description] || []), d.description]) || pick(['Misc', 'Other']) || d.category || 'Misc'
+  return d.category
+}
+export const kindOf = (l, contacts = []) => {
+  if (l.kind) return l.kind
+  if (l.locationId) return 'location'
+  if (l.contactId) return contacts.find((c) => c.id === l.contactId)?.kind === 'cast' ? 'cast' : 'crew'
+  if (l.memberId) return 'crew'
+  if (/prop/i.test(l.category || '')) return 'props'
+  if (EXPENSE_TYPES.includes(l.description) || !l.vendor) return 'expense'
+  return 'crew'
+}
+
+function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, libCrew, locations, libLocs, categories, expenseTypes, onAddExpense, lastLineOf, workDate }) {
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [own, setOwn] = useState('')
+  const kind = draft.kind || 'crew'
+  const fold = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const hit = (...xs) => !q.trim() || xs.some((x) => fold(x).includes(fold(q.trim())))
+  const clear = { memberId: '', contactId: '', locationId: '', libPick: '', libLoc: '', newName: '', filledFrom: '' }
+  const setKind = (k) => { setQ(''); setAdding(false); setDraft({ ...draft, ...clear, kind: k, description: ['props', 'expense'].includes(k) ? '' : draft.description, category: ['crew', 'cast'].includes(k) ? (k === 'cast' ? (categories.includes('Cast') ? 'Cast' : '') : '') : draft.category }) }
+  const choose = (k, id, role) => {
+    setAdding(false)
+    const last = isNew && k !== 'lib' && k !== 'libloc' ? lastLineOf(k, id) : null
+    const next = { ...draft, ...clear }
+    if (k === 'member') { next.memberId = id; next.date = draft.date || workDate() }
+    if (k === 'contact') next.contactId = id
+    if (k === 'location') next.locationId = id
+    if (k === 'lib') next.libPick = id
+    if (k === 'libloc') next.libLoc = id
+    if (role && ['crew', 'cast'].includes(kind)) next.category = role
+    if (last) Object.assign(next, { category: ['crew', 'cast'].includes(kind) ? last.line.category : next.category, estimate: lineEstimate(last.line) || '', qty: 1, unit: 'flat', rate: 0, vatPct: last.line.vatPct ?? '', filledFrom: last.project.title })
+    setDraft(next)
+  }
+  const on = (k, id) => (k === 'member' ? draft.memberId === id : k === 'contact' ? draft.contactId === id : k === 'location' ? draft.locationId === id : k === 'lib' ? draft.libPick === id : draft.libLoc === id)
+  const row = (k, id, name, sub, tag) => (
+    <button key={`${k}:${id}`} type="button" className={`blw-row${on(k, id) ? ' on' : ''}`} onClick={() => choose(k, id, ['member', 'contact', 'lib'].includes(k) ? sub : '')}>
+      <span className="blw-name">{name}</span>{sub && <span className="blw-sub">{sub}</span>}{tag && <span className="blw-tag">{tag}</span>}
+    </button>
+  )
+  const people = kind === 'crew'
+    ? [...payTeam.filter((u) => hit(u.name, u.profile?.position)).map((u) => row('member', u.id, u.name, u.profile?.position || '', 'team')),
+       ...(admin ? crew.filter((c) => hit(c.name, c.role)).map((c) => row('contact', c.id, c.name, c.role || '', 'project')) : []),
+       ...(admin ? libCrew.filter((c) => hit(c.name, c.role, c.dept)).map((c) => row('lib', c.id, c.name, c.role || c.dept || '', 'library')) : [])]
+    : kind === 'cast'
+      ? [...cast.filter((c) => hit(c.name, c.character, c.role)).map((c) => row('contact', c.id, c.name, c.role || c.character || '', 'project')),
+         ...libCast.filter((c) => hit(c.name, c.role, c.character)).map((c) => row('lib', c.id, c.name, c.role || c.character || '', 'library'))]
+      : kind === 'location'
+        ? [...locations.filter((l) => hit(l.name, l.address, l.type)).map((l) => row('location', l.id, l.name, l.address || l.type || '', 'project')),
+           ...libLocs.filter((l) => hit(l.name, l.address, l.type)).map((l) => row('libloc', l.id, l.name, l.address || l.type || '', 'library'))]
+        : []
+  const picked = draft.memberId || draft.contactId || draft.locationId || draft.libPick || draft.libLoc
+  return (
+    <div className="blw">
+      <Field label="Kind">
+        <div className="blw-kinds" role="tablist">{KINDS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{label}</button>)}</div>
+      </Field>
+      {['crew', 'cast', 'location'].includes(kind) && (
+        <Field label={kind === 'location' ? 'Location' : kind === 'cast' ? 'Who (cast)' : 'Who (crew)'} hint={draft.filledFrom ? `Amount and VAT from their last line, in ${draft.filledFrom}.` : draft.memberId ? 'A team member: this line goes into their My Finance.' : draft.libPick || draft.libLoc ? 'From the library: saving the line adds them to this project too.' : ''}>
+          <div className="blw-pick">
+            <div className="blw-search">
+              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === 'location' ? 'Search locations' : 'Search people'} aria-label="Search" />
+              <button type="button" className={`ov-round blw-add${adding ? ' on' : ''}`} onClick={() => { setAdding(!adding); setDraft({ ...draft, ...clear, newName: adding ? '' : q.trim() }) }} title={kind === 'location' ? 'A new location' : 'Someone new'} aria-label="Add new">+</button>
+            </div>
+            {adding
+              ? <input className="input blw-new" autoFocus value={draft.newName || ''} onChange={(e) => setDraft({ ...draft, newName: e.target.value })} placeholder={kind === 'location' ? 'Name of the new location' : 'Name of the new person'} />
+              : <div className="blw-list">{people.length ? people : <span className="blw-empty">{q ? 'Nobody by that name. Press + to add them.' : 'Nothing here yet. Press + to add.'}</span>}</div>}
+          </div>
+        </Field>
+      )}
+      {kind === 'props' && (
+        <Field label="What"><Input autoFocus value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Vintage phone, neon sign" /></Field>
+      )}
+      {kind === 'expense' && (
+        <Field label="Expense">
+          <div className="blw-chips">
+            {expenseTypes.map((x) => <button key={x} type="button" className={draft.description === x ? 'on' : ''} onClick={() => setDraft({ ...draft, description: x })}>{x}</button>)}
+            <span className="blw-own">
+              <input className="input" value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && own.trim()) { e.preventDefault(); onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') } }} placeholder="Another kind" aria-label="Another kind of expense" />
+              <button type="button" className="ov-round blw-add" disabled={!own.trim()} onClick={() => { onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') }} aria-label="Add this kind">+</button>
+            </span>
+          </div>
+        </Field>
+      )}
+      {['crew', 'cast'].includes(kind) && (picked || draft.newName) && (
+        <Field label="Job" hint={draft.libPick ? 'From the library. Change it if this job is different.' : 'What they do on this project.'}>
+          <input className="input" list="blw-jobs" value={draft.category || ''} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="Camera Operator, Makeup, Styling" />
+          <datalist id="blw-jobs">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        </Field>
+      )}
+      {['crew', 'cast', 'location'].includes(kind) && (picked || draft.newName) && (
+        <Field label="Description (optional)" hint={`Leave it empty and the line is called "${(kind === 'location' ? catFor(draft, categories) : draft.category) || 'its job'}".`}><Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder={draft.category || ''} /></Field>
       )}
     </div>
   )

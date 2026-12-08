@@ -9147,7 +9147,7 @@ html body .overview .progress .g-facts, html body .overview .progress .g-track {
 @media (min-width: 821px) {
   html[data-theme] body main.content .proj-top .proj-tt { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   html[data-theme] body main.content .proj-top .proj-tt h1.proj-name { flex: none; }
-  .proj-top .proj-facts { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 24px; }
+  .proj-top .proj-facts { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 0; }
   .proj-top .g-slot-acts { display: inline-flex; align-items: center; gap: 6px; }
   .proj-top .g-slot-acts .ov-acts, .proj-top .g-slot-acts > * { flex: none; }
   html[data-theme][data-theme] body .project:has(.overview) .proj-top { padding: 12px 16px; background: var(--panel); border: 1px solid var(--line-soft); border-bottom: 0; border-radius: 20px 20px 0 0; }
@@ -10184,3 +10184,43 @@ html[data-theme][data-theme] body .ov-round.ov-status.done { color: #34c759; bor
 html[data-theme][data-theme] body .ov-round.ov-status:active { transform: scale(.92); }
 html[data-theme][data-theme] body .ov-round.ov-status svg { width: 18px; height: 18px; fill: none !important; stroke: currentColor !important; }
 html[data-theme][data-theme] body .ov-round.ov-status { width: 38px; height: 38px; min-height: 0; padding: 0; display: inline-grid; place-items: center; }
+/* the amount card inside the lines' frame: one frame, the card's own frame off, a hairline under it (Alex, 8 Dec) */
+html[data-theme][data-theme] body .budget .topsheet > .budget-card { margin: 0 0 6px; padding: 4px 4px 18px; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme][data-theme] body .budget .topsheet > .budget-card::before, html[data-theme][data-theme] body .budget .topsheet > .budget-card::after { display: none; }
+/* the new line's steps (Alex, 8 Dec) */
+.blw { display: flex; flex-direction: column; gap: var(--wg, 14px); }
+.blw-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.blw-kinds > button, .blw-chips > button { height: 34px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .15s, border-color .15s, transform .12s; }
+.blw-kinds > button:hover, .blw-chips > button:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.blw-kinds > button:active, .blw-chips > button:active { transform: scale(.96); }
+.blw-kinds > button.on, .blw-chips > button.on { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 600; }
+.blw-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.blw-search { display: flex; gap: 8px; align-items: center; }
+.blw-search > .input { flex: 1 1 auto; min-width: 0; height: 38px; border-radius: 999px; padding: 0 16px; }
+html[data-theme][data-theme] body .blw .blw-add { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: 20px; line-height: 1; }
+.blw-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; padding: 2px; }
+.blw-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.blw-row:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.blw-row.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.blw-name { font-weight: 600; font-size: 14px; }
+.blw-sub { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blw-tag { margin-left: auto; flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.blw-empty { padding: 10px 4px; color: var(--muted); font-size: 13px; }
+.blw-new { height: 38px; border-radius: 12px; }
+.blw-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.blw-own { display: inline-flex; gap: 6px; align-items: center; }
+.blw-own > .input { width: 160px; height: 34px; border-radius: 999px; padding: 0 14px; }
+html[data-theme][data-theme] body .blw-own .blw-add { width: 34px; height: 34px; font-size: 18px; }
+/* the project's title (Alex, 8 Dec): no colour dot; the picture as tall as the name and the line under it; the title
+   closer to it */
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .proj-top .proj-name::before { display: none; }
+  html[data-theme][data-theme] body .proj-top .proj-top-cover { width: auto; height: var(--tt-h, 57px); aspect-ratio: 1; border-radius: 12px; margin-right: -4px; align-self: center; }
+}
+/* the year headings in the project list (Alex, 8 Dec): no count, the year centred, small and light, with a hairline
+   each side that fades out */
+html[data-theme][data-theme] body .year-head { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 18px 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .18em; color: var(--muted); }
+html[data-theme][data-theme] body .year-head::before, html[data-theme][data-theme] body .year-head::after { content: ''; flex: 1 1 0; max-width: 340px; height: 1px; }
+html[data-theme][data-theme] body .year-head::before { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 22%, transparent)); }
+html[data-theme][data-theme] body .year-head::after { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 22%, transparent), transparent); }
+html[data-theme][data-theme] body .year-group:first-child .year-head { margin-top: 4px; }

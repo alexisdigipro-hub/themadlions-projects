@@ -630,7 +630,7 @@ export default function Dashboard() {
           : groups
           ? groups.map(([y, list]) => (
             <section key={y} className="year-group">
-              <h3 className="year-head">{y || 'No date'} <small>{list.length}</small></h3>
+              <h3 className="year-head"><span>{y || 'No date'}</span></h3>
               {listOf(list, greyOf)}
             </section>
           ))
