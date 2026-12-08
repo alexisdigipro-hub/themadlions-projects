@@ -68,11 +68,10 @@ function BudgetCard({ cap, total, spent, editable, onCap }) {
     <section className={`panel budget-card no-print ${tone}`}>
       <div className="budget-card-row">
         <div className="budget-card-main">
-          <span className="budget-card-label">Budget</span>
           {editable ? (
             <label className="budget-card-field">
               <span className="budget-card-cur">€</span>
-              <input type="number" min="0" inputMode="decimal" value={val} placeholder="0" onChange={(e) => setVal(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+              <input type="number" min="0" inputMode="decimal" aria-label="Budget" title="The budget" value={val} placeholder="0" onChange={(e) => setVal(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
             </label>
           ) : (
             <span className="budget-card-amount">{cap ? money(cap) : '—'}</span>

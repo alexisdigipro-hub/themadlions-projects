@@ -2526,3 +2526,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec, computer: the slim song player beside the progress bar redone: round accent play with a glow, the waveform in a soft glass capsule with room at both ends, rounded bars, a gradient over the played part and a glowing head.
 
 - 8 Dec, Budget tidied: the top sheet title / total only on paper (the card says them), Category and Description in one Item cell (description only when it differs), VAT and Balance columns only when a line has them, a green check on a settled line, one ⋯ per line (Edit, Unpay, Delete, with a second tap to confirm), one + for Add line / Add receipt, a tap on the item opens it, no total row under the card.
+
+- 8 Dec: the Budget card no longer repeats the word Budget over the amount (the box is called Budget).
