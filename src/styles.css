@@ -10292,3 +10292,10 @@ html[data-theme][data-theme] body .ov-menu-add { width: min(470px, calc(100vw - 
   html[data-theme][data-theme] body .song-empty .song-empty-wave { display: block; flex: 1 1 auto; min-width: 0; height: 30px; border-radius: 999px; background: radial-gradient(circle, color-mix(in srgb, var(--text) 35%, transparent) 1px, transparent 1.5px) 10px center / 6px 6px repeat-x, color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); background-clip: padding-box; }
 }
 @media (min-width: 821px) { html[data-theme][data-theme] body .song-mini-wrap.song-empty { padding-right: 82px; } }
+/* the empty player, second pass (Alex, 8 Dec): it fills the frame to the right (with a song it gives room to its
+   buttons), and its line of dots keeps air at both ends of the capsule */
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .song-mini-wrap.song-empty { padding-right: 0; }
+  html[data-theme][data-theme] body .song-empty .song-empty-wave { position: relative; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  html[data-theme][data-theme] body .song-empty .song-empty-wave::before { content: ''; position: absolute; top: 0; bottom: 0; left: 18px; right: 18px; background: radial-gradient(circle, color-mix(in srgb, var(--text) 38%, transparent) 1px, transparent 1.6px) 0 center / 7px 7px repeat-x; }
+}
