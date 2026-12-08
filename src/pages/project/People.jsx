@@ -5,7 +5,6 @@ import { ACT_ICON, Button, Confirm, Empty, Field, Input, Modal, Select, useToast
 import { useProject } from '../Project.jsx'
 import { DbBar } from '../../components/DbTools.jsx'
 import { callsheetDefaults, can, canSeeContacts, departmentsOf, uid, useCurrentUser, useStore } from '../../lib/store.jsx'
-import { download } from '../../lib/dates.js'
 import PhotoGrid from '../../components/PhotoGrid.jsx'
 import { InfoCard, QuickLinks } from '../../components/InfoCard.jsx'
 import { contactToLibrary, matchText, sharedContact } from '../../lib/library.js'
@@ -111,11 +110,6 @@ export default function People({ onOverview = false, pillSlot = null }) {
     toast(libraryId ? 'Saved (shared in the company library)' : 'Saved', 'ok')
   }
 
-  const exportCSV = () => {
-    const rows = [['Kind', 'Name', 'Character', 'Department', 'Role', 'Phone', 'Email', 'Call offset (min)'], ...project.contacts.map((c) => [c.kind, c.name, c.character, c.dept, c.role, c.phone, c.email, c.callOffset ?? 0])]
-    download(`${project.title} - contacts.csv`, '﻿' + rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv')
-  }
-
   const startDraft = (kind) => setDraft({ id: uid(), kind, name: '', character: kind === 'cast' ? (uncast[0] || '') : '', dept: kind === 'cast' ? 'Cast' : 'Production', role: '', phone: '', email: '', callOffset: Number(csd[kind === 'cast' ? 'castOffset' : 'crewOffset'] || 0), saveToLibrary: true })
 
   const group = (kind) => {
@@ -195,7 +189,6 @@ export default function People({ onOverview = false, pillSlot = null }) {
     <div className="people-db">
       {onOverview ? pillSlot && createPortal(<>
         {adds.map(([k, label]) => <button key={k} type="button" className="add-pill" onClick={() => begin(k)}>{pillIcon(k)}<span>{label}</span></button>)}
-        {project.contacts.length > 0 && <button type="button" className="add-pill" onClick={exportCSV}>{PILL_ICONS.export}<span>Export CSV</span></button>}
       </>, pillSlot) : <>
       <DbBar slot={slot}>
         {!slot && <div className="toolbar-info">
@@ -204,11 +197,6 @@ export default function People({ onOverview = false, pillSlot = null }) {
         <div className="toolbar-actions">
           {/* on a computer the Add buttons sit in the project's top row too */}
           {slot && adds.map(([k, label]) => <Button key={k} variant="ghost" onClick={() => begin(k)}>{label}</Button>)}
-          {project.contacts.length > 0 && (
-            <Button variant="ghost" onClick={exportCSV}>
-              Export CSV
-            </Button>
-          )}
         </div>
       </DbBar>
 
