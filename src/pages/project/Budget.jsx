@@ -9,7 +9,7 @@ import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
 import PaymentModal, { BulkPaymentModal } from '../../components/PaymentModal.jsx'
-import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog } from '../../lib/budget.js'
+import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog, dropLineMoney } from '../../lib/budget.js'
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
@@ -349,7 +349,7 @@ function BudgetPage({ slotOver }) {
       ;(p.shootingDays || []).forEach((d) => d.locationId === gone.locationId && (d.locationId = ''))
     }
     p.updatedAt = new Date().toISOString()
-    dropLineWorklog(s, id)
+    dropLineMoney(s, gone)
     return s
   })
   const setCap = (v) => edit((p) => {
@@ -467,6 +467,7 @@ function BudgetPage({ slotOver }) {
         <div className="bulk-bar no-print">
           <span><strong>{pickedLines.length} line{pickedLines.length === 1 ? '' : 's'}</strong> selected · {money(pickedLines.reduce((a, l) => a + lineBalance(l), 0), cur)} to pay{pickedLines.some((l) => Number(l.vatPct) > 0) ? ' before VAT' : ''}</span>
           <span className="bulk-bar-actions">
+            <Confirm className="b-bulk-del" label={`Delete ${pickedLines.length}`} title="Delete the selected lines, their payments in Finance too" onConfirm={async () => { const ids = pickedLines.map((l) => l.id); for (const id of ids) await remove(id); setPicked([]); toast(`${ids.length} line${ids.length === 1 ? '' : 's'} deleted`) }}>Delete</Confirm>
             <Button variant="ghost" size="sm" onClick={() => setPicked([])}>Clear</Button>
             <Button variant="primary" size="sm" onClick={() => setBulkPay(true)}>Pay selected</Button>
           </span>

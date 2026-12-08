@@ -13,7 +13,7 @@ import { duplicateProject } from '../lib/duplicate.js'
 import { syncShootDay } from '../lib/shootDays.js'
 import { slideOut, stillMotion } from '../lib/glide.js'
 import { projectTasksFor, pushProjectTasks } from '../lib/autoTasks.js'
-import { lineTotal } from '../lib/budget.js'
+import { dropProjectMoney, lineTotal } from '../lib/budget.js'
 import { sendAutoNotice } from '../components/Notices.jsx'
 
 /* The row of tab chips: on = shown, struck through = hidden, Overview fixed. Used by the project
@@ -420,7 +420,8 @@ export default function Dashboard() {
             aria-label="Delete"
             onConfirm={() => {
               update((s) => {
-                s.projects = s.projects.filter((x) => x.id !== p.id)
+                dropProjectMoney(s, s.projects.find((x) => x.id === p.id))
+            s.projects = s.projects.filter((x) => x.id !== p.id)
                 s.events = s.events.filter((e) => e.projectId !== p.id)
                 return s
               })
@@ -446,6 +447,7 @@ export default function Dashboard() {
         aria-label="Delete"
         onConfirm={() => {
           update((s) => {
+            dropProjectMoney(s, s.projects.find((x) => x.id === p.id))
             s.projects = s.projects.filter((x) => x.id !== p.id)
             s.events = s.events.filter((e) => e.projectId !== p.id)
             return s

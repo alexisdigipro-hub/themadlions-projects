@@ -10277,3 +10277,11 @@ html[data-theme][data-theme] body .blw-chip > .blw-x svg { fill: none !important
 .blw-chip.on { background: var(--text); border-color: transparent; }
 .blw-chip.on > button { color: var(--bg); font-weight: 600; }
 .blw-chip.on > .blw-x { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+/* Delete in the selection bar, red, before Clear (Alex, 8 Dec) */
+html[data-theme][data-theme] body .bulk-bar .b-bulk-del { height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--danger, #ff453a) 45%, transparent); background: color-mix(in srgb, var(--danger, #ff453a) 14%, transparent); color: var(--danger, #ff453a); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+html[data-theme][data-theme] body .bulk-bar .b-bulk-del.btn-danger { background: var(--danger, #ff453a); color: #fff; }
+/* + Add: each group one row of three, the buttons a touch smaller (Alex, 8 Dec: "3 and 3, two rows") */
+html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid .add-pill { height: 36px; padding: 0 10px; gap: 7px; font-size: 13px; white-space: nowrap; }
+html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid .add-pill svg { width: 15px; height: 15px; flex: none; }
+html[data-theme][data-theme] body .ov-menu-add { width: min(470px, calc(100vw - 32px)); }

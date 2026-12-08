@@ -107,3 +107,17 @@ export function dropLineWorklog(s, lineId) {
   if (!s.worklog) return
   s.worklog = s.worklog.filter((e) => e.budgetLineId !== lineId)
 }
+
+/* A budget line that goes takes its payments out of Finance too (Alex, 8 Dec: "whatever I delete from the budget
+   leaves the finance"): every Finance entry made for the line (budgetLineId) or recorded on it (its payments' txId). */
+export function dropLineMoney(s, line) {
+  if (!line) return
+  const tx = new Set((line.payments || []).map((x) => x.txId).filter(Boolean))
+  if (s.finance?.transactions) s.finance.transactions = s.finance.transactions.filter((t) => t.budgetLineId !== line.id && !tx.has(t.id))
+  dropLineWorklog(s, line.id)
+}
+/* A deleted project takes its budget's payments and its team's jobs from it out of Finance and My Finance. */
+export function dropProjectMoney(s, p) {
+  for (const l of p?.budget?.lines || []) dropLineMoney(s, l)
+  if (s.worklog) s.worklog = s.worklog.filter((e) => !(e.projectId === p.id && e.budgetLineId))
+}
