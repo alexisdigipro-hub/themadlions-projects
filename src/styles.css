@@ -10377,3 +10377,12 @@ html[data-theme][data-theme] body main.content .project .overview { gap: 16px !i
 @media (min-width: 821px) {
   html[data-theme][data-theme] body main.content .project .proj-sticky { gap: 16px; padding-bottom: 8px; margin-bottom: 8px; }
 }
+/* the profile's fields gathered in height (Alex, 8 Dec) */
+.pf-grid { display: grid; gap: 12px; }
+.pf-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pf-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-theme][data-theme] body .profile-fields > .stack { gap: 12px; }
+html[data-theme][data-theme] body .profile-fields textarea { min-height: 64px; }
+@media (max-width: 1100px) { .pf-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 820px) { .pf-grid.three, .pf-grid.four { grid-template-columns: minmax(0, 1fr); } }
+.pf-grid.three, .pf-grid.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
