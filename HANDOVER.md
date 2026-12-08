@@ -2553,3 +2553,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: deleting a budget line takes its payments out of Finance (entries with its budgetLineId or its payments' txId) and its job out of My Finance (lib/budget.js dropLineMoney); deleting a project does the same for all its lines (dropProjectMoney; the project's income entries stay). The selection bar has a red Delete before Clear for the selected lines. The project's + Add menu is two rows of three smaller buttons.
 
 - 8 Dec: no "Next: …" beside the progress bar; a music video with no song yet shows the player in its place, greyed, with a dotted empty capsule and 0:00, until a song is uploaded from + Add.
+
+- 8 Dec: no Receipt field in the budget line's window (receipts through the head's receipt button; a line's existing receipt stays and still opens from its chip).

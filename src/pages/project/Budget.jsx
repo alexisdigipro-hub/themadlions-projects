@@ -13,7 +13,7 @@ import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncL
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
-import { ReceiptField, ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
+import { ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
 
 // line icons for the Budget's + and ⋯ menus (Alex, 8 Dec: "gather the menus into the buttons")
 const ic = (d) => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
@@ -506,12 +506,7 @@ function BudgetPage({ slotOver }) {
             </Field>
           </div>
           <Field label="Notes"><Textarea rows={2} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></Field>
-          <ReceiptField project={project} line={draft} onChange={(receipt) => setDraft((d) => {
-            const next = { ...d }
-            if (receipt) next.receipt = receipt
-            else delete next.receipt
-            return next
-          })} />
+          {/* no Receipt in the line's window (Alex, 8 Dec): receipts come in through the Budget's receipt button */}
         </Modal>
       )}
     </div>
