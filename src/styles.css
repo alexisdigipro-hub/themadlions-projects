@@ -10246,3 +10246,5 @@ html[data-theme][data-theme] body .modal .blw .blw-pick { gap: 10px; margin-top:
 html[data-theme][data-theme] body .modal .blw .blw-kinds, html[data-theme][data-theme] body .modal .blw .blw-chips { margin-top: 6px; }
 html[data-theme][data-theme] body .modal .blw .blw-search > .input, html[data-theme][data-theme] body .modal .blw .blw-new { height: 38px !important; min-height: 38px; }
 html[data-theme][data-theme] body .modal .blw .blw-own > .input { height: 34px !important; min-height: 34px; }
+html[data-theme][data-theme] body .budget .b-name { cursor: pointer; }
+html[data-theme][data-theme] body .budget .b-item .receipt-chip { margin-left: 8px; }
