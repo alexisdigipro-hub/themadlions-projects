@@ -357,6 +357,8 @@ export default function Overview() {
                   </span>
                 )}
                 {canEdit('projects') && <button type="button" className="add-pill ov-edit" onClick={() => setDraft({ ...project })}>{ADD_ICONS.edit}<span>Edit</span></button>}
+                {/* the project's status as a bare switch, left of ⋯ (Alex, 8 Dec): on = Delivered */}
+                {canEdit('projects') && <input type="checkbox" role="switch" className="pform-switch ov-status" checked={project.status === 'Delivered'} title={project.status === 'Delivered' ? 'Delivered · turn off to put it back in work' : 'In work · turn on when delivered'} aria-label="Delivered" onChange={(e) => { const on = e.target.checked; edit((p) => { p.status = on ? 'Delivered' : 'Production' }); toast(on ? 'Marked as delivered' : 'Back in work', 'ok') }} />}
                 {((can(user, 'share', 'edit') && remote) || user?.role === 'admin') && (
                   <span className="ov-menu-wrap">
                     <button type="button" className={`ov-round${menu === 'more' ? ' on' : ''}`} onClick={() => setMenu(menu === 'more' ? '' : 'more')} aria-label="More" title="Share, Lock">{ADD_ICONS.more}</button>
