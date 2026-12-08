@@ -204,6 +204,10 @@ function FinancePage({ start }) {
     const foldN = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
     const byName = new Map(state.users.filter((u) => u.active !== false && u.name).map((u) => [foldN(u.name), u]))
     const userByCrew = (memberId, name) => (memberId && state.users.find((u) => u.id === memberId)) || byName.get(foldN(name)) || null
+    // a line written with only a name (a house, a car, food) is an expense, not someone we pay (Alex, 8 Dec: "here only
+    // collaborators, people"): it counts here only when that name is already a person on the list; it stays in the budget
+    // and in every total all the same
+    const nameOnly = []
     for (const p of state.projects) {
       for (const l of p.budget?.lines || []) {
         if (l.txId || l.category === 'Contingency') continue
@@ -230,10 +234,13 @@ function FinancePage({ start }) {
           push(get(`u:${mate.id}`, { name: mate.name || name, role: mate.profile?.position || '', kind: 'member' }), row)
           continue
         }
+        if (!c) { nameOnly.push([name, row]); continue }
         const kind = (c?.kind || le?.kind || (/cast/i.test(l.category || '') ? 'cast' : 'crew')) === 'cast' ? 'cast' : 'crew'
         push(get(le ? `lib:${le.id}` : `n:${name.toLowerCase()}`, { name: le?.name || name, role: le?.role || c?.role || '', kind }), row)
       }
     }
+    const byPerson = new Map([...map.values()].map((r) => [foldN(r.name), r]))
+    for (const [name, row] of nameOnly) { const r = byPerson.get(foldN(name)); if (r) push(r, row) }
     for (const e of ownJobs) {
       const u = state.users.find((x) => x.id === e.userId)
       const done = e.status === 'paid'
