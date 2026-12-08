@@ -10158,3 +10158,10 @@ html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu {
 html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-dots { color: var(--text); }
 html[data-theme][data-theme] body .b-plus { color: var(--text); }
 html[data-theme][data-theme] body .b-plus svg { display: block; width: 17px; height: 17px; stroke: currentColor; }
+/* the song player's spacing (Alex, 8 Dec: "the capsule is glued to the play; centre it between play and the buttons"):
+   even air on both sides of the waveform, the time sized to its figures and centred on the row */
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .song-mini-wrap { gap: 16px; }
+  html[data-theme][data-theme] body .song-mini-wrap > .song-mini { gap: 14px; align-items: center; height: 32px; }
+  html[data-theme][data-theme] body .song-mini-wrap > .song-mini > .player-time { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: auto; margin: 0; line-height: 1; display: inline-flex; align-items: center; gap: 3px; }
+}
