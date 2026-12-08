@@ -4,6 +4,7 @@ import { Modal, useIsMobile, useToast } from '../components/ui.jsx'
 import { useCurrentUser } from '../lib/store.jsx'
 import { supabase } from '../lib/supabase.js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../lib/supabaseConfig.js'
+import { FOLD_CSS, foldQuotes, isForward, wireFold } from '../lib/quoteFold.js'
 
 /*
   Mail Archive (Alex, 8 Dec 2026: "in the hub, a tab in the menu, where I search it easily and manage it"). Every
@@ -113,16 +114,25 @@ const escapeHtml = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 /* the mail in a sandboxed frame: no scripts; pictures from the web only once asked for */
 function MailFrame({ mail, images }) {
   const ref = useRef(null)
-  const [h, setH] = useState(400)
+  const [h, setH] = useState(200)
   const doc = useMemo(() => {
-    const body = mail.html || `<pre style="white-space:pre-wrap;font:14px/1.5 -apple-system,system-ui,sans-serif;margin:0">${escapeHtml(mail.text)}</pre>`
+    let body = mail.html || `<pre class="plain" style="white-space:pre-wrap;font:14px/1.5 -apple-system,system-ui,sans-serif;margin:0">${escapeHtml(mail.text)}</pre>`
+    // the earlier conversation inside a reply folds under a ••• pill (Alex, 8 Dec 2026); a forward stays whole
+    if (!isForward(mail.subject)) {
+      const d = new DOMParser().parseFromString(body, 'text/html')
+      if (foldQuotes(d)) body = d.body.innerHTML
+    }
     const csp = `default-src 'none'; style-src 'unsafe-inline' ${images ? 'https: http:' : ''}; img-src data: ${images ? 'https: http:' : ''}; font-src data: ${images ? 'https:' : ''};`
-    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>html,body{margin:0;background:#fff;color:#111}body{padding:18px 20px;font:14px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body>${body}</body></html>`
+    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>html,body{margin:0;background:#fff;color:#111}body{padding:18px 20px;font:14px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}blockquote{margin:0 0 0 4px;padding-left:12px;border-left:3px solid #ddd;color:#555}${FOLD_CSS}</style></head><body>${body}</body></html>`
   }, [mail, images])
   const fit = () => {
     try { const d = ref.current?.contentDocument; if (d) setH(Math.max(200, d.documentElement.scrollHeight + 4)) } catch { /* sealed */ }
   }
-  return <iframe ref={ref} className="ma-frame" title="Mail" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} style={{ height: h }} onLoad={fit} />
+  const loaded = () => {
+    fit()
+    try { const d = ref.current?.contentDocument; if (d) wireFold(d, () => { setH(200); requestAnimationFrame(fit) }) } catch { /* sealed */ }
+  }
+  return <iframe ref={ref} className="ma-frame" title="Mail" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} style={{ height: h }} onLoad={loaded} />
 }
 
 function Reader({ row, onGone, onClose, onMark, onMove }) {
@@ -153,6 +163,26 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
     if (sure < 2) { setSure(sure + 1); return }
     try { await call('remove', { id: row.id }); toast('Deleted from the archive.', 'ok'); onGone(row.id) } catch (e) { toast(e.message, 'error') }
   }
+  const write = (kind) => {
+    const from = mail?.from?.address || row.from_addr || ''
+    const subj = mail?.subject || row.subject || ''
+    const bare = subj.replace(/^\s*((re|fwd?|σχετ|πρθ)\s*:\s*)+/i, '')
+    const text = (mail?.text || (mail?.html ? new DOMParser().parseFromString(mail.html, 'text/html').body.innerText : '') || '').trim().slice(0, 1500)
+    const when = long(mail?.date || row.sent_at)
+    const own = (row.email || '').toLowerCase()
+    let to = '', cc = '', subject, body
+    if (kind === 'fwd') {
+      subject = `Fwd: ${bare}`
+      body = `\n\n---------- Forwarded message ----------\nFrom: ${who(mail?.from) || from} <${from}>\nDate: ${when}\nSubject: ${subj}\n\n${text}`
+    } else {
+      to = from
+      if (kind === 'all') cc = [...(mail?.to || []), ...(mail?.cc || [])].map((a) => a.address).filter((a) => a && a.toLowerCase() !== own && a.toLowerCase() !== from.toLowerCase()).join(',')
+      subject = `Re: ${bare}`
+      body = `\n\nOn ${when}, ${who(mail?.from) || from} wrote:\n${text.split('\n').map((l) => `> ${l}`).join('\n')}`
+    }
+    const q = [['subject', subject], ['body', body], ...(cc ? [['cc', cc]] : [])].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+    window.location.href = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?${q}`
+  }
   const outside = mail?.html && /<img[^>]+src=["']?https?:/i.test(mail.html)
   const k = kindOf(row.email)
   const sender = who(mail?.from) || row.from_name || row.from_addr
@@ -167,9 +197,6 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
         {onMark && <button type="button" className="ma-ibtn" title="Mark as unread" aria-label="Mark as unread" onClick={() => onMark([row.id], { seen: false })}>{FI.unread}</button>}
         {onMove && <button type="button" className="ma-ibtn" title="Move to…" aria-label="Move to…" onClick={(e) => onMove([row.id], e.currentTarget.getBoundingClientRect())}>{FI.move}</button>}
         <button type="button" className="rem-head-btn ma-btn" onClick={eml}>⤓ Download</button>
-        <button type="button" className={`rem-head-btn ma-btn ${sure ? 'danger' : ''}`} onClick={remove} onBlur={() => setSure(0)}>
-          {sure === 0 ? 'Delete' : sure === 1 ? 'Delete for ever?' : 'Yes, delete it'}
-        </button>
       </div>
       <h2>{mail?.subject || row.subject || 'No subject'}</h2>
       <div className="ma-from-card">
@@ -180,6 +207,18 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
           {mail?.to?.length > 0 && <span className="muted">to {mail.to.map(who).join(', ')}{mail?.cc?.length ? ` · cc ${mail.cc.map(who).join(', ')}` : ''}</span>}
         </div>
         <span className="muted ma-when">{long(mail?.date || row.sent_at)}</span>
+      </div>
+      {/* the mail's own actions on the line under its head, as Apple's Mail (Alex, 8 Dec 2026). The archive sends
+          nothing itself: Reply and Forward open the computer's mail app with the mail filled in */}
+      <div className="ma-mid">
+        <div className="ma-mid-tools">
+          <button type="button" className={sure ? 'danger' : ''} title={sure === 0 ? 'Delete' : sure === 1 ? 'Delete for ever?' : 'Yes, delete it'} aria-label="Delete" onClick={remove} onBlur={() => setSure(0)}>
+            {FI.trash}{sure > 0 && <span>{sure === 1 ? 'Delete for ever?' : 'Yes, delete it'}</span>}
+          </button>
+          <button type="button" title="Reply" aria-label="Reply" onClick={() => write('reply')}>{FI.reply}</button>
+          <button type="button" title="Reply all" aria-label="Reply all" onClick={() => write('all')}>{FI.replyAll}</button>
+          <button type="button" title="Forward" aria-label="Forward" onClick={() => write('fwd')}>{FI.fwd}</button>
+        </div>
       </div>
       {mail?.files?.length > 0 && (
         <div className="ma-files">{mail.files.map((f) => (
@@ -214,6 +253,9 @@ const FI = {
   trash: sv(<><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12" /></>),
   open: sv(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></>),
   down: sv(<><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></>),
+  reply: sv(<path d="M10 7 5 12l5 5M5.5 12H14a5 5 0 0 1 5 5v1" />),
+  replyAll: sv(<><path d="M12 7 7 12l5 5M7.5 12H15a4.5 4.5 0 0 1 4.5 4.5V18" /><path d="M7.5 7l-5 5 5 5" /></>),
+  fwd: sv(<path d="m14 7 5 5-5 5M18.5 12H10a5 5 0 0 0-5 5v1" />),
 }
 const SORTS = [['date', 'Date'], ['sender', 'Sender'], ['subject', 'Subject'], ['size', 'Size']]
 function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
