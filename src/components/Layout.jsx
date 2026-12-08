@@ -153,6 +153,8 @@ export default function Layout() {
     { to: '/share', label: 'Outbox', show: mayShare, icon: 'post', badge: newReplies, also: ['/roardino'] },
     // Invoices is a tab of Finance again (Alex, 10 Oct), so /invoices lights Finance
     { to: '/finance', label: 'Finance', show: user?.role === 'admin', icon: 'finance', also: ['/invoices'] },
+    // the mail taken off the servers into pCloud (Alex, 8 Dec), administrators only
+    { to: '/mail-archive', label: 'Mail Archive', show: remote && user?.role === 'admin', icon: 'archive' },
     // My profile is now the first tab of Settings, on every platform (Alex, 10 Oct)
     { to: '/settings', label: 'Settings', show: true, icon: 'settings' },
   ].filter((i) => i.show)

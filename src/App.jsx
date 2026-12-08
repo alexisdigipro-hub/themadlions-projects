@@ -48,6 +48,7 @@ const PublicInvoice = lazyPage(() => import('./pages/PublicInvoice.jsx'))
 const PublicDeck = lazyPage(() => import('./pages/PublicDeck.jsx'))
 const PublicNote = lazyPage(() => import('./pages/PublicNote.jsx'))
 const Finance = lazyPage(() => import('./pages/Finance.jsx'))
+const MailArchive = lazyPage(() => import('./pages/MailArchive.jsx'))
 const Budget = lazyPage(() => import('./pages/project/Budget.jsx'))
 const Presentations = lazyPage(() => import('./pages/Presentations.jsx'))
 const DeckEditor = lazyPage(() => import('./pages/Presentations.jsx').then((m) => ({ default: m.DeckEditor })))
@@ -232,6 +233,7 @@ export default function App() {
                 <Route path="people" element={<Navigate to="/database/cast" replace />} />
                 <Route path="locations" element={<Navigate to="/database/locations" replace />} />
                 <Route path="finance" element={<Finance />} />
+                <Route path="mail-archive" element={<MailArchive />} />
                 <Route path="invoices" element={<Finance start="invoices" />} />
                 {/* Home and Projects are the same page now; keep old bookmarks alive */}
                 <Route path="home" element={<Navigate to="/" replace />} />
