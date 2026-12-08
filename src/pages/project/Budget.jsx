@@ -4,7 +4,7 @@ import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast
 import { useProject } from '../Project.jsx'
 import { DbBar } from '../../components/DbTools.jsx'
 import { callsheetDefaults, uid } from '../../lib/store.jsx'
-import { sharedContact, sharedLocation } from '../../lib/library.js'
+import { contactToLibrary, locationToLibrary, sharedContact, sharedLocation } from '../../lib/library.js'
 import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
@@ -261,6 +261,7 @@ function BudgetPage({ slotOver }) {
     let draft = { ...draftState }
     // the category behind a line that is not a person's job (Alex, 8 Dec): locations, props and expenses file themselves
     if (draft.kind && !['crew', 'cast'].includes(draft.kind)) { draft.category = catFor(draft, CATEGORIES); draft.fin = finFor(draft) } else delete draft.fin
+    const typedJob = (draft.category || '').trim()
     if (['crew', 'cast'].includes(draft.kind) && !draft.category) draft.category = draft.kind === 'cast' ? 'Cast' : CATEGORIES[0] || 'Misc'
     // Alex: crew lines rarely need a description beyond their category, props and gear do. Empty = the category.
     const description = (draft.description || '').trim() || draft.category
@@ -279,11 +280,11 @@ function BudgetPage({ slotOver }) {
     const libC = draft.libPick ? (state.library?.contacts || []).find((c) => c.id === draft.libPick) : null
     const offset = (k) => Number(callsheetDefaults(state)[k === 'cast' ? 'castOffset' : 'crewOffset'] || 0)
     const newCrew = libC ? { id: uid(), kind: libC.kind === 'cast' ? 'cast' : 'crew', libraryId: libC.id, ...sharedContact(libC), dept: libC.dept || (libC.kind === 'cast' ? 'Cast' : 'Production'), role: libC.role || draft.category || '', callOffset: offset(libC.kind) }
-      : draft.newName?.trim() && ['crew', 'cast'].includes(draft.kind) ? { id: uid(), kind: draft.kind, name: draft.newName.trim(), dept: draft.kind === 'cast' ? 'Cast' : 'Production', role: draft.category || '', phone: '', email: '', callOffset: offset(draft.kind) }
+      : draft.newName?.trim() && ['crew', 'cast'].includes(draft.kind) ? { id: uid(), kind: draft.kind, name: draft.newName.trim(), dept: draft.kind === 'cast' ? 'Cast' : 'Production', role: draft.category || '', phone: (draft.newInfo?.phone || '').trim(), email: (draft.newInfo?.email || '').trim(), callOffset: offset(draft.kind), fresh: true }
       : null
     const libL = draft.libLoc ? (state.library?.locations || []).find((l) => l.id === draft.libLoc) : null
     const newLoc = libL ? { id: uid(), libraryId: libL.id, ...sharedLocation(libL), sceneLocations: [] }
-      : draft.kind === 'location' && draft.newName?.trim() && !draft.locationId ? { id: uid(), name: draft.newName.trim(), sceneLocations: [] }
+      : draft.kind === 'location' && draft.newName?.trim() && !draft.locationId ? { id: uid(), name: draft.newName.trim(), address: (draft.newInfo?.address || '').trim(), type: draft.newInfo?.type || 'Interior', contact: (draft.newInfo?.contact || '').trim(), phone: (draft.newInfo?.phone || '').trim(), notes: '', sceneLocations: [], fresh: true }
       : null
     if (newLoc) draft = { ...draft, locationId: newLoc.id }
     if (newCrew) draft = { ...draft, contactId: newCrew.id }
@@ -294,12 +295,17 @@ function BudgetPage({ slotOver }) {
     delete line.libPick
     delete line.libLoc
     delete line.newName
+    delete line.newInfo
     update((s) => {
       const p = s.projects.find((x) => x.id === project.id)
       if (!p) return s
       p.budget = p.budget || { lines: [] }
-      if (newCrew) { p.contacts = p.contacts || []; p.contacts.push(newCrew) }
-      if (newLoc) { p.locations = p.locations || []; p.locations.push(newLoc) }
+      // someone or somewhere new goes into the company Database too, tied to this project's entry (Alex, 8 Dec)
+      s.library = s.library || { contacts: [], locations: [] }
+      if (newCrew?.fresh) { const e = contactToLibrary(newCrew); e.role = typedJob; s.library.contacts = [...(s.library.contacts || []), e]; newCrew.libraryId = e.id }
+      if (newLoc?.fresh) { const e = locationToLibrary(newLoc); s.library.locations = [...(s.library.locations || []), e]; newLoc.libraryId = e.id }
+      if (newCrew) { delete newCrew.fresh; p.contacts = p.contacts || []; p.contacts.push(newCrew) }
+      if (newLoc) { delete newLoc.fresh; p.locations = p.locations || []; p.locations.push(newLoc) }
       const i = p.budget.lines.findIndex((l) => l.id === line.id)
       if (i >= 0) p.budget.lines[i] = line
       else p.budget.lines.push(line)
@@ -518,6 +524,7 @@ function BudgetPage({ slotOver }) {
    project or the library or a new one; for props what it is; for expenses one of the usual kinds or one's own), then,
    for people, the job they do, filled from the library when there is one and free to change. */
 export const EXPENSE_TYPES = ['Transport', 'Accommodation', 'Food & coffee', 'Equipment rental', 'Wardrobe']
+const LOC_TYPES = ['Studio', 'Interior', 'Exterior', 'INT. & EXT.', 'Office', 'Base camp', 'Parking', 'Hospital', 'Other']
 const KINDS = [['crew', 'Crew'], ['cast', 'Cast'], ['location', 'Location'], ['props', 'Props'], ['expense', 'Expenses']]
 const EXP_CAT = { Transport: ['Transport'], Accommodation: ['Travel & accommodation', 'Accommodation'], 'Food & coffee': ['Catering', 'Food & coffee'], 'Equipment rental': ['Equipment rental'], Wardrobe: ['Wardrobe', 'Wardrobe & makeup'] }
 export function catFor(d, cats) {
@@ -548,7 +555,7 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
   const kind = draft.kind || 'crew'
   const fold = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   const hit = (...xs) => !q.trim() || xs.some((x) => fold(x).includes(fold(q.trim())))
-  const clear = { memberId: '', contactId: '', locationId: '', libPick: '', libLoc: '', newName: '', filledFrom: '' }
+  const clear = { memberId: '', contactId: '', locationId: '', libPick: '', libLoc: '', newName: '', newInfo: null, filledFrom: '' }
   const setKind = (k) => { setQ(''); setAdding(false); setDraft({ ...draft, ...clear, kind: k, description: ['props', 'expense'].includes(k) ? '' : draft.description, category: ['crew', 'cast'].includes(k) ? (k === 'cast' ? (categories.includes('Cast') ? 'Cast' : '') : '') : draft.category }) }
   const choose = (k, id, role) => {
     setAdding(false)
@@ -594,7 +601,22 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
               <button type="button" className={`ov-round blw-add${adding ? ' on' : ''}`} onClick={() => { setAdding(!adding); setDraft({ ...draft, ...clear, newName: adding ? '' : q.trim() }) }} title={kind === 'location' ? 'A new location' : 'Someone new'} aria-label="Add new"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>
             </div>
             {adding
-              ? <input className="input blw-new" autoFocus value={draft.newName || ''} onChange={(e) => setDraft({ ...draft, newName: e.target.value })} placeholder={kind === 'location' ? 'Name of the new location' : 'Name of the new person'} />
+              ? <div className="blw-newbox">
+                  <input className="input blw-new" autoFocus value={draft.newName || ''} onChange={(e) => setDraft({ ...draft, newName: e.target.value })} placeholder={kind === 'location' ? 'Name of the new location' : 'Name of the new person'} />
+                  {/* what the database keeps (Alex, 8 Dec): saved to the company library too */}
+                  {kind === 'location' ? <>
+                    <input className="input blw-new" value={draft.newInfo?.address || ''} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, address: e.target.value } })} placeholder="Address" />
+                    <div className="blw-new2">
+                      <select className="input blw-new" value={draft.newInfo?.type || 'Interior'} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, type: e.target.value } })} aria-label="Type">{LOC_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+                      <input className="input blw-new" value={draft.newInfo?.contact || ''} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, contact: e.target.value } })} placeholder="Contact person" />
+                      <input className="input blw-new" type="tel" value={draft.newInfo?.phone || ''} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, phone: e.target.value } })} placeholder="Phone" />
+                    </div>
+                  </> : <div className="blw-new2 two">
+                    <input className="input blw-new" type="tel" value={draft.newInfo?.phone || ''} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, phone: e.target.value } })} placeholder="Phone" />
+                    <input className="input blw-new" type="email" value={draft.newInfo?.email || ''} onChange={(e) => setDraft({ ...draft, newInfo: { ...draft.newInfo, email: e.target.value } })} placeholder="Email" />
+                  </div>}
+                  <span className="blw-hint">Saved in this project and in the company Database.</span>
+                </div>
               : <div className="blw-list">{people.length ? people : <span className="blw-empty">{q ? 'Nobody by that name. Press + to add them.' : 'Nothing here yet. Press + to add.'}</span>}</div>}
           </div>
         </Field>
