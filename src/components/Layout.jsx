@@ -168,6 +168,27 @@ export default function Layout() {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // the bar at the foot draws in as the page scrolls down and comes back as it scrolls up, as Instagram's (Alex, 8 Dec)
+  useEffect(() => {
+    const html = document.documentElement
+    let last = 0, raf = 0
+    const posOf = (t) => (t && t !== document && t.scrollHeight > t.clientHeight + 4 ? t.scrollTop : (window.scrollY || document.scrollingElement?.scrollTop || 0))
+    const on = (e) => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        if (!matchMedia('(max-width: 820px)').matches) return html.classList.remove('tab-small')
+        const y = posOf(e.target)
+        const d = y - last
+        if (y < 40) html.classList.remove('tab-small')
+        else if (d > 6) html.classList.add('tab-small')
+        else if (d < -6) html.classList.remove('tab-small')
+        if (Math.abs(d) > 6 || y < 40) last = y
+      })
+    }
+    window.addEventListener('scroll', on, { capture: true, passive: true })
+    return () => { window.removeEventListener('scroll', on, { capture: true }); html.classList.remove('tab-small'); if (raf) cancelAnimationFrame(raf) }
+  }, [])
   // a sideways swipe on a phone: the next or previous tab of a project when one is open; else of the
   // page's own tabs (Organizer's Tasks · Notes · Office, the Database's, Finance's, Settings' chips;
   // Alex, 14 Oct), tapped as if by hand, and past its first or last one the bar's; else of this bar
@@ -284,7 +305,7 @@ export default function Layout() {
         {tabItems.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => (isActive || i.also?.some((p) => pathname.startsWith(p)) ? 'active' : '')}>
             <span className="tab-ico-wrap">{Icon[i.icon]?.()}{i.badge > 0 && <span className="nav-badge">{i.badge}</span>}</span>
-            {i.tabLabel || i.label}
+            <span className="tab-lbl">{i.tabLabel || i.label}</span>
           </NavLink>
         ))}
       </nav>
