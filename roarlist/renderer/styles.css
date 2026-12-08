@@ -316,3 +316,40 @@ html.hub-theme body::before { display: none; }
   html.in-office .main { background: transparent; }
   html.in-office :is(.brand, .side-search, .side .new) { display: none; }
 }
+
+/* RoarList inside the hub on a phone (Alex, 8 Dec: "everything spills out, make it fit the rest of the hub"):
+   the hub's panel already frames it, so no second panel inside; nothing wider than the screen; the hub's pills */
+@media (max-width: 820px) {
+  html.hub-theme, html.hub-theme body { background: transparent; overflow-x: hidden; }
+  html.hub-theme body::before { display: none; }
+  html.hub-theme .app { padding: 0; gap: 0; width: 100%; max-width: 100%; overflow: hidden; }
+  html.hub-theme .app.no-list .side { min-width: 0; max-width: 100%; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; padding: 16px 14px 12px; }
+  html.hub-theme .side > *, html.hub-theme .projects, html.hub-theme .project, html.hub-theme .project .grow { min-width: 0; max-width: 100%; }
+  html.hub-theme .project .grow > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Office's tab already says RoarList: no wordmark here */
+  html.hub-theme .brand { display: none; }
+  /* New shot list as the hub's main pill: slim, no glow */
+  html.hub-theme .side .new { height: 42px; margin: 0 0 10px; border-radius: 999px; font-size: 14.5px; font-weight: 600; box-shadow: none; }
+  /* the search as the hub's search pill; no Ctrl K on a phone */
+  html.hub-theme .side-search { height: 42px; margin: 0 0 14px; border-radius: 999px; }
+  html.hub-theme .side-search kbd { display: none; }
+  html.hub-theme .side-title { margin: 4px 4px 8px; }
+  /* each list a soft tile with a gap, as the hub's rows */
+  html.hub-theme .projects { display: flex; flex-direction: column; gap: 6px; }
+  html.hub-theme .project { border-radius: 16px; padding: 8px; background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); transition: scale .4s cubic-bezier(.25, 1.6, .45, 1), background-color .2s; }
+  html.hub-theme .project:active { scale: .97; transition-duration: .08s; }
+  html.hub-theme .project .cover { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+  /* Open .roarlist a real glass pill (never a word as a button), the gear a round glass icon */
+  html.hub-theme .side-foot { padding: 10px 0 0; gap: 8px; }
+  html.hub-theme .side-foot .link { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; text-decoration: none; color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); font-size: 13.5px; }
+  html.hub-theme .side-foot .tool { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+  @keyframes rl-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+  html.hub-theme .side > :is(.new, .side-search, .side-title) { animation: rl-rise .4s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html.hub-theme .side > .side-search { animation-delay: .04s; }
+  html.hub-theme .project { animation: rl-rise .45s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html.hub-theme .project:nth-child(2) { animation-delay: .05s; }
+  html.hub-theme .project:nth-child(3) { animation-delay: .1s; }
+  html.hub-theme .project:nth-child(n+4) { animation-delay: .15s; }
+}

@@ -10750,3 +10750,6 @@ html[data-theme][data-theme] body .tx-acts > :is(.act-round, .more-btn, button.r
   /* the + Add and ⋯ menus drop open from their button */
   html[data-theme][data-theme] body .ov-menu { transform-origin: top right; animation: pj-chip .3s cubic-bezier(.3, 1.3, .5, 1); }
 }
+
+/* an iframe on an iPhone grows to its content unless held to its box (RoarList spilled past the screen, 8 Dec) */
+.roarme-frame { width: 1px; min-width: 100%; max-width: 100%; }
