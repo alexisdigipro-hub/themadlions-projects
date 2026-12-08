@@ -10165,3 +10165,13 @@ html[data-theme][data-theme] body .b-plus svg { display: block; width: 17px; hei
   html[data-theme][data-theme] body .song-mini-wrap > .song-mini { gap: 14px; align-items: center; height: 32px; }
   html[data-theme][data-theme] body .song-mini-wrap > .song-mini > .player-time { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: auto; margin: 0; line-height: 1; display: inline-flex; align-items: center; gap: 3px; }
 }
+/* The Budget box's head (Alex, 8 Dec): the title in capitals, a touch larger, lined up with the text of the frame under
+   it; the + as big as the other round buttons; + · fold · drag, the drag at the far right. The amount card and the
+   lines below it are one frame. */
+html[data-theme][data-theme] body .fold[data-box=budget] .ov-sec-head h3 { padding-left: 21px; font-size: 17px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme][data-theme] body .fold[data-box=budget] .b-plus { width: 38px; height: 38px; }
+html[data-theme][data-theme] body .fold[data-box=budget] .fold-tools .box-grip { order: 2; }
+html[data-theme][data-theme] body .budget .budget-card:has(+ .topsheet) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; box-shadow: none; }
+html[data-theme][data-theme] body .budget .budget-card + .topsheet { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid var(--line-soft); box-shadow: none; }
+/* Locations across the whole width of the project page, not half a column (Alex, 8 Dec) */
+@media (min-width: 1200px) { html[data-theme][data-theme] body .overview > .people-db > .fold[data-box='db-locations'] { grid-column: 1 / -1; } }
