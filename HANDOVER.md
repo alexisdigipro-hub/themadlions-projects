@@ -2518,3 +2518,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec, phone Home: project tiles made light (no backdrop blur, grey only on the picture, no lasting animation layers, no noise texture, tiles out of sight not drawn) after iPhone Safari closed the page going to Delivered ("A problem repeatedly occurred", out of memory). Desktop unchanged.
 
 - 8 Dec, computer too: a task's list colour is the ring of its tick circle (line only), no colour wash over the task.
+
+- 8 Dec: Active / Delivered / All show the number only on the chosen one, on a phone and a computer (the phone rule had been lost by mistake in #1457).

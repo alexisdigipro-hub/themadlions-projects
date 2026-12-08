@@ -10100,3 +10100,6 @@ html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) { ba
   html[data-theme][data-theme] body .ptile-grid > .ptile:nth-child(-n+8) { animation: hm-rise .45s cubic-bezier(.2, .8, .2, 1) backwards; }
   html[data-theme][data-theme] body .ptile:hover .ptile-cover, html[data-theme][data-theme] body .ptile .ptile-cover { transform: none; transition: none; }
 }
+/* Active | Delivered | All: only the chosen one shows its number, on a phone and a computer (Alex, 8 Dec) */
+html[data-theme][data-theme] body .home-status button small { display: none; }
+html[data-theme][data-theme] body .home-status button.on small { display: inline; }
