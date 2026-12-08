@@ -10103,3 +10103,16 @@ html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) { ba
 /* Active | Delivered | All: only the chosen one shows its number, on a phone and a computer (Alex, 8 Dec) */
 html[data-theme][data-theme] body .home-status button small { display: none; }
 html[data-theme][data-theme] body .home-status button.on small { display: inline; }
+/* The task's coloured tick ring in a metallic fall of its colour, phone and computer (Alex, 8 Dec): the ring is a
+   conic gradient cut to its line by a mask, so the inside stays empty; a done task fills with the same metal */
+html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm) {
+  border: 2px solid transparent;
+  background: conic-gradient(from 200deg, var(--tint), color-mix(in srgb, var(--tint) 45%, #fff) 18%, var(--tint) 34%, color-mix(in srgb, var(--tint) 55%, #000) 60%, color-mix(in srgb, var(--tint) 70%, #fff) 82%, var(--tint)) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+}
+html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm):hover:not(:disabled) { opacity: .8; }
+html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) {
+  -webkit-mask: none; mask: none; border-color: transparent;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat, conic-gradient(from 200deg, var(--tint), color-mix(in srgb, var(--tint) 45%, #fff) 18%, var(--tint) 34%, color-mix(in srgb, var(--tint) 55%, #000) 60%, color-mix(in srgb, var(--tint) 70%, #fff) 82%, var(--tint)) border-box;
+}

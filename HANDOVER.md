@@ -2520,3 +2520,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec, computer too: a task's list colour is the ring of its tick circle (line only), no colour wash over the task.
 
 - 8 Dec: Active / Delivered / All show the number only on the chosen one, on a phone and a computer (the phone rule had been lost by mistake in #1457).
+
+- 8 Dec: the task's coloured tick ring is a metallic fall of its colour (conic gradient, cut to the line by a mask), phone and computer; a done task fills with the same metal.
