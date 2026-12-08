@@ -184,14 +184,80 @@ function Reader({ row, onGone, onClose }) {
   )
 }
 
+/* RoarMail's filter bar (Alex, 8 Dec: "the filters we have in RoarMail, in the Mail Archive too"): one capsule of
+   round signs, the chosen ones lit; the funnel, the sort and the day open a small menu under them */
+const sv = (d) => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+const FI = {
+  unread: sv(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></>),
+  star: sv(<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />),
+  clip: sv(<path d="m20 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" />),
+  threads: sv(<path d="M5 5h14v10H10l-4 4v-4H5z" />),
+  funnel: sv(<path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z" />),
+  day: sv(<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>),
+  sort: sv(<path d="M7 5v14M4 16l3 3 3-3M14 7h6M14 12h4.5M14 17h3" />),
+  person: sv(<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r=".6" fill="currentColor" /></>),
+  select: sv(<path d="m5 12.5 4.5 4.5L19 7.5" />),
+}
+const SORTS = [['date', 'Date'], ['sender', 'Sender'], ['subject', 'Subject'], ['size', 'Size']]
+function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
+  const [menu, setMenu] = useState('')
+  const dayRef = useRef(null)
+  const n = (f.promos ? 1 : 0)
+  const btn = (key, icon, title, on, onClick, badge) => (
+    <button key={key} type="button" className={`ma-fb-btn ${on ? 'on' : ''}`} title={title} aria-label={title} aria-pressed={!!on} onClick={onClick}>
+      {icon}{badge ? <span className="ma-fb-badge">{badge}</span> : null}
+    </button>
+  )
+  return (
+    <div className="ma-fb">
+      {btn('unread', FI.unread, 'Unread only', f.unread, () => set({ unread: !f.unread }))}
+      {btn('star', FI.star, 'Starred only', f.starred, () => set({ starred: !f.starred }))}
+      {btn('clip', FI.clip, 'With attachments only', f.files, () => set({ files: !f.files }))}
+      {btn('threads', FI.threads, 'Conversations only (with replies)', f.threads, () => set({ threads: !f.threads }))}
+      <span className="ma-fb-sep" />
+      {btn('funnel', FI.funnel, 'Filters', n > 0 || menu === 'funnel', () => setMenu(menu === 'funnel' ? '' : 'funnel'), n || 0)}
+      <span className="ma-fb-wrap">
+        {btn('day', FI.day, f.day ? `Mail from ${f.day}` : 'Mail from one day', !!f.day, () => { try { dayRef.current?.showPicker() } catch { dayRef.current?.focus() } })}
+        <input ref={dayRef} className="ma-fb-day" type="date" value={f.day || ''} onChange={(e) => set({ day: e.target.value })} aria-label="Mail from one day" />
+      </span>
+      {btn('sort', FI.sort, 'Sort', menu === 'sort' || (f.sort && f.sort !== 'date') || f.oldest, () => setMenu(menu === 'sort' ? '' : 'sort'))}
+      <span className="ma-fb-sep" />
+      {btn('person', FI.person, f.from ? 'Back to the list' : 'Pick a message: shows all mail with its sender', pickOn || !!f.from, () => { if (f.from) { set({ from: '' }); setPickOn(false) } else setPickOn(!pickOn) })}
+      {btn('select', FI.select, 'Select', selOn, () => setSelOn(!selOn))}
+      {menu && <div className="ma-fb-veil" onClick={() => setMenu('')} />}
+      {menu === 'funnel' && (
+        <div className="ma-fb-menu">
+          {[['', 'None'], ['only', 'Promotions only (newsletters and no-reply)'], ['hide', 'Hide promotions']].map(([k, l]) => (
+            <button key={k} type="button" className={(f.promos || '') === k ? 'on' : ''} onClick={() => { set({ promos: k }); setMenu('') }}>{l}</button>
+          ))}
+        </div>
+      )}
+      {menu === 'sort' && (
+        <div className="ma-fb-menu">
+          {SORTS.map(([k, l]) => <button key={k} type="button" className={(f.sort || 'date') === k ? 'on' : ''} onClick={() => set({ sort: k })}>{l}</button>)}
+          <hr />
+          <button type="button" className={!f.oldest ? 'on' : ''} onClick={() => set({ oldest: false })}>Descending</button>
+          <button type="button" className={f.oldest ? 'on' : ''} onClick={() => set({ oldest: true })}>Ascending</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function MailArchive() {
   const user = useCurrentUser()
   const mobile = useIsMobile()
+  const toast = useToast()
   const [jobs, setJobs] = useState([])
   const [years, setYears] = useState([])
   const [at, setAt] = useState('')
   const [unfold, setUnfold] = useState(new Set())
-  const [f, setF] = useState({ q: '', year: '', files: false, oldest: false })
+  const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '' })
+  const [pickOn, setPickOn] = useState(false)
+  const [selOn, setSelOn] = useState(false)
+  const [sel, setSel] = useState(new Set())
+  const [selSure, setSelSure] = useState(0)
+  const [fromName, setFromName] = useState('')
   const [rows, setRows] = useState(null)
   const [total, setTotal] = useState(0)
   const [err, setErr] = useState('')
@@ -246,6 +312,23 @@ export default function MailArchive() {
   const pick = (key) => { setAt(key); setF((o) => ({ ...o, year: '' })); setOpen(null) }
   const fold = (k) => setUnfold((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x })
   const working = jobs.filter((j) => j.state !== 'done')
+  const tap = (r) => {
+    if (selOn) { setSel((o) => { const x = new Set(o); if (x.has(r.id)) x.delete(r.id); else x.add(r.id); return x }); setSelSure(0); return }
+    if (pickOn) { setFromName(r.from_name || r.from_addr); set({ from: r.from_addr }); setPickOn(false); return }
+    setOpen(r)
+  }
+  const removeSel = async () => {
+    if (selSure < 2) { setSelSure(selSure + 1); return }
+    const ids = [...sel]; let done = 0
+    for (let i = 0; i < ids.length; i += 4) {
+      const part = ids.slice(i, i + 4)
+      const ok = await Promise.all(part.map((id) => call('remove', { id }).then(() => id).catch(() => null)))
+      done += ok.filter(Boolean).length
+      setRows((r) => (r || []).filter((x) => !ok.includes(x.id)))
+    }
+    setTotal((t) => Math.max(0, t - done)); setSel(new Set()); setSelSure(0)
+    toast(done === ids.length ? `Deleted ${done} from the archive.` : `Deleted ${done} of ${ids.length}.`, done === ids.length ? 'ok' : 'error')
+  }
   const gone = (id) => { setRows((r) => (r || []).filter((x) => x.id !== id)); setTotal((t) => Math.max(0, t - 1)); setOpen(null) }
 
   const k0 = email ? kindOf(email) : null
@@ -290,12 +373,21 @@ export default function MailArchive() {
           <h1>{k0 && <span className="rem-head-emoji"><Sign email={email} big /></span>}{title}</h1>
           <div className="ma-head-sub">{total.toLocaleString('en-GB')} {total === 1 ? 'mail' : 'mails'}{f.year ? ` in ${f.year}` : ''}{k0 ? ` · ${email}` : ''}</div>
         </div>
-        <span className="segmented rem-sort">
-          <button type="button" className={!f.oldest ? 'on' : ''} onClick={() => set({ oldest: false })}>Newest</button>
-          <button type="button" className={f.oldest ? 'on' : ''} onClick={() => set({ oldest: true })}>Oldest</button>
-          <button type="button" className={f.files ? 'on' : ''} onClick={() => set({ files: !f.files })}>With files</button>
-        </span>
+        <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />
       </div>
+      {(pickOn || f.from) && (
+        <div className="ma-chipline">
+          {f.from ? <span className="ma-fchip">All mail with <b>{fromName || f.from}</b><button type="button" aria-label="Back to the list" onClick={() => { set({ from: '' }); setPickOn(false) }}>×</button></span>
+            : <span className="ma-hint">Pick a message: shows all mail with its sender</span>}
+        </div>
+      )}
+      {selOn && (
+        <div className="ma-chipline">
+          <span className="ma-hint">{sel.size ? `${sel.size} selected` : 'Tap mails to select them'}</span>
+          {rows?.length > 0 && <button type="button" className="rem-head-btn ma-btn" onClick={() => setSel(new Set(sel.size === rows.length ? [] : rows.map((r) => r.id)))}>{sel.size === rows.length ? 'None' : 'All'}</button>}
+          {sel.size > 0 && <button type="button" className={`rem-head-btn ma-btn ${selSure ? 'danger' : ''}`} onClick={removeSel}>{selSure === 0 ? `Delete ${sel.size}` : selSure === 1 ? 'Delete for ever?' : `Yes, delete ${sel.size}`}</button>}
+        </div>
+      )}
       <div className="rem-scroll">
         {err && <p className="ma-err">{err}</p>}
         {rows === null && !err && <div className="ma-skel list"><i /><i /><i /><i /><i /></div>}
@@ -308,8 +400,8 @@ export default function MailArchive() {
                 const k = kindOf(r.email)
                 const name = r.from_name || r.from_addr || 'Unknown'
                 return (
-                  <li key={r.id} className={`rem-task ma-row ${open?.id === r.id ? 'on' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }} onClick={() => setOpen(r)}>
-                    <Face name={name} />
+                  <li key={r.id} className={`rem-task ma-row ${open?.id === r.id ? 'on' : ''} ${selOn ? 'selecting' : ''} ${sel.has(r.id) ? 'picked' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }} onClick={() => tap(r)}>
+                    {selOn ? <span className={`ma-tick ${sel.has(r.id) ? 'on' : ''}`} aria-hidden="true" /> : <Face name={name} />}
                     <div className="rem-task-main">
                       <div className="rem-task-title ma-row-top"><b className="ma-from">{name}</b><span className="ma-date">{short(r.sent_at)}</span></div>
                       <div className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</div>
