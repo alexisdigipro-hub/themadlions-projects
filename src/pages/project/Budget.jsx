@@ -9,7 +9,7 @@ import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
 import PaymentModal, { BulkPaymentModal } from '../../components/PaymentModal.jsx'
-import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, syncLineWorklog, dropLineWorklog } from '../../lib/budget.js'
+import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog } from '../../lib/budget.js'
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
@@ -395,7 +395,7 @@ function BudgetPage({ slotOver }) {
               <tr>
                 {editable && <th className="grip no-print" />}
                 {canPay && openIds.length > 0 && <th className="pick no-print">{openIds.length > 0 && <label className="b-tick"><input type="checkbox" checked={allPicked} onChange={(e) => togglePick(openIds, e.target.checked)} aria-label="Select every unpaid line" title="Select every unpaid line" /></label>}</th>}
-                <th>Item</th><th>Name</th><th className="num">Amount</th>{anyVat && <th>VAT</th>}<th className="num">Paid</th>{anyOpen && <th className="num">Balance</th>}{editable && <th className="no-print" />}
+                <th>Name</th><th>Item</th><th className="num">Amount</th>{anyVat && <th>VAT</th>}<th className="num">Paid</th>{anyOpen && <th className="num">Balance</th>}{editable && <th className="no-print" />}
               </tr>
             </thead>
             <tbody>
@@ -407,14 +407,23 @@ function BudgetPage({ slotOver }) {
                     </td>
                   )}
                   {canPay && openIds.length > 0 && <td className="pick no-print">{payable(l) && <label className="b-tick"><input type="checkbox" checked={picked.includes(l.id)} onChange={(e) => togglePick([l.id], e.target.checked)} aria-label={`Select ${l.description} to pay`} /></label>}</td>}
-                  <td className="b-item" onClick={editable ? () => setDraft({ ...l, kind: kindOf(l, project.contacts) }) : undefined}>
-                    <span className="b-cat"><i />{l.category}</span>
-                    {l.description && l.description.trim().toLowerCase() !== String(l.category || '').trim().toLowerCase() && <span className="b-desc">{l.description}</span>}
-                    {l.receipt && <button type="button" className="receipt-chip no-print" onClick={() => setViewReceipt(l.receipt)} title="Open the receipt">🧾<span>Receipt</span></button>}
-                    {l.reimburse && l.memberId && <span className="receipt-refund">refund</span>}
+                  {/* Name first, then the item (Alex, 8 Dec); a line with nobody (props, expenses) shows what it is there */}
+                  <td className="b-name" onClick={editable ? () => setDraft({ ...l, kind: kindOf(l, project.contacts) }) : undefined}>
+                    {(() => {
+                      const who = payeeOf(l)
+                      const what = String(l.description || '').split(' | ')[0].trim()
+                      const extra = what && what.toLowerCase() !== String(l.category || '').trim().toLowerCase() ? what : ''
+                      return who
+                        ? <>{who}{l.memberId ? ' (team)' : l.contactId ? ` (${contactKind(l.contactId) || 'crew'})` : l.locationId ? ' (location)' : ''}{extra && <div className="muted small">{extra}</div>}</>
+                        : <span>{extra}</span>
+                    })()}
                     {l.notes && <div className="muted small">{l.notes}</div>}
                   </td>
-                  <td>{l.vendor}{l.vendor && (l.memberId ? ' (team)' : l.contactId ? ` (${contactKind(l.contactId) || 'crew'})` : l.locationId ? ' (location)' : '')}</td>
+                  <td className="b-item" onClick={editable ? () => setDraft({ ...l, kind: kindOf(l, project.contacts) }) : undefined}>
+                    <span className="b-cat"><i />{l.category}</span>
+                    {l.receipt && <button type="button" className="receipt-chip no-print" onClick={(e) => { e.stopPropagation(); setViewReceipt(l.receipt) }} title="Open the receipt">🧾<span>Receipt</span></button>}
+                    {l.reimburse && l.memberId && <span className="receipt-refund">refund</span>}
+                  </td>
                   <td className="num">{money(lineTotal(l), cur)}</td>
                   {anyVat && <td className="muted small">{Number(l.vatPct) > 0 && <span title={`${money(lineEstimate(l), cur)} + ${l.vatPct}% VAT`}>VAT included</span>}</td>}
                   <td className="num">{!anyOpen && (l.payments?.length || selfPaid(l)) && <i className="b-ok" title="Settled" />}{l.payments?.length ? <>{money(linePaid(l), cur)}{lineBalance(l) > 0 && l.payments.some((p) => p.kind === 'advance') && <div className="muted small">advance</div>}</> : selfPaid(l) ? <span title={`${l.vendor || 'They'} marked this paid in My Finance. No payment is recorded in Finance yet: Pay records it there.`}>{money(lineEstimate(l), cur)}<div className="muted small">marked by them</div></span> : l.actual !== '' && l.actual != null && Number(l.actual) ? money(l.actual, cur) : ''}</td>
