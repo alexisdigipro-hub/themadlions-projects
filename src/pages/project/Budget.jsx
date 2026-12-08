@@ -175,8 +175,11 @@ function BudgetPage({ slotOver }) {
   const locOnProject = new Set((project.locations || []).map((l) => l.libraryId).filter(Boolean))
   const libLocs = (state.library?.locations || []).filter((l) => !locOnProject.has(l.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
   // the kinds of expense offered in a new line (Alex, 8 Dec), and his own added to them, kept in Settings
-  const expenseTypes = [...new Set([...EXPENSE_TYPES, ...(state.settings?.budgetExpenseTypes || [])])]
-  const addExpenseType = (name) => update((s) => { s.settings = s.settings || {}; const l = s.settings.budgetExpenseTypes || []; if (!l.includes(name) && !EXPENSE_TYPES.includes(name)) s.settings.budgetExpenseTypes = [...l, name]; return s })
+  const hiddenExp = state.settings?.budgetExpenseHidden || []
+  const expenseTypes = [...new Set([...EXPENSE_TYPES, ...(state.settings?.budgetExpenseTypes || [])])].filter((x) => !hiddenExp.includes(x))
+  // an × on each kind takes it off the list, the usual ones too (Alex, 8 Dec); lines already made keep their words
+  const dropExpenseType = (name) => update((s) => { s.settings = s.settings || {}; s.settings.budgetExpenseTypes = (s.settings.budgetExpenseTypes || []).filter((x) => x !== name); if (EXPENSE_TYPES.includes(name)) s.settings.budgetExpenseHidden = [...new Set([...(s.settings.budgetExpenseHidden || []), name])]; return s })
+  const addExpenseType = (name) => update((s) => { s.settings = s.settings || {}; s.settings.budgetExpenseHidden = (s.settings.budgetExpenseHidden || []).filter((x) => x !== name); const l = s.settings.budgetExpenseTypes || []; if (!l.includes(name) && !EXPENSE_TYPES.includes(name)) s.settings.budgetExpenseTypes = [...l, name]; return s })
   const contactKind = (id) => (project.contacts || []).find((c) => c.id === id)?.kind
   const toast = useToast()
   const editable = canEdit('budget')
@@ -412,7 +415,8 @@ function BudgetPage({ slotOver }) {
                     {(() => {
                       const who = payeeOf(l)
                       const what = String(l.description || '').split(' | ')[0].trim()
-                      const extra = what && what.toLowerCase() !== String(l.category || '').trim().toLowerCase() ? what : ''
+                      const cat = itemOf(l, project.contacts)
+                      const extra = what && what.toLowerCase() !== cat.trim().toLowerCase() ? what : ''
                       return who
                         ? <>{who}{l.memberId ? ' (team)' : l.contactId ? ` (${contactKind(l.contactId) || 'crew'})` : l.locationId ? ' (location)' : ''}{extra && <div className="muted small">{extra}</div>}</>
                         : <span>{extra}</span>
@@ -420,7 +424,7 @@ function BudgetPage({ slotOver }) {
                     {l.notes && <div className="muted small">{l.notes}</div>}
                   </td>
                   <td className="b-item" onClick={editable ? () => setDraft({ ...l, kind: kindOf(l, project.contacts) }) : undefined}>
-                    <span className="b-cat"><i />{l.category}</span>
+                    <span className="b-cat"><i />{itemOf(l, project.contacts)}</span>
                     {l.receipt && <button type="button" className="receipt-chip no-print" onClick={(e) => { e.stopPropagation(); setViewReceipt(l.receipt) }} title="Open the receipt">🧾<span>Receipt</span></button>}
                     {l.reimburse && l.memberId && <span className="receipt-refund">refund</span>}
                   </td>
@@ -487,7 +491,7 @@ function BudgetPage({ slotOver }) {
           }
         >
           <LineWho draft={draft} setDraft={setDraft} isNew={isNewLine} admin={admin} payTeam={payTeam} cast={cast} crew={crew} libCast={libCast} libCrew={libCrew} locations={locations} libLocs={libLocs}
-            categories={CATEGORIES} expenseTypes={expenseTypes} onAddExpense={addExpenseType} lastLineOf={lastLineOf} workDate={() => projectWorkDate(project)} />
+            categories={CATEGORIES} expenseTypes={expenseTypes} onAddExpense={addExpenseType} onDropExpense={dropExpenseType} lastLineOf={lastLineOf} workDate={() => projectWorkDate(project)} />
           {draft.memberId && (
             <Field label="Work date" hint={`Goes into ${team.find((u) => u.id === draft.memberId)?.name || 'their'} My Finance${draft.date ? ` on ${fmtDate(draft.date)}` : ', dated today'}.`}><Input type="date" value={draft.date || ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></Field>
           )}
@@ -524,12 +528,13 @@ export function catFor(d, cats) {
   const pick = (list) => list.find((c) => cats.includes(c))
   if (d.kind === 'location') return pick(['Locations', 'Location', 'Studio']) || 'Locations'
   if (d.kind === 'props') return pick(['Props', 'Art & set', 'Art Set Design']) || 'Props'
-  if (d.kind === 'expense') return pick([...(EXP_CAT[d.description] || []), d.description]) || d.description || 'Misc'
+  if (d.kind === 'expense') return 'Expenses' // the item reads Expenses, the kind of expense is the line's name (Alex, 8 Dec)
   return d.category
 }
 // the Finance column a payment on such a line lands in, whatever the categories are called in Settings
 const EXP_FIN = { Transport: 'Transport', Accommodation: 'Travel', 'Food & coffee': 'Catering', 'Equipment rental': 'Equipment rental', Wardrobe: 'Wardrobe & makeup' }
 export const finFor = (d) => (d.kind === 'location' ? 'Locations & permits' : d.kind === 'props' ? 'Art & props' : d.kind === 'expense' ? EXP_FIN[d.description] || 'Other expense' : '')
+export const itemOf = (l, contacts) => (kindOf(l, contacts) === 'expense' && (l.kind === 'expense' || EXPENSE_TYPES.includes(l.description)) ? 'Expenses' : String(l.category || ''))
 export const kindOf = (l, contacts = []) => {
   if (l.kind) return l.kind
   if (l.locationId) return 'location'
@@ -540,7 +545,7 @@ export const kindOf = (l, contacts = []) => {
   return 'crew'
 }
 
-function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, libCrew, locations, libLocs, categories, expenseTypes, onAddExpense, lastLineOf, workDate }) {
+function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, libCrew, locations, libLocs, categories, expenseTypes, onAddExpense, onDropExpense, lastLineOf, workDate }) {
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
   const [own, setOwn] = useState('')
@@ -604,7 +609,12 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
       {kind === 'expense' && (
         <Field label="Expense">
           <div className="blw-chips">
-            {expenseTypes.map((x) => <button key={x} type="button" className={draft.description === x ? 'on' : ''} onClick={() => setDraft({ ...draft, description: x })}>{x}</button>)}
+            {expenseTypes.map((x) => (
+              <span key={x} className={`blw-chip${draft.description === x ? ' on' : ''}`}>
+                <button type="button" onClick={() => setDraft({ ...draft, description: x })}>{x}</button>
+                <button type="button" className="blw-x" onClick={() => { onDropExpense(x); if (draft.description === x) setDraft({ ...draft, description: '' }) }} aria-label={`Remove ${x}`} title={`Remove ${x}`}><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              </span>
+            ))}
             <span className="blw-own">
               <input className="input" value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && own.trim()) { e.preventDefault(); onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') } }} placeholder="Another kind" aria-label="Another kind of expense" />
               <button type="button" className="ov-round blw-add" disabled={!own.trim()} onClick={() => { onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') }} aria-label="Add this kind"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>

@@ -2548,3 +2548,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: Budget line buttons: Pay a glass pill as tall as ⋯, level; pick circles aligned with the header's; the head has + (Add line) and a receipt icon (Add receipt) side by side, then fold, then drag; no "No budget lines yet" notice. Locations have a bin (clears the place from shooting days and unlinks budget lines, which keep the name).
 
 - 8 Dec: deleting a budget line also takes out of the project the crew or cast member, the team member's project entry, or the location, when it was their last line (Alex: "whatever I take out of the budget leaves the project too"); the line's Crew list no longer shows team members twice (once as team, once as project).
+
+- 8 Dec: expense lines read Expenses in the Item column (their kind, e.g. Φαγητό, is the name); every kind of expense chip has an × that takes it off the list, the usual ones too (settings.budgetExpenseHidden; adding one again brings it back).
