@@ -2559,3 +2559,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: the empty song player fills the frame to the right, its dots keep 18px of air at both ends of the capsule.
 - 8 Dec: a new person or location made with + in a budget line's window goes into the company Database too (libraryId tied), with Phone / Email for people and Address, Type, Contact, Phone for places; the search field clearer.
 - 8 Dec: on the Overview Cast, Crew and Locations are one box, Team & Locations (People.jsx TeamBox): one slim row each, only to be seen (a person opens their card without Edit, a place opens the map); no Add / From library / Edit / Delete there and no add pills: they are entered from the budget's Add line. The Database page keeps its own boxes.
+- 8 Dec: every Overview box's head in one order, from the right: grip, fold arrow, then the box's own buttons (styles.css end, all .fold .fold-tools).
