@@ -10185,7 +10185,7 @@ html[data-theme][data-theme] body .ov-round.ov-status:active { transform: scale(
 html[data-theme][data-theme] body .ov-round.ov-status svg { width: 18px; height: 18px; fill: none !important; stroke: currentColor !important; }
 html[data-theme][data-theme] body .ov-round.ov-status { width: 38px; height: 38px; min-height: 0; padding: 0; display: inline-grid; place-items: center; }
 /* the amount card inside the lines' frame: one frame, the card's own frame off, a hairline under it (Alex, 8 Dec) */
-html[data-theme][data-theme] body .budget .topsheet > .budget-card { margin: 0 0 6px; padding: 4px 4px 18px; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme][data-theme] body .budget .topsheet > .budget-card.panel { margin: 0 0 6px !important; padding: 4px 4px 18px !important; border: 0 !important; border-bottom: 1px solid var(--line-soft) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html[data-theme][data-theme] body .budget .topsheet > .budget-card::before, html[data-theme][data-theme] body .budget .topsheet > .budget-card::after { display: none; }
 /* the new line's steps (Alex, 8 Dec) */
 .blw { display: flex; flex-direction: column; gap: var(--wg, 14px); }
@@ -10224,3 +10224,25 @@ html[data-theme][data-theme] body .year-head::before, html[data-theme][data-them
 html[data-theme][data-theme] body .year-head::before { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 22%, transparent)); }
 html[data-theme][data-theme] body .year-head::after { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 22%, transparent), transparent); }
 html[data-theme][data-theme] body .year-group:first-child .year-head { margin-top: 4px; }
+
+/* the new line's form keeps its gaps (Alex, 8 Dec: "everything rides on everything"): the steps' block keeps the same
+   room before the fields after it */
+html[data-theme][data-theme] body .modal .blw { margin-bottom: var(--wg, 14px); }
+html[data-theme][data-theme] body .modal .blw > .field, html[data-theme][data-theme] body .modal .blw + .field { margin: 0; }
+html[data-theme][data-theme] body .modal .blw + .field { margin-bottom: var(--wg, 14px); }
+/* the new line's form, second pass (Alex, 8 Dec: "things ride on each other, the + sits low, not aligned"): every
+   box 12px apart like the rest of the window, the search and Another kind as real soft fields, the + an icon centred
+   in its circle and level with the field beside it */
+html[data-theme][data-theme] body .modal .blw { gap: 0; margin: 0 0 12px; }
+html[data-theme][data-theme] body .modal .blw > * { margin: 0 !important; }
+html[data-theme][data-theme] body .modal .blw > * + * { margin-top: 12px !important; }
+html[data-theme][data-theme] body .modal .blw + .field { margin: 0 0 12px !important; }
+html[data-theme][data-theme] body .modal .blw .blw-search > .input, html[data-theme][data-theme] body .modal .blw .blw-own > .input, html[data-theme][data-theme] body .modal .blw .blw-new { height: 38px; padding: 0 16px; border: 1px solid var(--line-soft) !important; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent) !important; box-shadow: none !important; color: var(--text); font-size: 14px; }
+html[data-theme][data-theme] body .modal .blw .blw-own > .input { height: 34px; width: 170px; }
+html[data-theme][data-theme] body .modal .blw .blw-search, html[data-theme][data-theme] body .modal .blw .blw-own { align-items: center; }
+html[data-theme][data-theme] body .modal .blw .blw-add { display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 0; }
+html[data-theme][data-theme] body .modal .blw .blw-add svg { display: block; width: 16px; height: 16px; fill: none !important; stroke: currentColor !important; }
+html[data-theme][data-theme] body .modal .blw .blw-pick { gap: 10px; margin-top: 6px; }
+html[data-theme][data-theme] body .modal .blw .blw-kinds, html[data-theme][data-theme] body .modal .blw .blw-chips { margin-top: 6px; }
+html[data-theme][data-theme] body .modal .blw .blw-search > .input, html[data-theme][data-theme] body .modal .blw .blw-new { height: 38px !important; min-height: 38px; }
+html[data-theme][data-theme] body .modal .blw .blw-own > .input { height: 34px !important; min-height: 34px; }

@@ -4,7 +4,7 @@
    the team who worked on it, you can see them in the budget"), each under the line's category, in the order of the
    categories in Settings > Budget, then the project's crew grouped by role in the order of a film's credits, two
    people in the same role on one line. Placeholders (a name with TBC in it) and the client's own people stay out. */
-import { budgetCategories, finCatFor } from './budgetCats.js'
+import { budgetCategories, finCatFor, finCatOfLine } from './budgetCats.js'
 import { payeeOf } from './budget.js'
 
 // the order the crew's departments come in, the way credits are usually read
@@ -64,7 +64,7 @@ export function creditsFromProject(project, company = '', { users = [], settings
     if (l.memberId) return true
     if (!payeeOf(l) || /credit|licen|software/i.test(l.category || '')) return false
     if (l.contactId && people.find((c) => c.id === l.contactId)?.kind === 'cast') return false
-    return ['crew', 'post-production', 'postproduction'].includes(finCatFor(settings, l.category).toLowerCase().replace(/\s+/g, ''))
+    return ['crew', 'post-production', 'postproduction'].includes(finCatOfLine(settings, l).toLowerCase().replace(/\s+/g, ''))
   }
   const rankOf = (cat, i) => 10 + (cats.indexOf(cat) < 0 ? cats.length : cats.indexOf(cat)) * 1000 + i
   ;(project.budget?.lines || []).filter(credited).forEach((l, i) => {

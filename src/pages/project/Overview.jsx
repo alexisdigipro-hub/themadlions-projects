@@ -331,7 +331,7 @@ export default function Overview() {
                   : project.status !== 'Delivered' && can(user, 'projects', 'edit') && (project.roarme?.request
                     ? <span className="add-pill ov-roar wait">{ROAR_I}<span className="ov-gold">Creating <b>PRO</b>jects…</span></span>
                     : <button type="button" className="add-pill ov-roar" onClick={() => { edit((p) => { p.roarme = { request: new Date().toISOString(), by: user?.name || '' } }); toast('The group is being made in RoarMe', 'ok') }}>{ROAR_I}<span className="ov-gold">Create <b>PRO</b>jects</span></button>))}
-                {(adds.length > 0 || sections.includes('people')) && (
+                {adds.length > 0 && (
                   <span className="ov-menu-wrap">
                     <button type="button" className={`add-pill ov-add${menu === 'add' ? ' on' : ''}`} onClick={() => setMenu(menu === 'add' ? '' : 'add')} aria-expanded={menu === 'add'}>{ADD_ICONS.plus}<span>Add</span></button>
                     {menu === 'add' && (
@@ -345,11 +345,6 @@ export default function Overview() {
                           {adds.some(([k]) => ['song', 'script', 'paste'].includes(k)) && <>
                             <span className="ov-menu-head">Song &amp; script</span>
                             <div className="ov-menu-grid">{adds.filter(([k]) => ['song', 'script', 'paste'].includes(k)).map(([k, label]) => <button key={k} type="button" className="add-pill" onClick={() => begin(k)}>{ADD_ICONS[k]}<span>{label}</span></button>)}</div>
-                          </>}
-                          {sections.includes('people') && <>
-                            <span className="ov-menu-head">People, places &amp; gear</span>
-                            {/* the Project Database's Add crew / Add cast / Add location / Add item (People.jsx, through a portal) */}
-                            <div className="ov-menu-grid" ref={setPillSlot} />
                           </>}
                         </div>
                       </>

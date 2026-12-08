@@ -4,7 +4,7 @@ import { today, useStore } from '../lib/store.jsx'
 import { ordinoDates } from '../lib/shootDays.js'
 import { DOCS, METHODS, emptyTx, money } from '../lib/finance.js'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
-import { finCatFor } from '../lib/budgetCats.js'
+import { finCatFor, finCatOfLine } from '../lib/budgetCats.js'
 
 
 /* A payment's date starts as the project's shoot day (Alex, 26 Nov: "the shoot date from the start"): the first shoot
@@ -17,7 +17,7 @@ export function recordPayment(s, { projectId, lineId, amount, date, method, doc,
   const line = p?.budget?.lines?.find((l) => l.id === lineId)
   if (!p || !line) return null
   const tx = emptyTx('expense', {
-    date, projectId, category: finCatFor(s.settings, line.category), description: `${line.description}${note ? ` · ${note}` : ''}`, party: payeeOf(line),
+    date, projectId, category: finCatOfLine(s.settings, line), description: `${line.description}${note ? ` · ${note}` : ''}`, party: payeeOf(line),
     net: Number(amount), vatPct: Number(vatPct) || 0, status: 'paid', paidOn: date, doc, docNumber, method, budgetLineId: line.id, syncBudget: false,
   })
   s.finance.transactions.push(tx)
