@@ -192,7 +192,6 @@ export default function Overview() {
   useEffect(() => { if (!supabase) return; supabase.rpc('hub_has_app').then(({ data }) => setHubApp(data === true), () => {}) }, [])
   const [ordinoOpen, setOrdinoOpen] = useState(false)
   const [receiptOpen, setReceiptOpen] = useState(false)
-  const myReceipts = (project.budget?.lines || []).filter((l) => l.receipt && l.receipt.addedBy === user?.id).length
   // the project's ordinos in Roardino (23 Oct) by date, and the one to name on the button: the next to come, else the last
   const [ordinoDays, setOrdinoDays] = useState([])
   useEffect(() => {
@@ -477,17 +476,7 @@ export default function Overview() {
         {ordinoOpen && <RoardinoPage project={project.id} see className="in-modal" />}
       </Modal>
 
-      {/* Add receipt for the team, not administrators (Alex, 10 Oct): the same box as the Ordino button,
-          opening the Budget tab's receipt form */}
-      {user?.role !== 'admin' && (
-        <button type="button" className="panel ordino-btn receipt-btn" data-box="receipt" onClick={() => setReceiptOpen(true)}>
-          <span className="ordino-btn-text">
-            <strong>Add receipt</strong>
-            <span>{myReceipts ? `${myReceipts} added by you · paid for something? Photograph it` : `Paid for something on ${project.title}? Photograph it`}</span>
-          </span>
-          <span className="ordino-btn-go" aria-hidden="true">›</span>
-        </button>
-      )}
+      {/* the Add receipt box left the page (Alex, 8 Dec) */}
       {receiptOpen && <ReceiptModal project={project} groups={groupPairs(state.settings, project.budget?.lines || [])} onClose={() => setReceiptOpen(false)} />}
 
       {can(user, 'tasks') && <Fold k="tasks" title="Tasks"><Tasks hideEmpty startSignal={start.task} /></Fold>}
