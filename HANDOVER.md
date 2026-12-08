@@ -2568,3 +2568,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: the Add receipt box (for non-admins) left the project Overview.
 - 8 Dec: the profile's fields gathered in height (Profile.jsx pf-grid: the seven short fields in one grid that fits as many as there is room for, no hints under fields, shorter placeholders, A few words two lines).
 - 8 Dec: an invoice's Link to project is a field with search (Invoices.jsx ProjectPick: type to filter, accents ignored, Enter picks the first, No project clears).
+- 8 Dec: every income in Finance has a company, The Mad Lions / Boulevart / BNC (tx.entity; finance.js ENTITIES, entityOf: no value = The Mad Lions): three choices at the top of the income window (BNC sets No document and VAT 0), a tinted chip on each income row, a filter Every company. Same day, by SQL: the incomes Femme Fatale and Kaizen tied to invoices #388 / #360 and marked paid; Φακίνος and WEB tied to #406 / #404, still invoiced.

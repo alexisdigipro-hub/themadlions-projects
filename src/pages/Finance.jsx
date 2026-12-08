@@ -5,7 +5,7 @@ import { useArrowTabs } from '../lib/arrowTabs.js'
 import { Link, Navigate } from 'react-router-dom'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Stat, Textarea, useToast } from '../components/ui.jsx'
 import { today, uid, useCurrentUser, useStore } from '../lib/store.jsx'
-import { DOCS, FREQ, METHODS, TX_STATUS, catsFor, duePeriods, emptyRecurring, emptyTx, expenseCats, financeCategoryUses, fiscalYearLabel, fiscalYearOf, generateFromRecurring, grossOf, incomeCats, matchTx, money, renameFinanceCategory, summarize, vatOf, ym } from '../lib/finance.js'
+import { DOCS, ENTITIES, entityOf, FREQ, METHODS, TX_STATUS, catsFor, duePeriods, emptyRecurring, emptyTx, expenseCats, financeCategoryUses, fiscalYearLabel, fiscalYearOf, generateFromRecurring, grossOf, incomeCats, matchTx, money, renameFinanceCategory, summarize, vatOf, ym } from '../lib/finance.js'
 import { download, fmtDate } from '../lib/dates.js'
 import PaymentModal, { BulkPaymentModal } from '../components/PaymentModal.jsx'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
@@ -283,6 +283,7 @@ function FinancePage({ start }) {
     .filter((t) => (f.project ? t.projectId === f.project : true))
     .filter((t) => (f.status ? t.status === f.status : true))
     .filter((t) => (f.doc ? t.doc === f.doc : true))
+    .filter((t) => (f.entity ? t.type === 'income' && entityOf(t) === f.entity : true))
     .filter((t) => (f.month ? t.date.slice(5, 7) === f.month : true))
     .filter((t) => matchTx(t, f.q))
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -501,7 +502,7 @@ function FinancePage({ start }) {
       {tab === 'transactions' && (() => {
         const inSum = listed.filter((t) => t.type === 'income').reduce((a, t) => a + Number(t.net), 0)
         const outSum = listed.filter((t) => t.type === 'expense').reduce((a, t) => a + Number(t.net), 0)
-        const extra = [f.month, f.project, f.status, f.doc].filter(Boolean).length
+        const extra = [f.month, f.project, f.status, f.doc, f.entity].filter(Boolean).length
         const shown = listedAll.slice(0, txMax)
         return (
         <>
@@ -526,7 +527,8 @@ function FinancePage({ start }) {
               <Select value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} options={[['', 'All projects'], ...state.projects.map((p) => [p.id, p.title])]} aria-label="Project" />
               <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={[['', 'Any status'], ['quoted', 'Quoted'], ['invoiced', 'Invoiced'], ['pending', 'To pay'], ['paid', 'Paid']]} aria-label="Status" />
               <Select value={f.doc} onChange={(e) => setF({ ...f, doc: e.target.value })} options={[['', 'Any document'], ...DOCS]} aria-label="Document" />
-              {extra > 0 && <Button variant="ghost" onClick={() => setF({ ...f, month: '', project: '', status: '', doc: '' })}>Clear</Button>}
+              <Select value={f.entity || ''} onChange={(e) => setF({ ...f, entity: e.target.value })} options={[['', 'Every company'], ...ENTITIES]} aria-label="Company" />
+              {extra > 0 && <Button variant="ghost" onClick={() => setF({ ...f, month: '', project: '', status: '', doc: '', entity: '' })}>Clear</Button>}
             </div>
           )}
           {!listedAll.length ? (
@@ -542,6 +544,7 @@ function FinancePage({ start }) {
                   </button>
                   <div className="tx-acts">
                     {receiptOf(t) && <Act icon="eye" label="Receipt" className="act-round" onClick={() => setViewReceipt(receiptOf(t))} />}
+                    {t.type === 'income' && <span className={`tx-ent e-${entityOf(t)}`}>{ENTITIES.find(([k]) => k === entityOf(t))[1]}</span>}
                     {t.docLink && <a className="act act-round" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer" aria-label="Open the document" title="Open the document">{ACT_ICON.link}</a>}
                     <select className={`input select tiny tx-status s-${t.status}`} value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label="Status">
                       {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -830,6 +833,11 @@ function FinancePage({ start }) {
               <button className={draft.type === 'income' ? 'on' : ''} onClick={() => setDraft({ ...draft, type: 'income', category: incomeCats(fin.settings).includes(draft.category) ? draft.category : incomeCats(fin.settings)[0], status: 'invoiced' })}>Income</button>
               <button className={draft.type === 'expense' ? 'on' : ''} onClick={() => setDraft({ ...draft, type: 'expense', category: expenseCats(fin.settings).includes(draft.category) ? draft.category : expenseCats(fin.settings)[0], status: 'pending' })}>Expense</button>
             </div>
+            {draft.type === 'income' && (
+              <div className="segmented small tx-ent-pick" role="group" aria-label="Company">
+                {ENTITIES.map(([k, l]) => <button key={k} type="button" className={entityOf(draft) === k ? 'on' : ''} onClick={() => setDraft({ ...draft, entity: k, ...(k === 'bnc' ? { doc: 'none', vatPct: 0, invoiceId: '' } : {}) })}>{l}</button>)}
+              </div>
+            )}
             <div className="row-3">
               <Field label="Project" hint={draft.type === 'income' ? 'Fills the client and the description.' : 'Then pick the budget line below to fill the rest.'}>
                 <Select autoFocus value={draft.projectId} onChange={(e) => setDraft(pickProject(draft, e.target.value))} options={[['', 'Company (no project)'], ...state.projects.map((p) => [p.id, p.title])]} />

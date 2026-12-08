@@ -10394,3 +10394,8 @@ html[data-theme][data-theme] body .pp-row { display: block; width: 100%; text-al
 html[data-theme][data-theme] body .pp-row:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 html[data-theme][data-theme] body .pp-row.on { background: color-mix(in srgb, var(--accent, #6aa8ff) 22%, transparent); }
 .pp-none { display: block; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+/* the company an income went through (Alex, 8 Dec) */
+.tx-ent { flex: none; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: color-mix(in srgb, #d6a84a 18%, transparent); color: color-mix(in srgb, #d6a84a 85%, var(--text)); }
+.tx-ent.e-boulevart { background: color-mix(in srgb, #6aa8ff 18%, transparent); color: color-mix(in srgb, #6aa8ff 85%, var(--text)); }
+.tx-ent.e-bnc { background: color-mix(in srgb, #4fd1a5 18%, transparent); color: color-mix(in srgb, #4fd1a5 85%, var(--text)); }
+.tx-ent-pick { align-self: flex-start; }
