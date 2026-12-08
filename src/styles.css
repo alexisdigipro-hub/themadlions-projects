@@ -10567,3 +10567,81 @@ html[data-theme][data-theme] body .tx-acts > :is(.act-round, .more-btn, button.r
 .ma-mid-tools button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
 .ma-mid-tools button svg { width: 16px; height: 16px; }
 .ma-mid-tools button.danger { background: var(--danger); color: #fff; }
+
+/* ===== Motion everywhere (Alex, 8 Dec: "fill it with animations on every button and movement") =====
+   Individual transform properties (scale / translate / rotate) so nothing fights the transforms rules already set. */
+@media (prefers-reduced-motion: no-preference) {
+  /* every button, pill, chip, round icon and tab answers the finger: sinks a little, springs back */
+  html[data-theme][data-theme] body :is(button, .btn, .chip, .pm-btn, .pm-ico, .pt-btn, .team-fold, .tabbar a, .segmented > button, .act, a.act) {
+    transition: scale .42s cubic-bezier(.25, 1.6, .45, 1), transform .35s cubic-bezier(.2, .8, .2, 1), translate .35s cubic-bezier(.2, .8, .2, 1), rotate .35s cubic-bezier(.2, .8, .2, 1), background-color .25s, background .25s, color .25s, border-color .25s, box-shadow .3s, opacity .25s, filter .25s;
+  }
+  html[data-theme][data-theme] body :is(button, .btn, .chip, .pm-btn, .pt-btn, .act, a.act):not(:disabled):active { scale: .95; transition-duration: .08s; }
+  html[data-theme][data-theme] body :is(.pm-ico, .team-fold, .round, .ov-round, .act-round):not(:disabled):active { scale: .86; transition-duration: .08s; }
+  html[data-theme][data-theme] body .segmented > button:active { scale: .94; transition-duration: .08s; }
+  /* the + turns a quarter when pressed */
+  html[data-theme][data-theme] body .home-new :is(button, .act) svg { transition: rotate .45s cubic-bezier(.25, 1.6, .45, 1); }
+  html[data-theme][data-theme] body .home-new :is(button, .act):active svg { rotate: 90deg; }
+
+  /* project cards rise in one after another, each time the list changes (Active / Delivered / All, filters) */
+  @keyframes mo-rise { from { opacity: 0; translate: 0 18px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  html[data-theme][data-theme] body :is(.ptile, .project-card, .project-row) { animation: mo-rise .5s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html[data-theme][data-theme] body :is(.ptile, .project-card, .project-row):active { scale: .96; }
+  html[data-theme][data-theme] body :is(.ptile, .project-card, .project-row) { transition: scale .45s cubic-bezier(.25, 1.5, .45, 1), box-shadow .3s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(2) { animation-delay: .05s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(3) { animation-delay: .1s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(4) { animation-delay: .15s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(5) { animation-delay: .2s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(6) { animation-delay: .25s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(7) { animation-delay: .3s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(8) { animation-delay: .35s; }
+  html[data-theme][data-theme] body :is(.ptile-grid, .project-grid, .project-list, .year-group) > :nth-child(n+9) { animation-delay: .4s; }
+  /* on a computer a card lifts under the pointer */
+  @media (hover: hover) and (pointer: fine) {
+    html[data-theme][data-theme] body :is(.ptile, .project-card):hover { translate: 0 -4px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); transition: translate .35s cubic-bezier(.2, .9, .25, 1), scale .45s cubic-bezier(.25, 1.5, .45, 1), box-shadow .35s; }
+  }
+
+  /* the progress line fills from the left, the € pops in after the card */
+  @keyframes mo-fill { from { scale: 0 1; } to { scale: 1 1; } }
+  html[data-theme][data-theme] body :is(.ptile-prog > b, .project-progress > span, .pr-prog > span) { transform-origin: left center; animation: mo-fill .9s .25s cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes mo-pop { 0% { opacity: 0; scale: .3; } 60% { opacity: 1; scale: 1.18; } 100% { scale: 1; } }
+  html[data-theme][data-theme] body :is(.ptile-eur, .project-eur) { animation: mo-pop .5s .35s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  /* the title glass rises a breath after the picture */
+  @keyframes mo-up { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+  html[data-theme][data-theme] body .ptile-info { animation: mo-up .45s .15s cubic-bezier(.2, .9, .25, 1) backwards; }
+
+  /* the team's faces pop in one by one */
+  html[data-theme][data-theme] body .team-strip .team-chip { animation: mo-pop .45s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(2) { animation-delay: .03s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(3) { animation-delay: .06s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(4) { animation-delay: .09s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(5) { animation-delay: .12s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(6) { animation-delay: .15s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(7) { animation-delay: .18s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(8) { animation-delay: .21s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(9) { animation-delay: .24s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:nth-child(n+10) { animation-delay: .27s; }
+  html[data-theme][data-theme] body .team-strip .team-chip:active .team-chip-photo { scale: .88; }
+  html[data-theme][data-theme] body .team-strip .team-chip .team-chip-photo { transition: scale .4s cubic-bezier(.25, 1.6, .45, 1); }
+  html[data-theme][data-theme] body .team-strip-panel .team-fold { transition: transform .45s cubic-bezier(.25, 1.5, .45, 1), scale .42s cubic-bezier(.25, 1.6, .45, 1); }
+
+  /* the bar at the foot: the chosen sign hops and its word lights */
+  @keyframes mo-hop { 0% { translate: 0 0; scale: 1; } 35% { translate: 0 -5px; scale: 1.14; } 65% { translate: 0 1px; scale: .96; } 100% { translate: 0 0; scale: 1; } }
+  html[data-theme][data-theme] body .tabbar a.active .tab-ico-wrap { animation: mo-hop .55s cubic-bezier(.3, 1.2, .5, 1); }
+  html[data-theme][data-theme] body .tabbar a:active .tab-ico-wrap { scale: .82; transition: scale .08s; }
+  html[data-theme][data-theme] body .tabbar a .tab-ico-wrap { transition: scale .42s cubic-bezier(.25, 1.6, .45, 1); }
+  html[data-theme][data-theme] body .tabbar .nav-badge { animation: mo-pop .5s .2s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+
+  /* the search field opens up a little when it takes the cursor */
+  html[data-theme][data-theme] body .input.search { transition: box-shadow .3s, border-color .3s, scale .35s cubic-bezier(.25, 1.4, .45, 1); }
+  html[data-theme][data-theme] body .input.search:focus { scale: 1.015; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4a8cff) 28%, transparent); }
+
+  /* menus drop open */
+  @keyframes mo-drop { from { opacity: 0; translate: 0 -6px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  html[data-theme][data-theme] body .pm-list { transform-origin: top; animation: mo-drop .26s cubic-bezier(.2, .9, .25, 1); }
+  html[data-theme][data-theme] body .pm-caret { transition: rotate .35s cubic-bezier(.25, 1.5, .45, 1); }
+  html[data-theme][data-theme] body .pm-btn.open .pm-caret { rotate: 180deg; }
+
+  /* every page comes in softly */
+  @keyframes mo-page { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+  html[data-theme][data-theme] body main > :is(.page, .stack, section, div):first-child { animation: mo-page .38s cubic-bezier(.2, .9, .25, 1); }
+}
