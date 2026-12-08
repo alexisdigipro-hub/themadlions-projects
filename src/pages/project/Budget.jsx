@@ -353,16 +353,9 @@ function BudgetPage({ slotOver }) {
       {canAdd && (
         <DbBar slot={slot} className="no-print">
           <div className="toolbar-actions">
-            <span className="ov-menu-wrap">
-              <button type="button" className={`ov-round b-plus${menu === 'add' ? ' on' : ''}`} onClick={() => setMenu(menu === 'add' ? '' : 'add')} aria-label="Add" title="Add a line or a receipt" aria-expanded={menu === 'add'}>{B_I.plus}</button>
-              {menu === 'add' && <>
-                <div className="b-scrim" onClick={() => setMenu('')} />
-                <div className="ov-menu b-menu">
-                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...emptyLine(), kind: 'crew', category: '' }) }}>{B_I.line}<span>Add line</span></button>
-                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setAddReceipt(true) }}>{B_I.receipt}<span>Add receipt</span></button>
-                </div>
-              </>}
-            </span>
+            {/* two round buttons (Alex, 8 Dec): + adds a line, the receipt adds a receipt */}
+            <button type="button" className="ov-round b-plus" onClick={() => setDraft({ ...emptyLine(), kind: 'crew', category: '' })} aria-label="Add line" title="Add line">{B_I.plus}</button>
+            <button type="button" className="ov-round b-plus b-rcpt" onClick={() => setAddReceipt(true)} aria-label="Add receipt" title="Add receipt">{B_I.receipt}</button>
           </div>
         </DbBar>
       )}
@@ -370,7 +363,7 @@ function BudgetPage({ slotOver }) {
       {!shown.length && admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
 
       {!shown.length ? (
-        <Empty title="No budget lines yet">Start with the big blocks: crew, camera and lighting packages, locations, post. One amount per line.</Empty>
+        null /* no empty notice (Alex, 8 Dec): the box shows only the amount card until a line comes */
       ) : (
         <article className="sheet topsheet">
           {/* the amount card and the lines are one frame (Alex, 8 Dec) */}

@@ -251,6 +251,8 @@ export default function Locations({ hideEmpty = false, startSignal = 0, libraryS
               <span className="ab-acts" onClick={(e) => e.stopPropagation()}>
                 {l.address && <a className="btn btn-default btn-sm" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}`} target="_blank" rel="noreferrer">Map</a>}
                 {editable && <button type="button" className="row-ico" onClick={() => setDraft({ ...l })} title="Edit" aria-label="Edit">{ACT_ICON.edit}</button>}
+                {/* a bin as on cast and crew (Alex, 8 Dec); a budget line that paid it keeps the name, unlinked */}
+                {editable && <Confirm onConfirm={() => edit((p) => { p.locations = p.locations.filter((x) => x.id !== l.id); (p.shootingDays || []).forEach((d) => d.locationId === l.id && (d.locationId = '')); (p.budget?.lines || []).forEach((b) => b.locationId === l.id && (b.locationId = '')) })} label="Delete" className="ab-del row-ico danger" title="Delete" aria-label="Delete">{ACT_ICON.trash}</Confirm>}
               </span>
             </article>
           ))}
