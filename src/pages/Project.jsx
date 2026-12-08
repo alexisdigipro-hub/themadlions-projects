@@ -150,13 +150,13 @@ export default function Project() {
         <div className="overview proj-under" ref={setUnder} />
         </div>
       )}
-      {mobile && <div className="project-head">
-        <Link to="/" className="crumb">
-          Projects
-        </Link>
-        <div className="project-title">
-          {project.coverThumb && <img className="project-head-cover" src={project.coverThumb} alt="" />}
+      {/* the phone's head as the computer's (Alex, 8 Dec: "tidy, grouped, symmetric"): back, the cover, the name with its facts */}
+      {mobile && <div className="project-head ph2">
+        <Link to="/" className="ph2-back" aria-label="Projects" title="Projects"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg></Link>
+        {project.coverThumb ? <img className="ph2-cover" src={project.coverThumb} alt="" /> : <span className="ph2-cover none" />}
+        <div className="ph2-tt">
           <h1>{project.title}</h1>
+          {facts && <span className="ph2-facts">{facts}</span>}
         </div>
       </div>}
       {mobile && barTabs.length > 1 && <MobileTabs tabs={barTabs} onPick={glide.go} />}

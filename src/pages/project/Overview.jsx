@@ -325,7 +325,7 @@ export default function Overview() {
                   ? <>
                       <a className="add-pill ov-roar on" href="https://roarme.app/" target="_blank" rel="noopener noreferrer" title="This project's group in RoarMe">{ROAR_I}<span>In Ro<b>ar</b>Me</span></a>
                       {/* Unlink (Alex, 22 Nov): the project and the group both stay, they stop following each other */}
-                      {can(user, 'projects', 'edit') && <button type="button" className="add-pill ov-unlink" title="Unlink from RoarMe" onClick={() => { if (!window.confirm('Unlink this project from RoarMe? The project here and the group in RoarMe both stay; they just stop following each other.')) return; edit((p) => { p.roarme = { unlinked: new Date().toISOString() } }); toast('Unlinked from RoarMe', 'ok') }}>{UNLINK_I}<span>Unlink</span></button>}
+                      {can(user, 'projects', 'edit') && !mobile && <button type="button" className="add-pill ov-unlink" title="Unlink from RoarMe" onClick={() => { if (!window.confirm('Unlink this project from RoarMe? The project here and the group in RoarMe both stay; they just stop following each other.')) return; edit((p) => { p.roarme = { unlinked: new Date().toISOString() } }); toast('Unlinked from RoarMe', 'ok') }}>{UNLINK_I}<span>Unlink</span></button>}
                     </>
                   : project.status !== 'Delivered' && can(user, 'projects', 'edit') && (project.roarme?.request
                     ? <span className="add-pill ov-roar wait">{ROAR_I}<span className="ov-gold">Creating <b>PRO</b>jects…</span></span>
@@ -353,7 +353,7 @@ export default function Overview() {
                 {canEdit('projects') && <button type="button" className="add-pill ov-edit" onClick={() => setDraft({ ...project })}>{ADD_ICONS.edit}<span>Edit</span></button>}
                 {/* the project's status as a bare switch, left of ⋯ (Alex, 8 Dec): on = Delivered */}
                 {canEdit('projects') && <button type="button" className={`ov-round ov-status${project.status === 'Delivered' ? ' done' : ''}`} aria-pressed={project.status === 'Delivered'} title={project.status === 'Delivered' ? 'Delivered · tap to put it back in work' : 'In work · tap when delivered'} aria-label="Delivered" onClick={() => { const on = project.status !== 'Delivered'; edit((p) => { p.status = on ? 'Delivered' : 'Production' }); toast(on ? 'Marked as delivered' : 'Back in work', 'ok') }}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="m8.2 12.3 2.6 2.6 5-5.3" /></svg></button>}
-                {((can(user, 'share', 'edit') && remote) || user?.role === 'admin') && (
+                {((can(user, 'share', 'edit') && remote) || user?.role === 'admin' || (mobile && remote && hubApp && project.roarme?.room)) && (
                   <span className="ov-menu-wrap">
                     <button type="button" className={`ov-round${menu === 'more' ? ' on' : ''}`} onClick={() => setMenu(menu === 'more' ? '' : 'more')} aria-label="More" title="Share, Lock">{ADD_ICONS.more}</button>
                     {menu === 'more' && (
@@ -361,6 +361,7 @@ export default function Overview() {
                         <span className="ab-export-shade" onClick={() => setMenu('')} />
                         <div className="ov-menu ov-menu-more">
                           {can(user, 'share', 'edit') && remote && <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setSharing(true) }}>{ADD_ICONS.link}<span><b>Share with collaborators</b><small>A link to see the progress and leave comments</small></span></button>}
+                          {mobile && remote && hubApp && project.roarme?.room && can(user, 'projects', 'edit') && <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); if (!window.confirm('Unlink this project from RoarMe? The project here and the group in RoarMe both stay; they just stop following each other.')) return; edit((p) => { p.roarme = { unlinked: new Date().toISOString() } }); toast('Unlinked from RoarMe', 'ok') }}>{UNLINK_I}<span><b>Unlink from RoarMe</b><small>Both stay, they stop following each other</small></span></button>}
                           {user?.role === 'admin' && <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); edit((p) => { p.frozen = !p.frozen }); toast(project.frozen ? 'Project unlocked, the team can edit again' : 'Project locked: only administrators can change it now', 'ok') }}>{project.frozen ? ADD_ICONS.unlock : ADD_ICONS.lock}<span><b>{project.frozen ? 'Unlock project' : 'Lock project'}</b><small>{project.frozen ? 'The team can edit it again' : 'Only administrators can change it'}</small></span></button>}
                         </div>
                       </>

@@ -10645,3 +10645,108 @@ html[data-theme][data-theme] body .tx-acts > :is(.act-round, .more-btn, button.r
   @keyframes mo-page { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
   html[data-theme][data-theme] body main > :is(.page, .stack, section, div):first-child { animation: mo-page .38s cubic-bezier(.2, .9, .25, 1); }
 }
+
+/* ===== A project on a phone, tidied (Alex, 8 Dec: "tidy, grouped, symmetric, small buttons, clear, made for mobile, full animations") ===== */
+@media (max-width: 820px) {
+  /* the head: back, the cover, the name and its facts on one row, as the computer's */
+  html[data-theme][data-theme] body .project-head.ph2 { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 0; }
+  html[data-theme][data-theme] body .ph2-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--text); text-decoration: none; background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+  html[data-theme][data-theme] body .ph2-cover { flex: none; width: 46px; height: 46px; border-radius: 14px; object-fit: cover; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+  html[data-theme][data-theme] body .ph2-cover.none { background: linear-gradient(150deg, color-mix(in srgb, var(--pc, var(--accent)) 60%, #222), #15161a); }
+  html[data-theme][data-theme] body .ph2-tt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  html[data-theme][data-theme] body .ph2-tt h1 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  html[data-theme][data-theme] body .ph2-facts { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* the progress card: the % at the left, the actions as small round icons at the right, one row */
+  html[data-theme][data-theme] body .overview .progress { padding: 16px; }
+  html[data-theme][data-theme] body .overview .progress .progress-top { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+  html[data-theme][data-theme] body .overview .progress :is(.progress-sub, .g-facts) { display: none; }
+  html[data-theme][data-theme] body .overview .progress .progress-top .g-old { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  html[data-theme][data-theme] body .overview .progress .progress-pct { font-size: 26px; line-height: 1; }
+  html[data-theme][data-theme] body .overview .progress .progress-pct small { font-size: 13px; }
+  html[data-theme][data-theme] body .overview .progress .progress-sub { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html[data-theme][data-theme] body .overview .progress .ov-acts { flex: none; display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; width: auto; }
+  html[data-theme][data-theme] body .overview :is(.ov-acts, .song-mini-acts, .song-mini-btns, .ov-sec-acts, .fold-tools) :is(.add-pill, .ov-round, .box-grip, .fold-btn) {
+    flex: none; width: 34px; height: 34px; min-width: 34px; padding: 0; gap: 0; display: grid; place-items: center; border-radius: 50%;
+  }
+  html[data-theme][data-theme] body .overview :is(.ov-acts, .song-mini-acts, .song-mini-btns, .ov-sec-acts) .add-pill > span { display: none; }
+  html[data-theme][data-theme] body .overview :is(.ov-acts, .song-mini-acts, .song-mini-btns, .ov-sec-acts, .fold-tools) :is(.add-pill, .ov-round, .box-grip, .fold-btn) svg { width: 16px; height: 16px; }
+  html[data-theme][data-theme] body .overview .progress .ov-acts .ov-roar.on { color: #e9c46a; }
+
+  /* the stages bar thin, the stages as an even grid of two */
+  html[data-theme][data-theme] body .overview .progress .progress-segs { margin-top: 14px; gap: 4px; }
+  html[data-theme][data-theme] body .overview .progress .progress-segs .pseg { height: 5px; }
+  html[data-theme][data-theme] body .overview .stages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+  html[data-theme][data-theme] body .overview .stages li { min-width: 0; }
+  html[data-theme][data-theme] body .overview .stages :is(a, .stage-manual) { width: 100%; min-width: 0; height: 32px; padding: 0 10px; gap: 7px; font-size: 12.5px; justify-content: flex-start; }
+  html[data-theme][data-theme] body .overview .stages .stage-label { min-width: 0; flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-theme][data-theme] body .overview .stages .stage-pct { flex: none; font-size: 11.5px; }
+
+  /* every box's head: its title at the left, all its buttons together at the right */
+  html[data-theme][data-theme] body .overview .ov-sec-head { gap: 6px; margin-bottom: 12px; }
+  html[data-theme][data-theme] body .overview .ov-sec-head h3, html[data-theme][data-theme] body .fold[data-box=budget] .ov-sec-head h3 { margin: 0; margin-right: auto; padding-left: 0; font-size: 14px; letter-spacing: .08em; }
+  html[data-theme][data-theme] body .overview .ov-sec-head .ov-sec-acts { margin-left: auto; display: inline-flex; gap: 6px; }
+  html[data-theme][data-theme] body .overview .ov-sec-head .toolbar-actions:empty { display: none; }
+  html[data-theme][data-theme] body .overview .ov-sec-head { align-items: center; min-height: 34px; }
+  html[data-theme][data-theme] body .overview .ov-sec-head .ov-sec-acts { align-items: center; height: 34px; }
+  html[data-theme][data-theme] body .overview .ov-sec-head :is(.ov-sec-acts .db-bar, .ov-sec-acts .toolbar-actions, > .toolbar-actions) { margin: 0; padding: 0; gap: 6px; align-items: center; min-height: 0; }
+  html[data-theme][data-theme] body .overview .fold .fold-tools { gap: 6px; margin-left: 0; }
+
+  /* the song's head: name and its round buttons on one row */
+  html[data-theme][data-theme] body .overview .music .toolbar { flex-wrap: nowrap; align-items: center; gap: 8px; }
+  html[data-theme][data-theme] body .overview .music .toolbar > .toolbar-info { flex: 1; min-width: 0; }
+  html[data-theme][data-theme] body .overview .music .toolbar > .toolbar-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-theme][data-theme] body .overview .music .toolbar > .toolbar-actions { flex: none; flex-wrap: nowrap; gap: 6px; margin: 0; }
+  /* the script's head: the fold buttons up at its corner, Script | Revisions across, its three buttons even under it */
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar { position: relative; flex-direction: column; align-items: stretch; gap: 10px; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar > .toolbar-info { padding-right: 84px; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar .fold-tools { position: absolute; top: 0; right: 0; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar > .toolbar-actions { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; margin: 0; width: 100%; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar > .toolbar-actions > .segmented { grid-column: 1 / -1; width: 100%; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar > .toolbar-actions > .segmented > button { flex: 1; justify-content: center; }
+  html[data-theme][data-theme] body .overview [data-box=script] .toolbar > .toolbar-actions > .btn { height: 32px; min-width: 0; padding: 0 8px; font-size: 12px; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the song box: name, then its buttons in one row of small rounds */
+  html[data-theme][data-theme] body .overview :is(.song-mini-btns, .song-mini-acts) { display: inline-flex; gap: 6px; align-items: center; }
+}
+
+/* the project page in motion (phone and computer) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pj-rise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes pj-chip { 0% { opacity: 0; scale: .8; } 70% { opacity: 1; scale: 1.05; } 100% { scale: 1; } }
+  @keyframes pj-seg { from { scale: 0 1; } to { scale: 1 1; } }
+  @keyframes pj-pop { 0% { opacity: 0; scale: .5; } 65% { opacity: 1; scale: 1.12; } 100% { scale: 1; } }
+  html[data-theme][data-theme] body .project-head.ph2 > * { animation: pj-rise .45s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html[data-theme][data-theme] body .project-head.ph2 > :nth-child(2) { animation-delay: .04s; }
+  html[data-theme][data-theme] body .project-head.ph2 > :nth-child(3) { animation-delay: .08s; }
+  html[data-theme][data-theme] body .overview > :is(.panel, .fold, section, button.panel) { animation: pj-rise .5s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html[data-theme][data-theme] body .overview > :nth-child(3) { animation-delay: .06s; }
+  html[data-theme][data-theme] body .overview > :nth-child(4) { animation-delay: .12s; }
+  html[data-theme][data-theme] body .overview > :nth-child(5) { animation-delay: .18s; }
+  html[data-theme][data-theme] body .overview > :nth-child(6) { animation-delay: .24s; }
+  html[data-theme][data-theme] body .overview > :nth-child(n+7) { animation-delay: .3s; }
+  html[data-theme][data-theme] body .overview .stages li { animation: pj-chip .42s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(1) { animation-delay: .2s; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(2) { animation-delay: .25s; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(3) { animation-delay: .3s; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(4) { animation-delay: .35s; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(5) { animation-delay: .4s; }
+  html[data-theme][data-theme] body .overview .stages li:nth-child(n+6) { animation-delay: .45s; }
+  html[data-theme][data-theme] body .overview :is(.pseg > i, .g-seg > i, .progress-fill) { transform-origin: left center; animation: pj-seg .8s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+  html[data-theme][data-theme] body .overview .progress-pct { display: inline-block; animation: pj-pop .5s .1s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  html[data-theme][data-theme] body .overview .ov-acts > * { animation: pj-pop .4s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  html[data-theme][data-theme] body .overview .ov-acts > :nth-child(2) { animation-delay: .04s; }
+  html[data-theme][data-theme] body .overview .ov-acts > :nth-child(3) { animation-delay: .08s; }
+  html[data-theme][data-theme] body .overview .ov-acts > :nth-child(n+4) { animation-delay: .12s; }
+  /* a stage that gets done pops once; the stage chips sink under the finger */
+  html[data-theme][data-theme] body .overview .stages li.done .stage-dot { animation: pj-pop .45s cubic-bezier(.3, 1.4, .5, 1); }
+  html[data-theme][data-theme] body .overview .stages :is(a, .stage-manual) { transition: scale .4s cubic-bezier(.25, 1.6, .45, 1), background-color .25s, color .25s, border-color .25s; }
+  html[data-theme][data-theme] body .overview .stages :is(a, .stage-manual):active { scale: .94; transition-duration: .08s; }
+  /* the play button breathes while the song plays */
+  @keyframes pj-breath { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #4a8cff) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+  html[data-theme][data-theme] body .overview .player-row .play[aria-label=Pause] { animation: pj-breath 1.6s ease-in-out infinite; }
+  /* folding a box: its chevron turns on a spring; the body slides in */
+  html[data-theme][data-theme] body .fold .fold-chev svg, html[data-theme][data-theme] body .fold .fold-btn svg { transition: rotate .45s cubic-bezier(.25, 1.5, .45, 1); }
+  html[data-theme][data-theme] body .fold:not(.folded) > .fold-body { animation: pj-rise .4s cubic-bezier(.2, .9, .25, 1); }
+  /* the + Add and ⋯ menus drop open from their button */
+  html[data-theme][data-theme] body .ov-menu { transform-origin: top right; animation: pj-chip .3s cubic-bezier(.3, 1.3, .5, 1); }
+}
