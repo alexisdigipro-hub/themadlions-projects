@@ -230,6 +230,10 @@ export default function Notes({ slot = null }) {
   const [folder, setFolder] = useState(() => { try { return localStorage.getItem('tml_notes_folder') || ALL } catch { return ALL } })
   const [openId, setOpenId] = useState('')
   const [q, setQ] = useState('')
+  // the list's look (Alex, 8 Dec: "the little colours, I don't like them; try it like photo 2"): Plain, bold names on
+  // hairlines with no colour, or Colour, the folders' tints and signs as before; one round switch in the head
+  const [plain, setPlain] = useState(() => { try { return localStorage.getItem('tml_notes_look') !== 'colour' } catch { return true } })
+  const flipLook = () => setPlain((v) => { try { localStorage.setItem('tml_notes_look', v ? 'colour' : 'plain') } catch { /* private */ } return !v })
   const [menu, setMenu] = useState(false) // phone: the folders folded open over the notes
   const [quick, setQuick] = useState('')
   const [renaming, setRenaming] = useState(null) // { id, name }
@@ -528,13 +532,18 @@ export default function Notes({ slot = null }) {
   ))
 
   const listPane = (
-    <section className="rem-main notes-main" style={{ '--lc': NOTES_COLOR }}>
+    <section className={`rem-main notes-main${plain ? ' notes-plain' : ''}`} style={{ '--lc': NOTES_COLOR }}>
       <div className="rem-head">
         <div className="grow">
           <h1>{q.trim() ? `Searching for "${q.trim()}"` : folderName}</h1>
           <div className="rem-head-date">{shown.length} note{shown.length === 1 ? '' : 's'}</div>
         </div>
         {folder === TRASH && trash.length > 0 && <button type="button" className="rem-head-btn" onClick={() => { if (confirm('Delete every note in Deleted for good?')) emptyTrash() }}>Empty</button>}
+        <button type="button" className={`notes-look${plain ? '' : ' on'}`} onClick={flipLook} aria-pressed={!plain} title={plain ? 'Show the folders\' colours' : 'Plain list, no colours'} aria-label={plain ? 'Colour look' : 'Plain look'}>
+          {plain
+            ? <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8.5" cy="9" r="3" /><circle cx="15.5" cy="9" r="3" /><circle cx="12" cy="15" r="3" /></svg>
+            : <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg>}
+        </button>
       </div>
       <div className="rem-scroll">
         {!shown.length && <p className="rem-empty">{q ? 'No note matches.' : folder === TRASH ? 'Nothing deleted.' : folder === SHARED ? 'Nobody has shared a note with you.' : 'No notes yet. Press + to write one.'}</p>}
