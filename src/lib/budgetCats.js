@@ -88,3 +88,14 @@ export function renameCategory(s, from, to) {
   s.settings = { ...s.settings, budgetCategories: groups }
   return moveLines(s, from, to)
 }
+
+/* Where a payment on this line lands in Finance (8 Dec): a column fixed on the line (locations, props and expenses
+   set it when they are made), else its category's column, else, for a person whose job is not in the list, Crew or
+   Cast, so a free-typed job never lands in Other expense. */
+export function finCatOfLine(settings, line) {
+  if (line?.fin) return line.fin
+  if (budgetCategories(settings).includes(line?.category)) return finCatFor(settings, line.category)
+  if (line?.kind === 'cast') return 'Cast'
+  if (line?.kind === 'crew' || line?.memberId) return 'Crew'
+  return finCatFor(settings, line?.category)
+}

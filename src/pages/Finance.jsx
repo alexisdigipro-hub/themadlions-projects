@@ -9,7 +9,7 @@ import { DOCS, FREQ, METHODS, TX_STATUS, catsFor, duePeriods, emptyRecurring, em
 import { download, fmtDate } from '../lib/dates.js'
 import PaymentModal, { BulkPaymentModal } from '../components/PaymentModal.jsx'
 import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
-import { budgetCatForFin, finCatFor } from '../lib/budgetCats.js'
+import { budgetCatForFin, finCatFor, finCatOfLine } from '../lib/budgetCats.js'
 import { projectWorkDate } from '../components/WorkLog.jsx'
 import MoreMenu from '../components/MoreMenu.jsx'
 import { InvoiceProfileSettings, InvoicesTab } from '../components/Invoices.jsx'
@@ -293,7 +293,7 @@ function FinancePage({ start }) {
     if (free(d.description, prevLine?.description)) out.description = line.description
     if (free(d.party, prevLine ? payeeOf(prevLine) : '')) out.party = payeeOf(line)
     if (free(d.net, prevLine ? String(lineBalance(prevLine)) : '') || Number(d.net) === 0) out.net = String(lineBalance(line) || lineEstimate(line))
-    out.category = finCatFor(state.settings, line.category)
+    out.category = finCatOfLine(state.settings, line)
     return out
   }
   // Invoices already sent (Finance > Invoices) that an income transaction can link to, so the

@@ -257,7 +257,7 @@ function BudgetPage({ slotOver }) {
   const save = () => {
     let draft = { ...draftState }
     // the category behind a line that is not a person's job (Alex, 8 Dec): locations, props and expenses file themselves
-    if (draft.kind && !['crew', 'cast'].includes(draft.kind)) draft.category = catFor(draft, CATEGORIES)
+    if (draft.kind && !['crew', 'cast'].includes(draft.kind)) { draft.category = catFor(draft, CATEGORIES); draft.fin = finFor(draft) } else delete draft.fin
     if (['crew', 'cast'].includes(draft.kind) && !draft.category) draft.category = draft.kind === 'cast' ? 'Cast' : CATEGORIES[0] || 'Misc'
     // Alex: crew lines rarely need a description beyond their category, props and gear do. Empty = the category.
     const description = (draft.description || '').trim() || draft.category
@@ -513,11 +513,14 @@ const KINDS = [['crew', 'Crew'], ['cast', 'Cast'], ['location', 'Location'], ['p
 const EXP_CAT = { Transport: ['Transport'], Accommodation: ['Travel & accommodation', 'Accommodation'], 'Food & coffee': ['Catering', 'Food & coffee'], 'Equipment rental': ['Equipment rental'], Wardrobe: ['Wardrobe', 'Wardrobe & makeup'] }
 export function catFor(d, cats) {
   const pick = (list) => list.find((c) => cats.includes(c))
-  if (d.kind === 'location') return pick(['Locations', 'Location', 'Studio']) || d.category || 'Misc'
-  if (d.kind === 'props') return pick(['Props', 'Art & set', 'Art Set Design']) || d.category || 'Misc'
-  if (d.kind === 'expense') return pick([...(EXP_CAT[d.description] || []), d.description]) || pick(['Misc', 'Other']) || d.category || 'Misc'
+  if (d.kind === 'location') return pick(['Locations', 'Location', 'Studio']) || 'Locations'
+  if (d.kind === 'props') return pick(['Props', 'Art & set', 'Art Set Design']) || 'Props'
+  if (d.kind === 'expense') return pick([...(EXP_CAT[d.description] || []), d.description]) || d.description || 'Misc'
   return d.category
 }
+// the Finance column a payment on such a line lands in, whatever the categories are called in Settings
+const EXP_FIN = { Transport: 'Transport', Accommodation: 'Travel', 'Food & coffee': 'Catering', 'Equipment rental': 'Equipment rental', Wardrobe: 'Wardrobe & makeup' }
+export const finFor = (d) => (d.kind === 'location' ? 'Locations & permits' : d.kind === 'props' ? 'Art & props' : d.kind === 'expense' ? EXP_FIN[d.description] || 'Other expense' : '')
 export const kindOf = (l, contacts = []) => {
   if (l.kind) return l.kind
   if (l.locationId) return 'location'
@@ -578,7 +581,7 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
           <div className="blw-pick">
             <div className="blw-search">
               <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === 'location' ? 'Search locations' : 'Search people'} aria-label="Search" />
-              <button type="button" className={`ov-round blw-add${adding ? ' on' : ''}`} onClick={() => { setAdding(!adding); setDraft({ ...draft, ...clear, newName: adding ? '' : q.trim() }) }} title={kind === 'location' ? 'A new location' : 'Someone new'} aria-label="Add new">+</button>
+              <button type="button" className={`ov-round blw-add${adding ? ' on' : ''}`} onClick={() => { setAdding(!adding); setDraft({ ...draft, ...clear, newName: adding ? '' : q.trim() }) }} title={kind === 'location' ? 'A new location' : 'Someone new'} aria-label="Add new"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>
             </div>
             {adding
               ? <input className="input blw-new" autoFocus value={draft.newName || ''} onChange={(e) => setDraft({ ...draft, newName: e.target.value })} placeholder={kind === 'location' ? 'Name of the new location' : 'Name of the new person'} />
@@ -595,7 +598,7 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
             {expenseTypes.map((x) => <button key={x} type="button" className={draft.description === x ? 'on' : ''} onClick={() => setDraft({ ...draft, description: x })}>{x}</button>)}
             <span className="blw-own">
               <input className="input" value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && own.trim()) { e.preventDefault(); onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') } }} placeholder="Another kind" aria-label="Another kind of expense" />
-              <button type="button" className="ov-round blw-add" disabled={!own.trim()} onClick={() => { onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') }} aria-label="Add this kind">+</button>
+              <button type="button" className="ov-round blw-add" disabled={!own.trim()} onClick={() => { onAddExpense(own.trim()); setDraft({ ...draft, description: own.trim() }); setOwn('') }} aria-label="Add this kind"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>
             </span>
           </div>
         </Field>
@@ -605,9 +608,6 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
           <input className="input" list="blw-jobs" value={draft.category || ''} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="Camera Operator, Makeup, Styling" />
           <datalist id="blw-jobs">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
-      )}
-      {['crew', 'cast', 'location'].includes(kind) && (picked || draft.newName) && (
-        <Field label="Description (optional)" hint={`Leave it empty and the line is called "${(kind === 'location' ? catFor(draft, categories) : draft.category) || 'its job'}".`}><Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder={draft.category || ''} /></Field>
       )}
     </div>
   )
