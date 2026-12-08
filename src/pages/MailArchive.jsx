@@ -85,19 +85,28 @@ function treeOf(counts) {
   }
   return out
 }
-function Tree({ nodes, at, open, onPick, onFold, depth = 0 }) {
+function Tree({ nodes, at, open, onPick, onFold, drop, depth = 0 }) {
   return nodes.map((n) => (
     <div key={n.key}>
-      <div className={`rem-row ma-node ${at === n.key ? 'on' : ''}`} style={{ paddingLeft: 12 + depth * 16 }}>
+      <div
+        className={`rem-row ma-node ${at === n.key ? 'on' : ''} ${drop?.over === n.key ? 'drop' : ''}`}
+        style={{ paddingLeft: 12 + depth * 16 }}
+        onDragOver={(e) => { if (drop?.can(n)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; drop.hover(n.key) } }}
+        onDragLeave={() => drop?.hover('')}
+        onDrop={(e) => { e.preventDefault(); drop?.hover(''); if (drop?.can(n)) drop.put(n) }}
+      >
         {n.kids.length ? <button type="button" className={`ma-chev ${open.has(n.key) ? 'open' : ''}`} aria-label={n.name} onClick={() => onFold(n.key)}>›</button> : <span className="ma-chev" />}
         <button type="button" className="rem-row-pick" onClick={() => onPick(n.key)}>
           <span className="grow">{n.name}</span><span className="rem-count">{(open.has(n.key) || !n.kids.length ? n.own : n.all).toLocaleString('en-GB')}</span>
         </button>
       </div>
-      {n.kids.length > 0 && open.has(n.key) && <Tree nodes={n.kids} at={at} open={open} onPick={onPick} onFold={onFold} depth={depth + 1} />}
+      {n.kids.length > 0 && open.has(n.key) && <Tree nodes={n.kids} at={at} open={open} onPick={onPick} onFold={onFold} drop={drop} depth={depth + 1} />}
     </div>
   ))
 }
+/* every folder of one account, in the tree's order, for Move to */
+const flatOf = (nodes, depth = 0, out = []) => { for (const n of nodes) { out.push({ path: n.path, name: n.name, depth }); flatOf(n.kids, depth + 1, out) } return out }
+const where = (r) => r.vfolder || r.folder
 const ALL_I = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
 const escapeHtml = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
@@ -116,7 +125,7 @@ function MailFrame({ mail, images }) {
   return <iframe ref={ref} className="ma-frame" title="Mail" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} style={{ height: h }} onLoad={fit} />
 }
 
-function Reader({ row, onGone, onClose }) {
+function Reader({ row, onGone, onClose, onMark, onMove }) {
   const toast = useToast()
   const [mail, setMail] = useState(null)
   const [err, setErr] = useState('')
@@ -151,9 +160,12 @@ function Reader({ row, onGone, onClose }) {
     <article className="ma-read" style={{ '--k1': k.color, '--k2': k.c2 }}>
       <div className="ma-read-bar">
         {onClose && <button type="button" className="ma-x" aria-label="Close" title="Close" onClick={onClose}>×</button>}
-        <span className="ma-where"><Sign email={row.email} /> {k.name} · {folderName(row.folder)}</span>
+        <span className="ma-where"><Sign email={row.email} /> {k.name} · {folderName(where(row))}</span>
         <span className="grow" />
         {outside && !images && <button type="button" className="rem-head-btn ma-btn" onClick={() => setImages(true)}>Show images</button>}
+        {onMark && <button type="button" className={`ma-ibtn ${row.flagged ? 'on star' : ''}`} title={row.flagged ? 'Remove star' : 'Star'} aria-label={row.flagged ? 'Remove star' : 'Star'} onClick={() => onMark([row.id], { flagged: !row.flagged })}>{FI.star}</button>}
+        {onMark && <button type="button" className="ma-ibtn" title="Mark as unread" aria-label="Mark as unread" onClick={() => onMark([row.id], { seen: false })}>{FI.unread}</button>}
+        {onMove && <button type="button" className="ma-ibtn" title="Move to…" aria-label="Move to…" onClick={(e) => onMove([row.id], e.currentTarget.getBoundingClientRect())}>{FI.move}</button>}
         <button type="button" className="rem-head-btn ma-btn" onClick={eml}>⤓ Download</button>
         <button type="button" className={`rem-head-btn ma-btn ${sure ? 'danger' : ''}`} onClick={remove} onBlur={() => setSure(0)}>
           {sure === 0 ? 'Delete' : sure === 1 ? 'Delete for ever?' : 'Yes, delete it'}
@@ -197,6 +209,11 @@ const FI = {
   sort: sv(<path d="M7 5v14M4 16l3 3 3-3M14 7h6M14 12h4.5M14 17h3" />),
   person: sv(<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r=".6" fill="currentColor" /></>),
   select: sv(<path d="m5 12.5 4.5 4.5L19 7.5" />),
+  move: sv(<><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path d="M10 13.5h6M13.5 11l2.5 2.5-2.5 2.5" /></>),
+  read: sv(<><path d="M3.5 9.5 12 4l8.5 5.5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path d="m3.5 9.5 8.5 5.5 8.5-5.5" /></>),
+  trash: sv(<><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12" /></>),
+  open: sv(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></>),
+  down: sv(<><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></>),
 }
 const SORTS = [['date', 'Date'], ['sender', 'Sender'], ['subject', 'Subject'], ['size', 'Size']]
 function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
@@ -244,6 +261,58 @@ function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
   )
 }
 
+/* Move to: every folder of the account, a new one by name; laid at a point on the screen (a button, a right click) */
+function MovePick({ at, folders, here, onPick, onClose }) {
+  const [name, setName] = useState('')
+  const [adding, setAdding] = useState(false)
+  const x = Math.min(at.x, window.innerWidth - 270), y = Math.min(at.y, window.innerHeight - 360)
+  return (
+    <>
+      <div className="ma-fb-veil" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }} />
+      <div className="ma-fb-menu ma-pop" style={{ left: Math.max(8, x), top: Math.max(8, y) }} role="menu">
+        <div className="ma-pop-title">Move to</div>
+        <div className="ma-pop-list">
+          {folders.map((fo) => (
+            <button key={fo.path} type="button" disabled={fo.path === here} style={{ paddingLeft: 12 + fo.depth * 14 }} onClick={() => onPick(fo.path)}>
+              {FI.move}<span className="grow">{fo.name}</span>
+            </button>
+          ))}
+        </div>
+        <hr />
+        {adding ? (
+          <form className="ma-pop-new" onSubmit={(e) => { e.preventDefault(); const n = name.trim().replace(/^\/+|\/+$/g, ''); if (n) onPick(n) }}>
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Folder name" aria-label="New folder name" onKeyDown={(e) => { if (e.key === 'Escape') onClose() }} />
+            <button type="submit" className="ma-pop-go" disabled={!name.trim()}>Move</button>
+          </form>
+        ) : <button type="button" onClick={() => setAdding(true)}>＋ New folder…</button>}
+      </div>
+    </>
+  )
+}
+
+/* a right click on a mail (Alex, 8 Dec: "everything RoarMail has for managing mail") */
+function RowMenu({ at, many, row, allSeen, allFlagged, onAct, onClose }) {
+  const x = Math.min(at.x, window.innerWidth - 250), y = Math.min(at.y, window.innerHeight - 330)
+  const item = (key, icon, label, danger) => <button key={key} type="button" className={danger ? 'danger' : ''} onClick={() => onAct(key)}>{icon}<span className="grow">{label}</span></button>
+  return (
+    <>
+      <div className="ma-fb-veil" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }} />
+      <div className="ma-fb-menu ma-pop" style={{ left: Math.max(8, x), top: Math.max(8, y) }} role="menu">
+        {many > 1 && <div className="ma-pop-title">{many} mails</div>}
+        {many === 1 && item('open', FI.open, 'Open')}
+        {item(allSeen ? 'unread' : 'read', allSeen ? FI.unread : FI.read, allSeen ? 'Mark as unread' : 'Mark as read')}
+        {item(allFlagged ? 'unstar' : 'star', FI.star, allFlagged ? 'Remove star' : 'Star')}
+        {many === 1 && item('sender', FI.person, `All mail from ${row.from_name || row.from_addr || 'this sender'}`)}
+        <hr />
+        {item('move', FI.move, 'Move to…')}
+        {many === 1 && item('download', FI.down, 'Download')}
+        <hr />
+        {item('delete', FI.trash, many > 1 ? `Delete ${many}` : 'Delete', true)}
+      </div>
+    </>
+  )
+}
+
 export default function MailArchive() {
   const user = useCurrentUser()
   const mobile = useIsMobile()
@@ -263,14 +332,21 @@ export default function MailArchive() {
   const [err, setErr] = useState('')
   const [more, setMore] = useState(false)
   const [open, setOpen] = useState(null)
+  const [menu, setMenu] = useState(null) // { x, y, ids, row }
+  const [moving, setMoving] = useState(null) // { x, y, ids }
+  const [busy, setBusy] = useState('')
+  const [over, setOver] = useState('')
   const asked = useRef(0)
+  const anchor = useRef(null)
+  const dragging = useRef(null)
   const [email, folder] = at ? [at.slice(0, at.indexOf('|')), at.slice(at.indexOf('|') + 1)] : ['', '']
 
+  const reloadYears = useCallback(() => call('years').then((y) => setYears(y.years || [])).catch(() => {}), [])
   useEffect(() => {
     if (user?.role !== 'admin') return
     call('jobs').then((j) => setJobs(j.jobs || [])).catch(() => {})
-    call('years').then((y) => setYears(y.years || [])).catch(() => {})
-  }, [user?.role])
+    reloadYears()
+  }, [user?.role, reloadYears])
 
   const load = useCallback(async (from = 0) => {
     const n = ++asked.current
@@ -284,12 +360,13 @@ export default function MailArchive() {
   }, [f, email, folder])
   useEffect(() => {
     if (user?.role !== 'admin') return undefined
-    setRows(null)
+    setRows(null); setSel(new Set()); setSelSure(0); anchor.current = null
     const t = setTimeout(() => load(0), f.q ? 350 : 0)
     return () => clearTimeout(t)
   }, [load, f.q, user?.role])
 
   const tree = useMemo(() => treeOf(years), [years])
+  const foldersOf = useCallback((em) => flatOf(tree.find((a) => a.email === em)?.nodes || []), [tree])
   const yearList = useMemo(() => {
     const m = new Map()
     for (const y of years) if ((!email || y.email === email) && (!folder || y.folder === folder)) m.set(y.year, (m.get(y.year) || 0) + Number(y.n))
@@ -306,30 +383,196 @@ export default function MailArchive() {
     }
     return g
   }, [rows])
+  const byId = useMemo(() => new Map((rows || []).map((r) => [r.id, r])), [rows])
+  const picked = useMemo(() => [...sel].map((id) => byId.get(id)).filter(Boolean), [sel, byId])
+  const oneAcct = (list) => (list.length && list.every((r) => r.email === list[0].email) ? list[0].email : '')
+
+  /* ---- what is done to mails: one place, used by the bar, the right click, the reader, the keys and a drop ---- */
+  const patchRows = (ids, patch) => {
+    const set = new Set(ids)
+    setRows((r) => (r || []).map((x) => (set.has(x.id) ? { ...x, ...patch } : x)))
+    setOpen((o) => (o && set.has(o.id) ? { ...o, ...patch } : o))
+  }
+  const dropRows = (ids) => {
+    const set = new Set(ids)
+    setRows((r) => (r || []).filter((x) => !set.has(x.id)))
+    setTotal((t) => Math.max(0, t - ids.length))
+    setSel((s) => { const x = new Set(s); ids.forEach((i) => x.delete(i)); return x })
+    setOpen((o) => (o && set.has(o.id) ? null : o))
+  }
+  const mark = async (ids, patch) => {
+    if (!ids.length) return
+    patchRows(ids, patch)
+    try { for (let i = 0; i < ids.length; i += 500) await call('mark', { ids: ids.slice(i, i + 500), ...patch }) }
+    catch (e) { toast(e.message, 'error'); load(0) }
+  }
+  const moveTo = async (ids, to) => {
+    setMoving(null); setMenu(null)
+    const list = ids.map((id) => byId.get(id)).filter(Boolean)
+    if (!oneAcct(list)) { toast('Pick mails of one account to move them.', 'error'); return }
+    const go = list.filter((r) => where(r) !== to).map((r) => r.id)
+    if (!go.length) return
+    let moved = []
+    setBusy(`Moving ${go.length}…`)
+    try {
+      for (let i = 0; i < go.length; i += 40) {
+        const out = await call('move', { ids: go.slice(i, i + 40), folder: to })
+        moved = moved.concat(out.moved || [])
+        setBusy(`Moving ${Math.min(go.length, i + 40)} of ${go.length}…`)
+      }
+    } catch (e) { toast(e.message, 'error') }
+    setBusy('')
+    if (folder && folder !== to) dropRows(moved)
+    else patchRows(moved, { vfolder: to })
+    setSel(new Set())
+    reloadYears()
+    toast(moved.length === go.length ? `Moved ${moved.length} to ${leafName(to)}.` : `Moved ${moved.length} of ${go.length}.`, moved.length === go.length ? 'ok' : 'error')
+  }
+  const removeIds = async (ids) => {
+    setSelSure(0)
+    let gone = []
+    setBusy(`Deleting ${ids.length}…`)
+    try {
+      for (let i = 0; i < ids.length; i += 40) {
+        const out = await call('removeMany', { ids: ids.slice(i, i + 40) })
+        gone = gone.concat(out.gone || [])
+        dropRows(out.gone || [])
+        setBusy(`Deleting ${Math.min(ids.length, i + 40)} of ${ids.length}…`)
+      }
+    } catch (e) { toast(e.message, 'error') }
+    setBusy('')
+    reloadYears()
+    toast(gone.length === ids.length ? `Deleted ${gone.length} from the archive.` : `Deleted ${gone.length} of ${ids.length}.`, gone.length === ids.length ? 'ok' : 'error')
+  }
+  /* deleting asks twice more after the first press (Alex: the archive is for ever) */
+  const askDelete = (ids) => {
+    if (!ids.length) return
+    const same = ids.length === sel.size && ids.every((i) => sel.has(i))
+    if (!same) { setSel(new Set(ids)); setSelSure(1); return }
+    if (selSure < 2) { setSelSure(selSure + 1); return }
+    removeIds(ids)
+  }
+  const openRow = (r) => {
+    setOpen(r)
+    if (!r.seen) mark([r.id], { seen: true })
+  }
+  const download = async (r) => {
+    try {
+      const res = await call('eml', { fileid: r.pc_fileid }, { raw: true })
+      saveBlob(await res.blob(), `${(r.subject || 'mail').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.eml`)
+    } catch (e) { toast(e.message, 'error') }
+  }
+
+  /* the mouse, as on a computer: a click opens, Cmd/Ctrl adds or takes one, Shift takes the run between */
+  const tap = (r, e) => {
+    if (pickOn) { setFromName(r.from_name || r.from_addr); set({ from: r.from_addr }); setPickOn(false); return }
+    const list = rows || []
+    if (e?.shiftKey && anchor.current != null) {
+      const a = list.findIndex((x) => x.id === anchor.current), b = list.findIndex((x) => x.id === r.id)
+      if (a >= 0 && b >= 0) {
+        const [lo, hi] = a < b ? [a, b] : [b, a]
+        setSel((s) => { const x = new Set(e.metaKey || e.ctrlKey ? s : []); if (!s.size && open) x.add(open.id); list.slice(lo, hi + 1).forEach((y) => x.add(y.id)); return x })
+        setSelSure(0)
+        window.getSelection()?.removeAllRanges()
+        return
+      }
+    }
+    if (e?.metaKey || e?.ctrlKey || selOn) {
+      setSel((s) => { const x = new Set(s); if (!s.size && open && open.id !== r.id && !selOn) x.add(open.id); if (x.has(r.id)) x.delete(r.id); else x.add(r.id); return x })
+      setSelSure(0); anchor.current = r.id
+      return
+    }
+    setSel(new Set()); setSelSure(0); anchor.current = r.id
+    openRow(r)
+  }
+  const tickTap = (r, e) => { e.stopPropagation(); tap(r, { ...e, metaKey: true, shiftKey: e.shiftKey }) }
+  const rowMenu = (r, e) => {
+    e.preventDefault()
+    let ids = [r.id]
+    if (sel.has(r.id)) ids = [...sel]
+    else { setSel(new Set()); setSelSure(0) }
+    setMenu({ x: e.clientX, y: e.clientY, ids, row: r })
+  }
+  const menuAct = (k) => {
+    const m = menu; setMenu(null)
+    const list = m.ids.map((id) => byId.get(id)).filter(Boolean)
+    if (k === 'open') openRow(m.row)
+    if (k === 'read' || k === 'unread') mark(m.ids, { seen: k === 'read' })
+    if (k === 'star' || k === 'unstar') mark(m.ids, { flagged: k === 'star' })
+    if (k === 'sender') { setFromName(m.row.from_name || m.row.from_addr); set({ from: m.row.from_addr }) }
+    if (k === 'download') download(m.row)
+    if (k === 'move') { if (!oneAcct(list)) toast('Pick mails of one account to move them.', 'error'); else setMoving({ x: m.x, y: m.y, ids: m.ids }) }
+    if (k === 'delete') askDelete(m.ids)
+  }
+  const askMove = (ids, rect) => {
+    const list = ids.map((id) => byId.get(id)).filter(Boolean)
+    if (!oneAcct(list)) { toast('Pick mails of one account to move them.', 'error'); return }
+    setMoving({ x: rect.left, y: rect.bottom + 6, ids })
+  }
+
+  /* dragging mails onto a folder in the side */
+  const dragStart = (r, e) => {
+    const ids = sel.has(r.id) ? [...sel] : [r.id]
+    const list = ids.map((id) => byId.get(id)).filter(Boolean)
+    dragging.current = { ids, email: oneAcct(list) }
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', `${ids.length} mail${ids.length === 1 ? '' : 's'}`)
+    const ghost = document.createElement('div')
+    ghost.className = 'ma-ghost'
+    ghost.textContent = ids.length === 1 ? (r.subject || 'No subject') : `${ids.length} mails`
+    document.body.appendChild(ghost)
+    e.dataTransfer.setDragImage(ghost, 16, 16)
+    setTimeout(() => ghost.remove(), 0)
+  }
+  const drop = {
+    over,
+    can: (n) => !!dragging.current?.email && dragging.current.email === n.email,
+    hover: (k) => setOver(k),
+    put: (n) => { const d = dragging.current; dragging.current = null; if (d) moveTo(d.ids, n.path) },
+  }
+
+  /* the keys: ↑ ↓ go through the mails, Cmd/Ctrl+A takes them all, Delete deletes (asking), Esc lets go */
+  const keys = useRef(null)
+  keys.current = (e) => {
+    const t = e.target
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+    if (menu || moving) { if (e.key === 'Escape') { setMenu(null); setMoving(null) } return }
+    const list = rows || []
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setSel(new Set(list.map((r) => r.id))); setSelSure(0); return }
+    if (e.key === 'Escape') { if (sel.size) { setSel(new Set()); setSelSure(0) } else if (open) setOpen(null); return }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!list.length) return
+      e.preventDefault()
+      const i = open ? list.findIndex((r) => r.id === open.id) : -1
+      const j = e.key === 'ArrowDown' ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1)
+      const r = list[j]
+      if (e.shiftKey) { setSel((s) => { const x = new Set(s); if (open) x.add(open.id); x.add(r.id); return x }); setOpen(r) } else { setSel(new Set()); setSelSure(0); anchor.current = r.id; openRow(r) }
+      document.querySelector(`[data-ma="${r.id}"]`)?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      const ids = sel.size ? [...sel] : open ? [open.id] : []
+      if (ids.length) { e.preventDefault(); askDelete(ids) }
+    }
+  }
+  useEffect(() => {
+    const h = (e) => keys.current?.(e)
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
 
   if (user?.role !== 'admin') return <Navigate to="/" replace />
   const set = (patch) => { setF((o) => ({ ...o, ...patch })); setOpen(null) }
   const pick = (key) => { setAt(key); setF((o) => ({ ...o, year: '' })); setOpen(null) }
   const fold = (k) => setUnfold((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x })
   const working = jobs.filter((j) => j.state !== 'done')
-  const tap = (r) => {
-    if (selOn) { setSel((o) => { const x = new Set(o); if (x.has(r.id)) x.delete(r.id); else x.add(r.id); return x }); setSelSure(0); return }
-    if (pickOn) { setFromName(r.from_name || r.from_addr); set({ from: r.from_addr }); setPickOn(false); return }
-    setOpen(r)
-  }
-  const removeSel = async () => {
-    if (selSure < 2) { setSelSure(selSure + 1); return }
-    const ids = [...sel]; let done = 0
-    for (let i = 0; i < ids.length; i += 4) {
-      const part = ids.slice(i, i + 4)
-      const ok = await Promise.all(part.map((id) => call('remove', { id }).then(() => id).catch(() => null)))
-      done += ok.filter(Boolean).length
-      setRows((r) => (r || []).filter((x) => !ok.includes(x.id)))
-    }
-    setTotal((t) => Math.max(0, t - done)); setSel(new Set()); setSelSure(0)
-    toast(done === ids.length ? `Deleted ${done} from the archive.` : `Deleted ${done} of ${ids.length}.`, done === ids.length ? 'ok' : 'error')
-  }
-  const gone = (id) => { setRows((r) => (r || []).filter((x) => x.id !== id)); setTotal((t) => Math.max(0, t - 1)); setOpen(null) }
+  const gone = (id) => dropRows([id])
+  const selIds = [...sel]
+  const allSeen = picked.length > 0 && picked.every((r) => r.seen)
+  const allFlagged = picked.length > 0 && picked.every((r) => r.flagged)
+  const selAcct = oneAcct(picked)
+  const movingAcct = moving ? oneAcct(moving.ids.map((id) => byId.get(id)).filter(Boolean)) : ''
+  const movingHere = moving && moving.ids.length === 1 ? where(byId.get(moving.ids[0]) || {}) : ''
 
   const k0 = email ? kindOf(email) : null
   const title = at === '' ? 'Everything' : folder ? leafName(folder) : k0.name
@@ -348,7 +591,7 @@ export default function MailArchive() {
             <button type="button" className={`rem-row ${at === `${a.email}|` ? 'on' : ''}`} onClick={() => pick(`${a.email}|`)} title={a.email}>
               <span className="rem-row-emoji"><Sign email={a.email} /></span><span className="grow">{a.email}</span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
             </button>
-            <nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} /></nav>
+            <nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={drop} /></nav>
           </section>
         )
       })}
@@ -366,6 +609,25 @@ export default function MailArchive() {
     </aside>
   )
 
+  const selBar = (sel.size > 0 || selOn) && (
+    <div className="ma-selbar">
+      <span className="ma-sel-n">{sel.size ? `${sel.size.toLocaleString('en-GB')} selected` : mobile ? 'Tap mails to select them' : 'Click, ⌘/Ctrl-click or Shift-click mails'}</span>
+      {rows?.length > 0 && <button type="button" className="ma-chip" onClick={() => { setSel(new Set(sel.size === rows.length ? [] : rows.map((r) => r.id))); setSelSure(0) }}>{sel.size === rows.length ? 'None' : `All ${rows.length}`}</button>}
+      <span className="grow" />
+      {sel.size > 0 && (
+        <>
+          <button type="button" className="ma-ibtn" title={allSeen ? 'Mark as unread' : 'Mark as read'} aria-label={allSeen ? 'Mark as unread' : 'Mark as read'} onClick={() => mark(selIds, { seen: !allSeen })}>{allSeen ? FI.unread : FI.read}</button>
+          <button type="button" className={`ma-ibtn ${allFlagged ? 'on star' : ''}`} title={allFlagged ? 'Remove star' : 'Star'} aria-label={allFlagged ? 'Remove star' : 'Star'} onClick={() => mark(selIds, { flagged: !allFlagged })}>{FI.star}</button>
+          <button type="button" className="ma-ibtn" disabled={!selAcct} title={selAcct ? 'Move to…' : 'Pick mails of one account to move them'} aria-label="Move to…" onClick={(e) => askMove(selIds, e.currentTarget.getBoundingClientRect())}>{FI.move}</button>
+          <button type="button" className={`ma-chip ${selSure ? 'danger' : ''}`} onClick={() => askDelete(selIds)} onBlur={() => setSelSure(0)}>
+            {FI.trash}{selSure === 0 ? 'Delete' : selSure === 1 ? 'Delete for ever?' : `Yes, delete ${sel.size}`}
+          </button>
+        </>
+      )}
+      <button type="button" className="ma-ibtn" title="Done" aria-label="Done" onClick={() => { setSel(new Set()); setSelSure(0); setSelOn(false) }}>×</button>
+    </div>
+  )
+
   const list = (
     <section className="rem-main ma-main" style={{ '--lc': k0 ? k0.color : 'var(--accent)' }}>
       <div className="rem-head">
@@ -381,13 +643,8 @@ export default function MailArchive() {
             : <span className="ma-hint">Pick a message: shows all mail with its sender</span>}
         </div>
       )}
-      {selOn && (
-        <div className="ma-chipline">
-          <span className="ma-hint">{sel.size ? `${sel.size} selected` : 'Tap mails to select them'}</span>
-          {rows?.length > 0 && <button type="button" className="rem-head-btn ma-btn" onClick={() => setSel(new Set(sel.size === rows.length ? [] : rows.map((r) => r.id)))}>{sel.size === rows.length ? 'None' : 'All'}</button>}
-          {sel.size > 0 && <button type="button" className={`rem-head-btn ma-btn ${selSure ? 'danger' : ''}`} onClick={removeSel}>{selSure === 0 ? `Delete ${sel.size}` : selSure === 1 ? 'Delete for ever?' : `Yes, delete ${sel.size}`}</button>}
-        </div>
-      )}
+      {selBar}
+      {busy && <div className="ma-chipline"><span className="ma-hint ma-busy">{busy}</span></div>}
       <div className="rem-scroll">
         {err && <p className="ma-err">{err}</p>}
         {rows === null && !err && <div className="ma-skel list"><i /><i /><i /><i /><i /></div>}
@@ -399,13 +656,28 @@ export default function MailArchive() {
               {g.rows.map((r) => {
                 const k = kindOf(r.email)
                 const name = r.from_name || r.from_addr || 'Unknown'
+                const on = sel.has(r.id)
                 return (
-                  <li key={r.id} className={`rem-task ma-row ${open?.id === r.id ? 'on' : ''} ${selOn ? 'selecting' : ''} ${sel.has(r.id) ? 'picked' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }} onClick={() => tap(r)}>
-                    {selOn ? <span className={`ma-tick ${sel.has(r.id) ? 'on' : ''}`} aria-hidden="true" /> : <Face name={name} />}
+                  <li
+                    key={r.id}
+                    data-ma={r.id}
+                    className={`rem-task ma-row ${open?.id === r.id && !sel.size ? 'on' : ''} ${sel.size || selOn ? 'selecting' : ''} ${on ? 'picked' : ''} ${r.seen ? '' : 'unread'}`}
+                    style={{ '--k1': k.color, '--k2': k.c2 }}
+                    draggable={!mobile}
+                    onDragStart={(e) => dragStart(r, e)}
+                    onDragEnd={() => { dragging.current = null; setOver('') }}
+                    onMouseDown={(e) => { if (e.shiftKey) e.preventDefault() }}
+                    onClick={(e) => tap(r, e)}
+                    onContextMenu={(e) => rowMenu(r, e)}
+                  >
+                    <span className="ma-lead" onClick={(e) => tickTap(r, e)} role="checkbox" aria-checked={on} aria-label="Select">
+                      <Face name={name} />
+                      <span className={`ma-tick ${on ? 'on' : ''}`} aria-hidden="true" />
+                    </span>
                     <div className="rem-task-main">
-                      <div className="rem-task-title ma-row-top"><b className="ma-from">{name}</b><span className="ma-date">{short(r.sent_at)}</span></div>
+                      <div className="rem-task-title ma-row-top">{!r.seen && <span className="ma-dot" aria-label="Unread" />}<b className="ma-from">{name}</b>{r.flagged && <span className="ma-star" aria-label="Starred">★</span>}<span className="ma-date">{short(r.sent_at)}</span></div>
                       <div className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</div>
-                      <div className="rem-task-meta"><span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(r.folder)}</span></div>
+                      <div className="rem-task-meta"><span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(where(r))}</span></div>
                     </div>
                   </li>
                 )
@@ -433,9 +705,11 @@ export default function MailArchive() {
       <div className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`}>
         {side}
         {list}
-        {open && !mobile && <Reader key={open.id} row={open} onGone={gone} onClose={() => setOpen(null)} />}
+        {open && !mobile && <Reader key={open.id} row={open} onGone={gone} onClose={() => setOpen(null)} onMark={mark} onMove={askMove} />}
       </div>
-      {mobile && <Modal open={!!open} title="Mail" onClose={() => setOpen(null)}>{open && <Reader key={open.id} row={open} onGone={gone} />}</Modal>}
+      {mobile && <Modal open={!!open} title="Mail" onClose={() => setOpen(null)}>{open && <Reader key={open.id} row={open} onGone={gone} onMark={mark} onMove={askMove} />}</Modal>}
+      {menu && <RowMenu at={menu} many={menu.ids.length} row={menu.row} allSeen={menu.ids.every((id) => byId.get(id)?.seen)} allFlagged={menu.ids.every((id) => byId.get(id)?.flagged)} onAct={menuAct} onClose={() => setMenu(null)} />}
+      {moving && movingAcct && <MovePick at={moving} folders={foldersOf(movingAcct)} here={movingHere} onPick={(to) => moveTo(moving.ids, to)} onClose={() => setMoving(null)} />}
     </div>
   )
 }
