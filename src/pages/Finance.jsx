@@ -247,6 +247,21 @@ function FinancePage({ start }) {
       push(get(`u:${e.userId}`, { name: u?.name || 'Former teammate', role: u?.profile?.position || '', kind: 'member' }),
         { job: e, project: state.projects.find((x) => x.id === e.projectId), what: e.description || e.client || 'Job', agreed: Number(e.amount), paid: done ? Number(e.amount) : 0, balance: done ? 0 : Number(e.amount), date: e.date || '' })
     }
+    /* the same person on two cards (Alex, 8 Dec): names that differ only by word order, accents, case, spaces or a
+       Greek ο/ω, η/ι slip ("Μπουλούμπασης Βασίλης", "Τσατσαρόνη / Τσατσαρώνη") are one card; teammates stay apart */
+    const sameKey = (n) => foldN(n).replace(/ω/g, 'ο').replace(/[ηυ]/g, 'ι').split(' ').filter(Boolean).sort().join(' ')
+    const firstOf = new Map()
+    for (const r of [...map.values()]) {
+      if (r.kind === 'member') continue
+      const k = sameKey(r.name)
+      const into = firstOf.get(k)
+      if (!into) { firstOf.set(k, r); continue }
+      const [keep, drop] = (into.key.startsWith('lib:') || !r.key.startsWith('lib:')) ? [into, r] : [r, into]
+      drop.rows.forEach((row) => push(keep, row))
+      if (!keep.role && drop.role) keep.role = drop.role
+      map.delete(drop.key)
+      firstOf.set(k, keep)
+    }
     return [...map.values()].map((r) => ({ ...r, rows: r.rows.sort((a, b) => (b.balance > 0) - (a.balance > 0) || String(b.date).localeCompare(String(a.date))) }))
   })()
   const toPayList = [
