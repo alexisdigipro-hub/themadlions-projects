@@ -88,16 +88,17 @@ function treeOf(counts) {
 function Tree({ nodes, at, open, onPick, onFold, depth = 0 }) {
   return nodes.map((n) => (
     <div key={n.key}>
-      <div className={`ma-node ${at === n.key ? 'on' : ''}`} style={{ paddingLeft: 4 + depth * 14 }}>
+      <div className={`rem-row ma-node ${at === n.key ? 'on' : ''}`} style={{ paddingLeft: 12 + depth * 16 }}>
         {n.kids.length ? <button type="button" className={`ma-chev ${open.has(n.key) ? 'open' : ''}`} aria-label={n.name} onClick={() => onFold(n.key)}>›</button> : <span className="ma-chev" />}
-        <button type="button" className="ma-node-btn" onClick={() => onPick(n.key)}>
-          <span className="grow">{n.name}</span><span className="ma-n">{(open.has(n.key) || !n.kids.length ? n.own : n.all).toLocaleString('en-GB')}</span>
+        <button type="button" className="rem-row-pick" onClick={() => onPick(n.key)}>
+          <span className="grow">{n.name}</span><span className="rem-count">{(open.has(n.key) || !n.kids.length ? n.own : n.all).toLocaleString('en-GB')}</span>
         </button>
       </div>
       {n.kids.length > 0 && open.has(n.key) && <Tree nodes={n.kids} at={at} open={open} onPick={onPick} onFold={onFold} depth={depth + 1} />}
     </div>
   ))
 }
+const ALL_I = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
 const escapeHtml = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 /* the mail in a sandboxed frame: no scripts; pictures from the web only once asked for */
@@ -115,7 +116,7 @@ function MailFrame({ mail, images }) {
   return <iframe ref={ref} className="ma-frame" title="Mail" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} style={{ height: h }} onLoad={fit} />
 }
 
-function Reader({ row, onGone }) {
+function Reader({ row, onGone, onClose }) {
   const toast = useToast()
   const [mail, setMail] = useState(null)
   const [err, setErr] = useState('')
@@ -149,11 +150,12 @@ function Reader({ row, onGone }) {
   return (
     <article className="ma-read" style={{ '--k1': k.color, '--k2': k.c2 }}>
       <div className="ma-read-bar">
+        {onClose && <button type="button" className="ma-x" aria-label="Close" title="Close" onClick={onClose}>×</button>}
         <span className="ma-where"><Sign email={row.email} /> {k.name} · {folderName(row.folder)}</span>
         <span className="grow" />
-        {outside && !images && <button type="button" className="ma-glass-btn" onClick={() => setImages(true)}>Show images</button>}
-        <button type="button" className="ma-glass-btn" onClick={eml}>⤓ Download</button>
-        <button type="button" className={`ma-glass-btn ${sure ? 'danger' : ''}`} onClick={remove} onBlur={() => setSure(0)}>
+        {outside && !images && <button type="button" className="rem-head-btn ma-btn" onClick={() => setImages(true)}>Show images</button>}
+        <button type="button" className="rem-head-btn ma-btn" onClick={eml}>⤓ Download</button>
+        <button type="button" className={`rem-head-btn ma-btn ${sure ? 'danger' : ''}`} onClick={remove} onBlur={() => setSure(0)}>
           {sure === 0 ? 'Delete' : sure === 1 ? 'Delete for ever?' : 'Yes, delete it'}
         </button>
       </div>
@@ -246,31 +248,34 @@ export default function MailArchive() {
   const working = jobs.filter((j) => j.state !== 'done')
   const gone = (id) => { setRows((r) => (r || []).filter((x) => x.id !== id)); setTotal((t) => Math.max(0, t - 1)); setOpen(null) }
 
+  const k0 = email ? kindOf(email) : null
+  const title = at === '' ? 'Everything' : folder ? leafName(folder) : k0.name
   const side = (
-    <aside className="ma-side">
-      <button type="button" className={`ma-all ${at === '' ? 'on' : ''}`} onClick={() => pick('')}>
-        <span className="ma-all-ico" aria-hidden="true">✦</span><span className="grow">Everything</span><span className="ma-n">{all.toLocaleString('en-GB')}</span>
-      </button>
+    <aside className="rem-side ma-side">
+      <nav className="rem-smart">
+        <button type="button" className={`rem-row ${at === '' ? 'on' : ''}`} style={{ '--lc': 'var(--accent)' }} onClick={() => pick('')}>
+          <span className="rem-row-ico">{ALL_I}</span><span className="grow">Everything</span><span className="rem-count">{all.toLocaleString('en-GB')}</span>
+        </button>
+      </nav>
       {tree.map((a) => {
         const k = kindOf(a.email)
         return (
           <section key={a.email} className="ma-acct" style={{ '--k1': k.color, '--k2': k.c2 }}>
-            <button type="button" className={`ma-acct-head ${at === `${a.email}|` ? 'on' : ''}`} onClick={() => pick(`${a.email}|`)}>
-              <Sign email={a.email} big />
-              <span className="grow ma-acct-txt"><b>{k.name}</b><small>{a.email}</small></span>
-              <span className="ma-n">{a.total.toLocaleString('en-GB')}</span>
+            <div className="rem-group-title">{k.name}</div>
+            <button type="button" className={`rem-row ${at === `${a.email}|` ? 'on' : ''}`} onClick={() => pick(`${a.email}|`)} title={a.email}>
+              <span className="rem-row-emoji"><Sign email={a.email} /></span><span className="grow">{a.email}</span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
             </button>
-            <div className="ma-tree"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} /></div>
+            <nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} /></nav>
           </section>
         )
       })}
       {yearList.length > 0 && (
         <section className="ma-years">
-          <h3>Years</h3>
-          <button type="button" className={`ma-year ${!f.year ? 'on' : ''}`} onClick={() => set({ year: '' })}><b>All</b></button>
+          <div className="rem-group-title">Years</div>
+          <button type="button" className={`rem-row ${!f.year ? 'on' : ''}`} onClick={() => set({ year: '' })}><span className="grow">All years</span></button>
           {yearList.map(([y, n]) => (
-            <button key={y} type="button" className={`ma-year ${String(f.year) === String(y) ? 'on' : ''}`} onClick={() => set({ year: y || '' })}>
-              <b>{y || 'Undated'}</b><i style={{ '--w': `${Math.max(4, (n / most) * 100)}%` }} /><span>{n.toLocaleString('en-GB')}</span>
+            <button key={y} type="button" className={`rem-row ma-year ${String(f.year) === String(y) ? 'on' : ''}`} onClick={() => set({ year: y || '' })}>
+              <span className="ma-year-y">{y || 'Undated'}</span><span className="ma-bar"><span style={{ width: `${Math.max(4, (n / most) * 100)}%` }} /></span><span className="rem-count">{n.toLocaleString('en-GB')}</span>
             </button>
           ))}
         </section>
@@ -279,55 +284,64 @@ export default function MailArchive() {
   )
 
   const list = (
-    <div className="ma-list">
-      {err && <p className="ma-err">{err}</p>}
-      {rows === null && !err && <div className="ma-skel list"><i /><i /><i /><i /><i /></div>}
-      {rows?.length === 0 && <p className="muted ma-wait">No mail matches.</p>}
-      {groups.map((g) => (
-        <div key={g.m} className="ma-month">
-          <h4>{g.m}</h4>
-          {g.rows.map((r) => {
-            const k = kindOf(r.email)
-            const name = r.from_name || r.from_addr || 'Unknown'
-            return (
-              <button key={r.id} type="button" className={`ma-row ${open?.id === r.id ? 'on' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }} onClick={() => setOpen(r)}>
-                <Face name={name} />
-                <span className="ma-row-main">
-                  <span className="ma-row-top"><b className="ma-from">{name}</b><span className="ma-date">{short(r.sent_at)}</span></span>
-                  <span className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</span>
-                  <span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(r.folder)}</span>
-                </span>
-              </button>
-            )
-          })}
+    <section className="rem-main ma-main" style={{ '--lc': k0 ? k0.color : 'var(--accent)' }}>
+      <div className="rem-head">
+        <div className="grow">
+          <h1>{k0 && <span className="rem-head-emoji"><Sign email={email} big /></span>}{title}</h1>
+          <div className="ma-head-sub">{total.toLocaleString('en-GB')} {total === 1 ? 'mail' : 'mails'}{f.year ? ` in ${f.year}` : ''}{k0 ? ` · ${email}` : ''}</div>
         </div>
-      ))}
-      {rows && rows.length < total && (
-        <div className="ma-more"><button type="button" className="ma-glass-btn" disabled={more} onClick={async () => { setMore(true); await load(rows.length); setMore(false) }}>{more ? 'Loading…' : 'Show more'}</button></div>
-      )}
-    </div>
+        <span className="segmented rem-sort">
+          <button type="button" className={!f.oldest ? 'on' : ''} onClick={() => set({ oldest: false })}>Newest</button>
+          <button type="button" className={f.oldest ? 'on' : ''} onClick={() => set({ oldest: true })}>Oldest</button>
+          <button type="button" className={f.files ? 'on' : ''} onClick={() => set({ files: !f.files })}>With files</button>
+        </span>
+      </div>
+      <div className="rem-scroll">
+        {err && <p className="ma-err">{err}</p>}
+        {rows === null && !err && <div className="ma-skel list"><i /><i /><i /><i /><i /></div>}
+        {rows?.length === 0 && <p className="rem-empty">No mail here.</p>}
+        {groups.map((g) => (
+          <div key={g.m} className="rem-section">
+            <div className="rem-group-title ma-month">{g.m}</div>
+            <ul className="rem-tasks">
+              {g.rows.map((r) => {
+                const k = kindOf(r.email)
+                const name = r.from_name || r.from_addr || 'Unknown'
+                return (
+                  <li key={r.id} className={`rem-task ma-row ${open?.id === r.id ? 'on' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }} onClick={() => setOpen(r)}>
+                    <Face name={name} />
+                    <div className="rem-task-main">
+                      <div className="rem-task-title ma-row-top"><b className="ma-from">{name}</b><span className="ma-date">{short(r.sent_at)}</span></div>
+                      <div className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</div>
+                      <div className="rem-task-meta"><span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(r.folder)}</span></div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+        {rows && rows.length < total && (
+          <div className="ma-more"><button type="button" className="rem-head-btn ma-more-btn" disabled={more} onClick={async () => { setMore(true); await load(rows.length); setMore(false) }}>{more ? 'Loading…' : 'Show more'}</button></div>
+        )}
+      </div>
+    </section>
   )
 
   return (
     <div className="ma-page">
       <div className="ma-top">
-        <span className="ma-logo" aria-hidden="true">✉</span>
-        <h1>Mail Archive</h1>
-        <label className="ma-search">
-          <span aria-hidden="true">⌕</span>
-          <input type="search" placeholder="Search subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" />
-        </label>
-        <button type="button" className={`ma-pill ${f.files ? 'on' : ''}`} onClick={() => set({ files: !f.files })}>📎 With files</button>
-        <button type="button" className="ma-pill" onClick={() => set({ oldest: !f.oldest })}>{f.oldest ? '↑ Oldest first' : '↓ Newest first'}</button>
-        <span className="ma-count">
-          <b>{total.toLocaleString('en-GB')}</b> {total === 1 ? 'mail' : 'mails'}
-          {working.map((j) => <span key={j.id} className="ma-job" style={{ '--k1': kindOf(j.email).color }}><Sign email={j.email} /> {kindOf(j.email).name} · {j.state === 'count' ? 'waiting' : j.state === 'copy' ? 'copying' : 'emptying the server'}</span>)}
-        </span>
+        <div className="rem-search-wrap ma-search">
+          <span className="rem-search-ico" aria-hidden="true">⌕</span>
+          <input className="rem-search" type="search" placeholder="Search subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" />
+        </div>
+        <span className="grow" />
+        {working.map((j) => <span key={j.id} className="ma-job" style={{ '--k1': kindOf(j.email).color }}><Sign email={j.email} /> {kindOf(j.email).name} · {j.state === 'count' ? 'waiting' : j.state === 'copy' ? 'copying' : 'emptying the server'}</span>)}
       </div>
-      <div className={`ma-body ${mobile ? '' : 'three'}`}>
+      <div className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`}>
         {side}
         {list}
-        {!mobile && (open ? <Reader key={open.id} row={open} onGone={gone} /> : <div className="ma-none"><span className="ma-none-ico" aria-hidden="true">✉</span><span>Pick a mail to read it.</span></div>)}
+        {open && !mobile && <Reader key={open.id} row={open} onGone={gone} onClose={() => setOpen(null)} />}
       </div>
       {mobile && <Modal open={!!open} title="Mail" onClose={() => setOpen(null)}>{open && <Reader key={open.id} row={open} onGone={gone} />}</Modal>}
     </div>
