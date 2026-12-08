@@ -354,6 +354,13 @@ function BudgetPage({ slotOver }) {
       p.locations = (p.locations || []).filter((x) => x.id !== gone.locationId)
       ;(p.shootingDays || []).forEach((d) => d.locationId === gone.locationId && (d.locationId = ''))
     }
+    // a person or place the line knew only by name goes too, once no line names them (Alex, 8 Dec)
+    const nm = (x) => String(x || '').trim().toLowerCase()
+    const who = nm(gone && payeeOf(gone))
+    if (who && !rest.some((l) => nm(payeeOf(l)) === who)) {
+      p.contacts = (p.contacts || []).filter((c) => !(nm(c.name) === who && !rest.some((l) => l.contactId === c.id || (c.memberId && l.memberId === c.memberId))))
+      if (gone.kind === 'location') p.locations = (p.locations || []).filter((x) => !(nm(x.name) === who && !rest.some((l) => l.locationId === x.id)))
+    }
     p.updatedAt = new Date().toISOString()
     dropLineMoney(s, gone)
     return s
