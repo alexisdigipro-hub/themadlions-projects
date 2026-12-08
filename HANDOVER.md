@@ -2512,3 +2512,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec, phone: a task's list colour is one small glassy dot in its top right corner (::after with a highlight and a soft glow of the colour), not a wash over the whole task; fainter when done. The computer keeps the wash.
 
 - 8 Dec, phone: only the chosen Active / Delivered / All shows its number; no year headings in the project list (one list, newest first). Desktop unchanged.
+
+- 8 Dec, phone tasks: the list colour is the ring of the tick circle (line only, nothing inside, no glass); the glassy dot is gone. A done task fills the circle in that colour.
