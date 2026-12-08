@@ -2567,3 +2567,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: Finance > People merges cards of the same person whose names differ only by word order, accents, case, spaces or ο/ω, η/ι (Μπουλούμπασης, Τσατσαρόνη / Τσατσαρώνη); teammates stay apart. First-name-only crew (Αναστασία, Γιώργος, Δημήτρης, Διονύσης, Μάνος, Γεωργία) asked of Alex, not merged.
 - 8 Dec: the Add receipt box (for non-admins) left the project Overview.
 - 8 Dec: the profile's fields gathered in height (Profile.jsx pf-grid: the seven short fields in one grid that fits as many as there is room for, no hints under fields, shorter placeholders, A few words two lines).
+- 8 Dec: an invoice's Link to project is a field with search (Invoices.jsx ProjectPick: type to filter, accents ignored, Enter picks the first, No project clears).
