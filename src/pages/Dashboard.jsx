@@ -241,6 +241,7 @@ export default function Dashboard() {
   const kept = (() => { try { return JSON.parse(localStorage.getItem('tml_home_at') || '{}') } catch { return {} } })()
   const [filter, setFilter] = useState(kept.filter || 'All')
   const [q, setQ] = useState('')
+  const [findOpen, setFindOpen] = useState(false) // a phone's search opens from a round button (8 Dec)
   // Sort by Date or Name (Alex), remembered per device like the other view choices.
   const [sort, setSort] = useState(() => { try { return localStorage.getItem('tml_home_sort') || 'date' } catch { return 'date' } })
   const pickSort = (v) => { setSort(v); try { localStorage.setItem('tml_home_sort', v) } catch { /* private window */ } }
@@ -262,6 +263,9 @@ export default function Dashboard() {
   const stripRef = useRef(null)
   const [allFaces, setAllFaces] = useState(false)
   const [facesHidden, setFacesHidden] = useState(false)
+  // on a phone the team is a slim bar of small round faces with an arrow that opens the whole grid (Alex, 8 Dec)
+  const [teamOpen, setTeamOpen] = useState(() => { try { return localStorage.getItem('tml_team_open') === '1' } catch { return false } })
+  const flipTeam = () => setTeamOpen((v) => { try { localStorage.setItem('tml_team_open', v ? '0' : '1') } catch { /* private window */ } return !v })
   useEffect(() => {
     const el = stripRef.current
     if (!el) return
@@ -475,7 +479,7 @@ export default function Dashboard() {
   )
   const listOf = (list, grey) => (view === 'list'
     ? <div className="project-list">{list.map((p) => row(p, grey(p)))}</div>
-    : mobile ? <div className="project-grid">{list.map((p) => card(p, grey(p)))}</div>
+    // the phone shows the computer's tiles too, two to a row (Alex, 8 Dec)
     : <div className="ptile-grid" style={{ '--pz': pz }}>{list.map((p) => tile(p, grey(p)))}</div>)
   // All shows every project in colour (Alex, 7 Dec); grey stays for the Delivered tab and the delivered ones in a search
   const greyOf = (p) => (searching ? p.status === 'Delivered' : showDelivered)
@@ -506,9 +510,24 @@ export default function Dashboard() {
         <button type="button" className={view === 'grid' ? 'on' : ''} onClick={() => pickView('grid')} aria-label="Cards" title="Cards">{VIEW_I.grid}</button>
         <button type="button" className={view === 'list' ? 'on' : ''} onClick={() => pickView('list')} aria-label="List" title="List">{VIEW_I.list}</button>
       </span>
-      <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="input search" />
+      {/* on a phone the bar is two rows (Alex, 8 Dec): the search is a round button beside Active | Delivered | All,
+          and opens in that row's place */}
+      {mobile && !findOpen && !q ? (
+        <button type="button" className="round-btn home-find" onClick={() => setFindOpen(true)} aria-label="Search" title="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+        </button>
+      ) : (
+        <>
+          <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="input search" autoFocus={mobile && findOpen} />
+          {mobile && (
+            <button type="button" className="round-btn home-find" onClick={() => { setQ(''); setFindOpen(false) }} aria-label="Close search" title="Close search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          )}
+        </>
+      )}
       {canEdit && (
-        <Act icon="plus" label="New project" main onClick={() => setDraft(freshProject())} />
+        <span className="home-new"><Act icon="plus" label="New project" main onClick={() => setDraft(freshProject())} /></span>
       )}
     </div>
   )
@@ -535,23 +554,23 @@ export default function Dashboard() {
         <PillMenu className="year-menu" label={year === 'all' ? 'All years' : year} value={year} onPick={pickYear}
           items={[['all', 'All years'], ...deliveredYears.map((y) => [y, y, state.projects.filter((p) => (showAll || p.status === 'Delivered') && yearOf(p) === y && (current === 'All' || p.category === current)).length])]} />
       )}
-      <PillMenu className="cat-menu" label={current === 'All' ? 'All categories' : current} count={catCount(current)} value={current} onPick={pickTab} items={catItems} />
+      <PillMenu className="cat-menu" label={current === 'All' ? (mobile ? 'Categories' : 'All categories') : current} count={mobile ? undefined : catCount(current)} value={current} onPick={pickTab} items={catItems} />
     </>
   )
 
   return (
     <>
       {team.length > 0 && (
-        <section className="panel team-strip-panel">
+        <section className={`panel team-strip-panel${mobile ? (teamOpen ? ' team-open' : ' team-dots') : ''}`}>
           <div className="team-strip-head muted small">
-            {(facesHidden || allFaces) && (
+            {!mobile && (facesHidden || allFaces) && (
               <button className="link small team-strip-more" onClick={() => setAllFaces((v) => !v)}>
                 {allFaces ? 'Show less' : `Show all ${team.length}`}
               </button>
             )}
           </div>
           <div className="team-strip-row">
-          <div className={`team-strip ${allFaces ? 'all' : ''}`} ref={stripRef}>
+          <div className={`team-strip ${allFaces || (mobile && teamOpen) ? 'all' : ''}`} ref={stripRef} onClick={mobile && !teamOpen ? (e) => { e.preventDefault(); flipTeam() } : undefined}>
             {team.map((u) => {
               const off = away.has(u.id)
               // who has the app open right now (Alex, 11 Oct): green = looking at it, amber = open in the background
@@ -578,6 +597,11 @@ export default function Dashboard() {
               )
             })}
           </div>
+          {mobile && (
+            <button type="button" className="team-fold" onClick={flipTeam} aria-expanded={teamOpen} aria-label={teamOpen ? 'Fold the team' : `Show the team, ${team.length}`} title={teamOpen ? 'Fold' : 'Show the team'}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          )}
           {actionsUp && <div className="home-actions home-toolbar">{categoryChips}{toolbarActions}</div>}
           </div>
         </section>
@@ -586,7 +610,7 @@ export default function Dashboard() {
       {/* on a computer the category pills sit up in the team's tile with Sort, Search and New project, one row
           (Alex, 27 Oct); a phone, or a team of one, keeps them on their own line */}
       {!actionsUp && (
-      <div className="toolbar home-toolbar">
+      <div className={`toolbar home-toolbar${mobile && (findOpen || q) ? ' finding' : ''}`}>
         {categoryChips}
         {toolbarActions}
       </div>
