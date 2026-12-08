@@ -10079,14 +10079,12 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body .team-strip-panel .team-fold { width: 36px; height: 36px; }
   html[data-theme][data-theme] body .team-strip-panel.team-dots .team-strip-row { gap: 6px; }
 }
-/* A task's list colour on a phone as the ring of its tick circle: only the line, nothing inside, no glass
-   (Alex, 8 Dec; replaces the glassy dot of the same night) */
-@media (max-width: 820px) {
-  html[data-theme][data-theme] body .rem-tasks > .rem-task.tinted, html[data-theme][data-theme] body .rem-task.tinted { background-image: none; }
-  html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm) { border-color: var(--tint); border-width: 2px; background-color: transparent; box-shadow: none; }
-  html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm):hover:not(:disabled) { background: radial-gradient(circle, var(--tint) 0 3px, transparent 3.5px); }
-  html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) { background-color: var(--tint); border-color: var(--tint); }
-}
+/* A task's list colour as the ring of its tick circle, on a phone and a computer: only the line, nothing inside,
+   no glass (Alex, 8 Dec) */
+html[data-theme][data-theme] body .rem-tasks > .rem-task.tinted, html[data-theme][data-theme] body .rem-task.tinted { background-image: none; }
+html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm) { border-color: var(--tint); border-width: 2px; background-color: transparent; box-shadow: none; }
+html[data-theme][data-theme] body .rem-task.tinted .rem-check:not(.sm):hover:not(:disabled) { background: radial-gradient(circle, var(--tint) 0 3px, transparent 3.5px); }
+html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) { background-color: var(--tint); border-color: var(--tint); }
 /* Project tiles light on a phone (Alex, 8 Dec: iPhone Safari closed the page, "A problem repeatedly occurred", going to
    Delivered with hundreds of tiles): no backdrop blur, no filter on the whole tile, no lasting animation layer, no noise
    texture; tiles out of sight are not drawn (content-visibility). Grey stays, on the picture alone. */
