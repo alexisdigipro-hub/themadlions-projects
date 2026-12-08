@@ -10332,3 +10332,7 @@ html[data-theme][data-theme] body .tm-row.still { cursor: default; }
   .tm-what { grid-column: 2; grid-row: 2; font-size: 12px; }
   .tm-tel { display: none; }
 }
+/* every box's head in one order, from the right (Alex, 8 Dec): grip, fold arrow, then the box's own buttons */
+html[data-theme][data-theme] body .fold .fold-tools { display: inline-flex; align-items: center; }
+html[data-theme][data-theme] body .fold .fold-tools .box-grip { order: 2; }
+html[data-theme][data-theme] body .fold .fold-tools .fold-btn, html[data-theme][data-theme] body .fold .fold-tools .fold-chev { order: 1; }
