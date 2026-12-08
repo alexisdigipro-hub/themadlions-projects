@@ -2530,3 +2530,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: the Budget card no longer repeats the word Budget over the amount (the box is called Budget).
 
 - 8 Dec: the song player has even air: 14px between play, the waveform capsule and the time, 16px before the round buttons; the time sized to its figures and centred on the row.
+
+- 8 Dec: Budget box head: title in capitals, larger, lined up with the frame's text; + the size of the other round buttons; order + · fold · drag (drag at the far right); the amount card and the lines are one frame. Locations span the whole width of the project page.
