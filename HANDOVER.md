@@ -2555,3 +2555,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: no "Next: …" beside the progress bar; a music video with no song yet shows the player in its place, greyed, with a dotted empty capsule and 0:00, until a song is uploaded from + Add.
 
 - 8 Dec: no Receipt field in the budget line's window (receipts through the head's receipt button; a line's existing receipt stays and still opens from its chip).
+
+- 8 Dec: the empty song player fills the frame to the right, its dots keep 18px of air at both ends of the capsule.
