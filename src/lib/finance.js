@@ -35,9 +35,10 @@ export const TX_STATUS = {
   expense: [['pending', 'To pay'], ['paid', 'Paid']],
 }
 /* Who an income went through (Alex, 8 Dec: "three kinds: The Mad Lions, Boulevart and BNC"): invoiced by The Mad Lions,
-   by his other company Boulevart, or BNC, cash in hand with no invoice. Old entries are The Mad Lions. */
+   by his other company Boulevart, or BNC, cash in hand with no invoice. Not set until Alex picks it (8 Dec: "where an
+   invoice was made and the money came in it is The Mad Lions; all the rest I set myself"). */
 export const ENTITIES = [['tml', 'The Mad Lions'], ['boulevart', 'Boulevart'], ['bnc', 'BNC']]
-export const entityOf = (t) => (ENTITIES.some(([k]) => k === t?.entity) ? t.entity : 'tml')
+export const entityOf = (t) => (ENTITIES.some(([k]) => k === t?.entity) ? t.entity : '')
 export const DOCS = [['invoice', 'Invoice'], ['receipt', 'Receipt'], ['none', 'No document']]
 export const METHODS = ['Bank', 'Cash', 'Card', 'Other']
 
