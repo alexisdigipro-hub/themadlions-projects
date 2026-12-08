@@ -382,6 +382,25 @@ function FinancePage({ start }) {
     })
     return s
   })
+  /* A project's fee marked as collected in one tap (Alex, 8 Dec: "it shows them as unpaid, but they are paid"): its open
+     incomes turn paid, and what the budget still expects becomes one paid income, through the company picked */
+  const [collectFor, setCollectFor] = useState('')
+  const markCollected = (r, entity) => {
+    update((s) => {
+      const txs = s.finance.transactions || (s.finance.transactions = [])
+      const date = r.date || today()
+      let got = 0
+      txs.filter((t) => t.projectId === r.p.id && t.type === 'income' && t.status !== 'quoted').forEach((t) => {
+        if (t.status !== 'paid') { t.status = 'paid'; t.paidOn = t.paidOn || t.date || date; if (!t.entity) { t.entity = entity; if (entity === 'bnc') t.doc = 'none' } }
+        got += Number(t.net || 0)
+      })
+      const rest = Math.round((r.fee - got) * 100) / 100
+      if (rest > 0) txs.push({ ...emptyTx('income', { date, projectId: r.p.id, category: incomeCats(s.finance.settings)[0], description: r.p.title, party: r.p.client || '', net: rest, vatPct: 0, status: 'paid', paidOn: date, doc: entity === 'bnc' ? 'none' : 'invoice' }), entity })
+      return s
+    })
+    setCollectFor('')
+    toast(`${r.p.title}: collected`, 'ok')
+  }
   const setStatus = (tx, status) => update((s) => {
     const t = s.finance.transactions.find((x) => x.id === tx.id)
     if (t) { t.status = status; if (status === 'paid' && !t.paidOn) t.paidOn = today() }
@@ -589,7 +608,11 @@ function FinancePage({ start }) {
                 <span data-l="Fee">{r.fee ? money(r.fee, cur) : ''}</span>
                 <span data-l="Costs">{r.costs ? money(r.costs, cur) : ''}</span>
                 <span data-l="Profit" className={r.profit < 0 ? 'over' : 'under'}>{r.fee || r.costs ? money(r.profit, cur) : ''}</span>
-                <span data-l="To collect">{r.toCollect ? money(r.toCollect, cur) : ''}</span>
+                <span data-l="To collect" className="fp-collect">{r.toCollect ? <>
+                  {collectFor === r.p.id
+                    ? <span className="fp-ents" onClick={(e) => { e.preventDefault(); e.stopPropagation() }}>{ENTITIES.map(([k, l]) => <button key={k} type="button" className={`tx-ent e-${k}`} onClick={() => markCollected(r, k)} title={`Collected through ${l}`}>{l}</button>)}<button type="button" className="fp-x" onClick={() => setCollectFor('')} aria-label="Cancel">×</button></span>
+                    : <>{money(r.toCollect, cur)}<button type="button" className="fp-tick" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCollectFor(r.p.id) }} title="Mark as collected" aria-label="Mark as collected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button></>}
+                </> : ''}</span>
                 <span data-l="To pay" className="over">{r.toPay ? money(r.toPay, cur) : ''}</span>
               </Link>
             ))}
