@@ -2522,3 +2522,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: Active / Delivered / All show the number only on the chosen one, on a phone and a computer (the phone rule had been lost by mistake in #1457).
 
 - 8 Dec: the task's coloured tick ring is a metallic fall of its colour (conic gradient, cut to the line by a mask), phone and computer; a done task fills with the same metal.
+
+- 8 Dec, computer: the slim song player beside the progress bar redone: round accent play with a glow, the waveform in a soft glass capsule with room at both ends, rounded bars, a gradient over the played part and a glowing head.
