@@ -336,8 +336,15 @@ function BudgetPage({ slotOver }) {
     if (!p?.budget) return s
     const gone = p.budget.lines.find((l) => l.id === id)
     p.budget.lines = p.budget.lines.filter((l) => l.id !== id)
-    // the crew live in the budget now (7 Dec): a crew member whose last line goes leaves the project's crew too
-    if (gone?.contactId && !p.budget.lines.some((l) => l.contactId === gone.contactId)) p.contacts = (p.contacts || []).filter((c) => !(c.id === gone.contactId && c.kind === 'crew'))
+    // the people and places live in the budget now (Alex, 8 Dec: "whatever I take out of the budget leaves the project
+    // too"): the last line of a crew or cast member, a team member or a location takes them out of the project as well
+    const rest = p.budget.lines
+    if (gone?.contactId && !rest.some((l) => l.contactId === gone.contactId)) p.contacts = (p.contacts || []).filter((c) => c.id !== gone.contactId)
+    if (gone?.memberId && !rest.some((l) => l.memberId === gone.memberId)) p.contacts = (p.contacts || []).filter((c) => c.memberId !== gone.memberId)
+    if (gone?.locationId && !rest.some((l) => l.locationId === gone.locationId)) {
+      p.locations = (p.locations || []).filter((x) => x.id !== gone.locationId)
+      ;(p.shootingDays || []).forEach((d) => d.locationId === gone.locationId && (d.locationId = ''))
+    }
     p.updatedAt = new Date().toISOString()
     dropLineWorklog(s, id)
     return s
@@ -563,7 +570,7 @@ function LineWho({ draft, setDraft, isNew, admin, payTeam, cast, crew, libCast, 
   )
   const people = kind === 'crew'
     ? [...payTeam.filter((u) => hit(u.name, u.profile?.position)).map((u) => row('member', u.id, u.name, u.profile?.position || '', 'team')),
-       ...(admin ? crew.filter((c) => hit(c.name, c.role)).map((c) => row('contact', c.id, c.name, c.role || '', 'project')) : []),
+       ...(admin ? crew.filter((c) => !c.memberId && !payTeam.some((u) => fold(u.name) === fold(c.name)) && hit(c.name, c.role)).map((c) => row('contact', c.id, c.name, c.role || '', 'project')) : []),
        ...(admin ? libCrew.filter((c) => hit(c.name, c.role, c.dept)).map((c) => row('lib', c.id, c.name, c.role || c.dept || '', 'library')) : [])]
     : kind === 'cast'
       ? [...cast.filter((c) => hit(c.name, c.character, c.role)).map((c) => row('contact', c.id, c.name, c.role || c.character || '', 'project')),
