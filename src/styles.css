@@ -10178,3 +10178,9 @@ html[data-theme][data-theme] body .budget .budget-card + .topsheet { margin-top:
 /* the status switch in the project's top row (Alex, 8 Dec) and the edit window's Client and Status the same height */
 html[data-theme][data-theme] body .ov-status { align-self: center; margin: 0 2px; }
 html[data-theme][data-theme] body .pform-row > .field { margin: 0 !important; height: 100%; box-sizing: border-box; }
+/* the status as a round glass button like ⋯ (Alex, 8 Dec): a tick in a circle, lit green while Delivered */
+html[data-theme][data-theme] body .ov-round.ov-status { margin: 0; color: var(--muted); transition: color .2s, background .2s, border-color .2s, box-shadow .2s, transform .15s; }
+html[data-theme][data-theme] body .ov-round.ov-status.done { color: #34c759; border-color: color-mix(in srgb, #34c759 45%, transparent); background: color-mix(in srgb, #34c759 16%, transparent); box-shadow: 0 0 14px color-mix(in srgb, #34c759 25%, transparent); }
+html[data-theme][data-theme] body .ov-round.ov-status:active { transform: scale(.92); }
+html[data-theme][data-theme] body .ov-round.ov-status svg { width: 18px; height: 18px; fill: none !important; stroke: currentColor !important; }
+html[data-theme][data-theme] body .ov-round.ov-status { width: 38px; height: 38px; min-height: 0; padding: 0; display: inline-grid; place-items: center; }

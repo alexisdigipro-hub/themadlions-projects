@@ -2536,3 +2536,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: the project's status as a bare switch in its top row, left of ⋯ (on = Delivered); in the edit window Client / label and Status are the same height and level.
 
 - 8 Dec: no Export CSV of the project's people any more (+ Add menu and the Project Database bar).
+
+- 8 Dec: the status in the project's top row is a round glass button like ⋯ (a tick in a circle, lit green while Delivered), in place of the switch.
