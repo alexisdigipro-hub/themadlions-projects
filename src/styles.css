@@ -10175,3 +10175,6 @@ html[data-theme][data-theme] body .budget .budget-card:has(+ .topsheet) { margin
 html[data-theme][data-theme] body .budget .budget-card + .topsheet { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid var(--line-soft); box-shadow: none; }
 /* Locations across the whole width of the project page, not half a column (Alex, 8 Dec) */
 @media (min-width: 1200px) { html[data-theme][data-theme] body .overview > .people-db > .fold[data-box='db-locations'] { grid-column: 1 / -1; } }
+/* the status switch in the project's top row (Alex, 8 Dec) and the edit window's Client and Status the same height */
+html[data-theme][data-theme] body .ov-status { align-self: center; margin: 0 2px; }
+html[data-theme][data-theme] body .pform-row > .field { margin: 0 !important; height: 100%; box-sizing: border-box; }
