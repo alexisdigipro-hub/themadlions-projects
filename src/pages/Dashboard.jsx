@@ -624,7 +624,10 @@ export default function Dashboard() {
           {searching ? 'No project, live or delivered, has that in its name, client, code or category.' : showDelivered ? 'A project moves here when its status is set to Delivered.' : state.projects.length ? 'Try another category or search term.' : 'A project holds the script, breakdown, schedule, call sheets, locations and people.'}
         </Empty>
       ) : (
-        groups
+        // no year headings on a phone (Alex, 8 Dec): one list, newest first; By client keeps its names
+        groups && mobile && !byClient
+          ? listOf(groups.flatMap(([, list]) => list), greyOf)
+          : groups
           ? groups.map(([y, list]) => (
             <section key={y} className="year-group">
               <h3 className="year-head">{y || 'No date'} <small>{list.length}</small></h3>
