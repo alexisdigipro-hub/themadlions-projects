@@ -2510,3 +2510,5 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: pCloud out of the menu, its page off (/pcloud goes Home), and the automatic backup to pCloud off (Layout.jsx PCLOUD_BACKUP_OFF; the Every day switch gone from Settings; Back up now by hand stays). Files already kept in pCloud (photos, songs, receipts, deliveries) keep working.
 - 8 Dec, phone: Home's bar is every control on one row (Active | Delivered | All, then round icons for categories and years with an accent dot when one is picked, Cards / List as one round button, +; counts hidden under 430px) and the search alone on the row under it; the folded team's faces spread over the whole bar, 36px like the arrow.
 - 8 Dec, phone: a task's list colour is one small glassy dot in its top right corner (::after with a highlight and a soft glow of the colour), not a wash over the whole task; fainter when done. The computer keeps the wash.
+
+- 8 Dec, phone: only the chosen Active / Delivered / All shows its number; no year headings in the project list (one list, newest first). Desktop unchanged.

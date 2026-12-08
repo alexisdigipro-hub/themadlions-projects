@@ -10092,3 +10092,8 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body .rem-task.tinted.done:not(.rem-swipe)::after, html[data-theme][data-theme] body .rem-task.tinted.done > .rem-swipe-row::after { opacity: .45; }
 }
 @media (max-width: 820px) { html[data-theme][data-theme] body .rem-task.tinted:not(.rem-swipe)::after, html[data-theme][data-theme] body .rem-task.tinted > .rem-swipe-row::after { top: 9px; right: 14px; width: 9px; height: 9px; } }
+/* Active | Delivered | All on a phone: only the chosen one shows its number (Alex, 8 Dec) */
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .home-toolbar .home-status button small { display: none; }
+  html[data-theme][data-theme] body .home-toolbar .home-status button.on small { display: inline; }
+}
