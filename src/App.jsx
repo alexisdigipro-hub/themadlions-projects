@@ -33,7 +33,6 @@ const Overview = lazyPage(() => import('./pages/project/Overview.jsx'))
 const Schedule = lazyPage(() => import('./pages/project/Schedule.jsx'))
 const Whiteboard = lazyPage(() => import('./pages/project/Whiteboard.jsx'))
 const Database = lazyPage(() => import('./pages/Database.jsx'))
-const PcloudPage = lazyPage(() => import('./pages/PcloudPage.jsx'))
 const MyWork = lazyPage(() => import('./pages/MyWork.jsx'))
 const Profile = lazyPage(() => import('./pages/Profile.jsx'))
 const Office = lazyPage(() => import('./pages/Office.jsx'))
@@ -228,7 +227,7 @@ export default function App() {
                 <Route path="database/:tab" element={<Database />} />
                 {/* /database opens the first tab this person may see: Drives for those with the Drives permission (Alex, 23 Oct) */}
                 <Route path="database/pcloud" element={<Navigate to="/pcloud" replace />} />
-                <Route path="pcloud" element={<PcloudPage />} />
+                <Route path="pcloud" element={<Navigate to="/" replace />} />
                 <Route path="database" element={<Database />} />
                 <Route path="people" element={<Navigate to="/database/cast" replace />} />
                 <Route path="locations" element={<Navigate to="/database/locations" replace />} />

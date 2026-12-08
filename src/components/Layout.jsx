@@ -7,6 +7,7 @@ import Island from './Island.jsx'
 import MiniPlayer from './MiniPlayer.jsx'
 import { useToast } from './ui.jsx'
 import { backupDue, pcloudBackup } from '../lib/pcloud.js'
+const PCLOUD_BACKUP_OFF = true
 import { syncTeamCrew } from '../lib/teamCrew.js'
 import { remote } from '../lib/supabase.js'
 import DataAlerts from './DataAlerts.jsx'
@@ -60,6 +61,8 @@ export default function Layout() {
   const latest = useRef(state)
   latest.current = state
   useEffect(() => {
+    // the weekly backup to pCloud is off (8 Dec): it uploaded the whole hub in the background 20 s after an admin opened it
+    if (PCLOUD_BACKUP_OFF) return
     if (backedUp.current || !remote || viewAs || user?.role !== 'admin' || !state.users.length || !backupDue(state.settings)) return
     backedUp.current = true
     // after the app has settled, so the backup holds everything loaded
@@ -145,7 +148,7 @@ export default function Layout() {
     { to: '/database', label: 'Database', show: seesDatabase(user), icon: 'database' },
     // Drives is a tab of the Database now (Alex, 10 Oct)
     // pCloud on its own, administrators only (Alex, 1 Dec)
-    { to: '/pcloud', label: 'pCloud', show: user?.role === 'admin', icon: 'cloud' },
+    // pCloud left the menu and its page is off (Alex, 8 Dec: "take it out of the menu and switch it off if it weighs")
     // Outbox, once Share (Alex, 29 Oct): what goes out to clients; the address stays /share
     { to: '/share', label: 'Outbox', show: mayShare, icon: 'post', badge: newReplies, also: ['/roardino'] },
     // Invoices is a tab of Finance again (Alex, 10 Oct), so /invoices lights Finance

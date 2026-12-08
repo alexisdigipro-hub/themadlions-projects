@@ -606,10 +606,7 @@ function PcloudBackup({ state, update, toast }) {
     <div className="stack">
       <div className="row-actions wrap">
         <Button variant="primary" onClick={run} disabled={busy}>{busy ? 'Backing up…' : 'Back up to pCloud now'}</Button>
-        <label className="check">
-          <input type="checkbox" checked={state.settings?.pcloudAutoBackup !== false} onChange={(e) => update((s) => { s.settings = { ...s.settings, pcloudAutoBackup: e.target.checked }; return s })} />
-          Every day, on its own
-        </label>
+        {/* the backup on its own is off (8 Dec): only by hand */}
       </div>
       <p className="small muted">{at ? `Last backup: ${new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'No backup in pCloud yet.'}</p>
       {last && <p className="small">Saved in <code>{last.folder}</code>: {(last.files || []).map((f) => `${f.name} (${fmtBytes(f.size)})`).join(', ')}</p>}
