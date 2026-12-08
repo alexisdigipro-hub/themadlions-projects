@@ -322,7 +322,8 @@ function FinancePage({ start }) {
   // Invoices already sent (Finance > Invoices) that an income transaction can link to, so the
   // amount and recipient are not typed twice. One already linked to a transaction drops off the
   // list for every other transaction, the same way a budget line does once paid against.
-  const invoiceOptions = (fin.invoices || []).filter((inv) => inv.status === 'invoiced' && (inv.id === draft?.invoiceId || !fin.transactions.some((t) => t.invoiceId === inv.id && t.id !== draft?.id)))
+  // the invoice already tied to this income always shows, paid or not (Alex, 8 Dec: "the invoice tied in its edit")
+  const invoiceOptions = (fin.invoices || []).filter((inv) => inv.id === draft?.invoiceId || (inv.status === 'invoiced' && !fin.transactions.some((t) => t.invoiceId === inv.id && t.id !== draft?.id)))
   const pickInvoice = (d, invoiceId) => {
     const inv = (fin.invoices || []).find((x) => x.id === invoiceId)
     const out = { ...d, invoiceId }
@@ -880,9 +881,9 @@ function FinancePage({ start }) {
               <Field label="Category"><Select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} options={catsFor(fin.settings, draft.type)} /></Field>
             </div>
             {draft.type === 'income' && !!invoiceOptions.length && (
-              <Field label="From invoice (optional)" hint="Picking one fills the client, the amount and the invoice number, so nothing is typed twice. Only invoices marked Invoiced, not already linked to another transaction, show here.">
+              <Field label={draft.invoiceId ? 'Invoice' : 'From invoice (optional)'}>
                 <Select value={draft.invoiceId || ''} onChange={(e) => setDraft(pickInvoice(draft, e.target.value))}
-                  options={[['', 'Type it in manually'], ...invoiceOptions.map((inv) => [inv.id, `#${inv.number} · ${inv.recipient?.name || 'No recipient'} · ${money(invoiceTotals(inv).net, inv.currency)}`])]} />
+                  options={[['', draft.invoiceId ? 'No invoice' : 'Type it in manually'], ...invoiceOptions.map((inv) => [inv.id, `#${inv.number} · ${inv.recipient?.name || 'No recipient'} · ${money(invoiceTotals(inv).net, inv.currency)}${inv.status === 'paid' ? ' · paid' : ''}`])]} />
               </Field>
             )}
             {draft.type === 'expense' && draft.projectId && (
