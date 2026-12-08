@@ -10285,3 +10285,10 @@ html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid { grid-template-col
 html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid .add-pill { height: 36px; padding: 0 10px; gap: 7px; font-size: 13px; white-space: nowrap; }
 html[data-theme][data-theme] body .ov-menu-add .ov-menu-grid .add-pill svg { width: 15px; height: 15px; flex: none; }
 html[data-theme][data-theme] body .ov-menu-add { width: min(470px, calc(100vw - 32px)); }
+/* the empty song player (Alex, 8 Dec): same place and size, greyed, a flat line of dots in the capsule */
+@media (min-width: 821px) {
+  html[data-theme][data-theme] body .song-empty .song-mini { opacity: .45; pointer-events: none; }
+  html[data-theme][data-theme] body .song-empty .play { display: grid; place-items: center; background: color-mix(in srgb, var(--text) 14%, transparent) !important; color: var(--text) !important; box-shadow: none !important; }
+  html[data-theme][data-theme] body .song-empty .song-empty-wave { display: block; flex: 1 1 auto; min-width: 0; height: 30px; border-radius: 999px; background: radial-gradient(circle, color-mix(in srgb, var(--text) 35%, transparent) 1px, transparent 1.5px) 10px center / 6px 6px repeat-x, color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); background-clip: padding-box; }
+}
+@media (min-width: 821px) { html[data-theme][data-theme] body .song-mini-wrap.song-empty { padding-right: 82px; } }
