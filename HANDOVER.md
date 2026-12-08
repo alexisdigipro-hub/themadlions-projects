@@ -2557,3 +2557,4 @@ Alex: "I like the Calendar's aesthetic as UI and layout, keep it, I will ask for
 - 8 Dec: no Receipt field in the budget line's window (receipts through the head's receipt button; a line's existing receipt stays and still opens from its chip).
 
 - 8 Dec: the empty song player fills the frame to the right, its dots keep 18px of air at both ends of the capsule.
+- 8 Dec: a new person or location made with + in a budget line's window goes into the company Database too (libraryId tied), with Phone / Email for people and Address, Type, Contact, Phone for places; the search field clearer.
