@@ -10336,3 +10336,28 @@ html[data-theme][data-theme] body .tm-row.still { cursor: default; }
 html[data-theme][data-theme] body .fold .fold-tools { display: inline-flex; align-items: center; }
 html[data-theme][data-theme] body .fold .fold-tools .box-grip { order: 2; }
 html[data-theme][data-theme] body .fold .fold-tools .fold-btn, html[data-theme][data-theme] body .fold .fold-tools .fold-chev { order: 1; }
+/* Tasks' head in one row at the right (Alex, 8 Dec) */
+html[data-theme][data-theme] body .tasks > .toolbar { justify-content: flex-end; }
+html[data-theme][data-theme] body .tasks .tk-acts { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+html[data-theme][data-theme] body .tasks .tk-acts .dept-chips { margin: 0; flex-wrap: wrap; }
+html[data-theme][data-theme] body .fold[data-box=tasks] .b-plus { width: 38px; height: 38px; }
+/* every box on the Overview full width, no two columns (Alex, 8 Dec) */
+@media (min-width: 821px) { html[data-theme][data-theme] body .overview .fold[data-box], html[data-theme][data-theme] body .overview > .people-db > .fold[data-box] { grid-column: 1 / -1 !important; } }
+/* Notes with its links, one box (Alex, 8 Dec) */
+.nl-box { display: flex; flex-direction: column; gap: 12px; }
+.nl-links { display: flex; flex-direction: column; gap: 4px; }
+.nl-link { display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 4px 6px 4px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.nl-link:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.nl-link > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+.nl-link > a strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nl-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); background: color-mix(in srgb, var(--text) 9%, transparent); }
+.nl-ico svg { width: 15px; height: 15px; }
+.nl-kind { flex: none; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, #6aa8ff 18%, transparent); color: color-mix(in srgb, #6aa8ff 80%, var(--text)); }
+.nl-note { min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-theme][data-theme] body .nl-box .nl-text { min-height: 110px; resize: vertical; border-radius: 14px; }
+html[data-theme][data-theme] body .nl-box .nl-save { height: 38px; padding: 0 16px; border-radius: 999px; }
+html[data-theme][data-theme] body .fold[data-box=notes] .b-plus { width: 38px; height: 38px; }
+html[data-theme][data-theme] body .fold[data-box=notes] .b-plus svg { fill: none !important; stroke: currentColor !important; }
+@media (max-width: 820px) { .nl-note { display: none; } }
+html[data-theme][data-theme] body .tasks > .toolbar { justify-content: space-between; }
+html[data-theme][data-theme] body .tasks .row-actions { display: flex; align-items: center; gap: 6px; }

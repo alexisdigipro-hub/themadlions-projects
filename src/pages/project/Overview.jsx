@@ -494,7 +494,7 @@ export default function Overview() {
 
 
       {/* Files & Notes used to be its own tab; links and production notes moved here, Files was dropped */}
-      {can(user, 'files') && <Fold k="notes" title="Files &amp; notes"><Notes hideEmpty startLink={start.link} startNotes={start.notes} /></Fold>}
+      {can(user, 'files') && <Fold k="notes" title="Notes"><Notes hideEmpty startLink={start.link} startNotes={start.notes} /></Fold>}
 
       {/* Project Database and Script & Breakdown, once tabs, are Overview's own sections now (Alex, 27 Oct); a
           project can still switch either off in Edit details > Tabs */}

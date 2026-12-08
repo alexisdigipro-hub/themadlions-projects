@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
+import { ACT_ICON, Button, Confirm, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui.jsx'
 import { useProject } from '../Project.jsx'
 import { uid } from '../../lib/store.jsx'
 import { safeUrl } from '../../lib/safeUrl.js'
 
+const LINK_I = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" /></svg>
 const KINDS = ['Google Drive', 'Google Doc', 'Google Sheet', 'Frame.io', 'Reference', 'Contract', 'Permit', 'Other']
 
 /* Same bargain as Tasks: on the project Overview a panel with nothing in it is noise, so with
@@ -77,65 +78,39 @@ export default function Notes({ hideEmpty = false, startLink = 0, startNotes = 0
   // have something to open.
   if (!showLinks && !showNotes) return modal
 
+  /* Notes and links in one box (Alex, 8 Dec: "notes in one window with the links, Add link inside it on the right,
+     nicely, but one"): the head's buttons at the right (Add link as a round button, Save while the notes changed),
+     the links as slim rows, the notes under them. */
+  const dirty = editable && notes !== (project.productionNotes || '')
   return (
-    <div className={`cols notes-cols${showLinks && showNotes ? '' : ' one'}`}>
-      {showLinks && (
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Links</h2>
-          {editable && (
-            <Button size="sm" variant="primary" onClick={() => setDraft({ id: uid(), title: '', url: '', kind: 'Google Drive', note: '' })}>
-              Add link
-            </Button>
-          )}
+    <section className="panel nl-box">
+      <div className="toolbar">
+        <div className="toolbar-info"><strong>Notes</strong></div>
+        <div className="toolbar-actions">
+          {dirty && <Button variant="primary" onClick={() => { edit((p) => (p.productionNotes = notes)); toast("Notes saved", "ok") }}>Save</Button>}
+          {editable && <button type="button" className="ov-round b-plus nl-add" onClick={() => setDraft({ id: uid(), title: '', url: '', kind: 'Google Drive', note: '' })} aria-label="Add link" title="Add link">{LINK_I}</button>}
         </div>
-        {links.length === 0 ? (
-          <Empty title="No files linked" />
-        ) : (
-          <ul className="link-list">
-            {links.map((l) => (
-              <li key={l.id}>
-                <a href={safeUrl(l.url)} target="_blank" rel="noreferrer">
-                  <strong>{l.title}</strong>
-                  <span className="muted small">{l.kind}{l.note ? ` · ${l.note}` : ''}</span>
-                </a>
-                {editable && (
-                  <span className="row-actions">
-                    <Button size="sm" variant="ghost" onClick={() => setDraft({ ...l })}>
-                      Edit
-                    </Button>
-                    <Confirm onConfirm={() => edit((p) => (p.links = (p.links || []).filter((x) => x.id !== l.id)))} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      )}
-
-      {showNotes && (
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Production notes</h2>
-          {editable && notes !== (project.productionNotes || '') && (
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                edit((p) => (p.productionNotes = notes))
-                toast('Notes saved', 'ok')
-              }}
-            >
-              Save notes
-            </Button>
-          )}
+      </div>
+      {links.length > 0 && (
+        <div className="nl-links">
+          {links.map((l) => (
+            <div key={l.id} className="nl-link">
+              <a href={safeUrl(l.url)} target="_blank" rel="noreferrer">
+                <span className="nl-ico">{LINK_I}</span>
+                <strong>{l.title}</strong>
+                <span className="nl-kind">{l.kind}</span>
+                {l.note && <span className="nl-note">{l.note}</span>}
+              </a>
+              {editable && <>
+                <button type="button" className="row-ico" onClick={() => setDraft({ ...l })} title="Edit" aria-label="Edit">{ACT_ICON.edit}</button>
+                <Confirm onConfirm={() => edit((p) => (p.links = (p.links || []).filter((x) => x.id !== l.id)))} label="Delete" className="row-ico danger" title="Delete" aria-label="Delete">{ACT_ICON.trash}</Confirm>
+              </>}
+            </div>
+          ))}
         </div>
-        <Textarea rows={16} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} autoFocus={writing} placeholder="Running notes for the whole team: decisions, open questions, vendor quotes, who is chasing what." />
-      </section>
       )}
-
+      {(showNotes || editable) && <Textarea className="input textarea nl-text" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} autoFocus={writing} placeholder="Running notes for the whole team: decisions, open questions, vendor quotes, who is chasing what." />}
       {modal}
-    </div>
+    </section>
   )
 }
