@@ -10127,3 +10127,34 @@ html[data-theme][data-theme] body .rem-task.tinted.done .rem-check:not(.sm) {
   html[data-theme][data-theme] body .song-mini .wave-fancy { height: 30px; max-height: 30px; border-radius: 999px; background: color-mix(in srgb, var(--text, #fff) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #fff) 8%, transparent); }
   html[data-theme][data-theme] body .song-mini .player-time { margin-left: 4px; font-size: 11.5px; font-weight: 500; letter-spacing: .02em; opacity: .85; }
 }
+/* The Budget, tidy (Alex, 8 Dec: "no needless rows, grouped, the menus gathered into the buttons, more 2026"): the
+   top sheet's title and total only on paper (the card above says them), Category and Description in one Item cell,
+   VAT and Balance only when a line has them, a check for a settled line, one ⋯ per line for Edit / Unpay / Delete,
+   one + for Add line / Add receipt, a tap on the item opens it, no total row under the card */
+html[data-theme][data-theme] body .budget .b-print-only { display: none; }
+@media print { html[data-theme][data-theme] body .budget .b-print-only { display: flex; } }
+html[data-theme][data-theme] body .budget .topsheet { padding-top: 14px; }
+html[data-theme][data-theme] body .budget .b-item { cursor: pointer; }
+html[data-theme][data-theme] body .budget .b-item .b-desc { margin-left: 10px; }
+html[data-theme][data-theme] body .budget .b-item .b-desc + * { margin-left: 8px; }
+html[data-theme][data-theme] body .budget .b-ok { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border-radius: 50%; background: color-mix(in srgb, #34c759 22%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 8.5 2.3 2.3L11.5 6' fill='none' stroke='%2334c759' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+html[data-theme][data-theme] body .budget .b-acts { width: 1%; white-space: nowrap; text-align: right; }
+html[data-theme][data-theme] body .budget .b-acts .ov-round, html[data-theme][data-theme] body .b-plus { width: 32px; height: 32px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+html[data-theme][data-theme] body .budget .b-acts .b-dots { opacity: .55; transition: opacity .15s; }
+html[data-theme][data-theme] body .budget tr:hover .b-dots, html[data-theme][data-theme] body .budget .b-dots.on { opacity: 1; }
+html[data-theme][data-theme] body .b-scrim { position: fixed; inset: 0; z-index: 40; }
+html[data-theme][data-theme] body .ov-menu.b-menu { width: 220px; text-align: left; animation: b-menu-in .18s cubic-bezier(.2, .9, .3, 1.2); transform-origin: top right; }
+html[data-theme][data-theme] body .ov-menu.b-menu .ov-menu-row { white-space: nowrap; }
+html[data-theme][data-theme] body .ov-menu.b-menu .ov-menu-row.danger { color: var(--danger, #ff453a); }
+html[data-theme][data-theme] body .ov-menu.b-menu .ov-menu-row.danger:hover { background: color-mix(in srgb, var(--danger, #ff453a) 14%, transparent); }
+@keyframes b-menu-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { html[data-theme][data-theme] body .ov-menu.b-menu { animation: none; } }
+html[data-theme][data-theme] body .budget .budget-table tbody tr { transition: background .15s; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu .ov-menu-row { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; height: auto; margin: 0 !important; padding: 9px 10px !important; border: 0; border-radius: 12px; background: none; color: var(--text); font-size: 14px; font-weight: 500; box-shadow: none; transform: none; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu .ov-menu-row:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu .ov-menu-row.danger, html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu .ov-menu-row.danger:hover { color: var(--danger, #ff453a); }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu .ov-menu-row svg { flex: none; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-menu { white-space: nowrap; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-dots { color: var(--text); }
+html[data-theme][data-theme] body .b-plus { color: var(--text); }
+html[data-theme][data-theme] body .b-plus svg { display: block; width: 17px; height: 17px; stroke: currentColor; }

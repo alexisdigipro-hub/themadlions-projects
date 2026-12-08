@@ -15,6 +15,18 @@ import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
 import { ReceiptField, ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
 
+// line icons for the Budget's + and ⋯ menus (Alex, 8 Dec: "gather the menus into the buttons")
+const ic = (d) => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+const B_I = {
+  plus: ic(<path d="M12 5v14M5 12h14" />),
+  more: <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>,
+  line: ic(<><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>),
+  receipt: ic(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>),
+  edit: ic(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></>),
+  undo: ic(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></>),
+  trash: ic(<><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>),
+}
+
 // The categories and their groups live in Settings > Budget (src/lib/budgetCats.js holds the
 // standard list and the helpers). The page reads them through groupPairs() below.
 // memberId: a team member this line pays; the line is then mirrored into their My work (see
@@ -172,6 +184,8 @@ function BudgetPage({ slotOver }) {
   const [pay, setPay] = useState(null) // line
   const [addReceipt, setAddReceipt] = useState(false)
   const [viewReceipt, setViewReceipt] = useState(null)
+  const [menu, setMenu] = useState('') // 'add' or a line's id: the small menus of the + and of each line's ⋯ (Alex, 8 Dec)
+  const [armed, setArmed] = useState('') // Unpay and Delete ask for a second tap inside the menu
   // lines ticked for one payment together; only lines with money still owed can be ticked
   const canPay = me?.role === 'admin' && editable
   // a team member who marked their fee paid in their own My Finance (Alex, 16 Oct): the line shows it
@@ -311,13 +325,23 @@ function BudgetPage({ slotOver }) {
     p.budget = p.budget || { lines: [] }
     p.budget.cap = v
   })
+  const anyVat = shown.some((l) => Number(l.vatPct) > 0)
+  const anyOpen = shown.some((l) => l.payments?.length && lineBalance(l) > 0)
   return (
     <div className="budget">
       {canAdd && (
         <DbBar slot={slot} className="no-print">
           <div className="toolbar-actions">
-            <Button variant="primary" onClick={() => setDraft({ ...emptyLine(), category: CATEGORIES.includes('Camera') ? 'Camera' : CATEGORIES[0] || '' })}>Add line</Button>
-            <Button onClick={() => setAddReceipt(true)}>🧾 Add receipt</Button>
+            <span className="ov-menu-wrap">
+              <button type="button" className={`ov-round b-plus${menu === 'add' ? ' on' : ''}`} onClick={() => setMenu(menu === 'add' ? '' : 'add')} aria-label="Add" title="Add a line or a receipt" aria-expanded={menu === 'add'}>{B_I.plus}</button>
+              {menu === 'add' && <>
+                <div className="b-scrim" onClick={() => setMenu('')} />
+                <div className="ov-menu b-menu">
+                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...emptyLine(), category: CATEGORIES.includes('Camera') ? 'Camera' : CATEGORIES[0] || '' }) }}>{B_I.line}<span>Add line</span></button>
+                  <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setAddReceipt(true) }}>{B_I.receipt}<span>Add receipt</span></button>
+                </div>
+              </>}
+            </span>
           </div>
         </DbBar>
       )}
@@ -328,7 +352,7 @@ function BudgetPage({ slotOver }) {
         <Empty title="No budget lines yet">Start with the big blocks: crew, camera and lighting packages, locations, post. One amount per line.</Empty>
       ) : (
         <article className="sheet topsheet">
-          <header className="sheet-head">
+          <header className="sheet-head b-print-only">
             <div>
               <div className="sheet-brand">{project.producer || 'THEMADLIONS'}</div>
               <h1>{project.title}</h1>
@@ -347,8 +371,8 @@ function BudgetPage({ slotOver }) {
             <thead>
               <tr>
                 {editable && <th className="grip no-print" />}
-                {canPay && <th className="pick no-print">{openIds.length > 0 && <label className="b-tick"><input type="checkbox" checked={allPicked} onChange={(e) => togglePick(openIds, e.target.checked)} aria-label="Select every unpaid line" title="Select every unpaid line" /></label>}</th>}
-                <th>Category</th><th>Description</th><th>Name</th><th className="num">Amount</th><th>VAT</th><th className="num">Paid</th><th className="num">Balance</th>{editable && <th className="no-print" />}
+                {canPay && openIds.length > 0 && <th className="pick no-print">{openIds.length > 0 && <label className="b-tick"><input type="checkbox" checked={allPicked} onChange={(e) => togglePick(openIds, e.target.checked)} aria-label="Select every unpaid line" title="Select every unpaid line" /></label>}</th>}
+                <th>Item</th><th>Name</th><th className="num">Amount</th>{anyVat && <th>VAT</th>}<th className="num">Paid</th>{anyOpen && <th className="num">Balance</th>}{editable && <th className="no-print" />}
               </tr>
             </thead>
             <tbody>
@@ -359,25 +383,35 @@ function BudgetPage({ slotOver }) {
                       <button type="button" className="grip-btn" aria-label={`Move ${l.description || l.category}`} title="Drag to move this line" {...bind(l.id)}>⠿</button>
                     </td>
                   )}
-                  {canPay && <td className="pick no-print">{payable(l) && <label className="b-tick"><input type="checkbox" checked={picked.includes(l.id)} onChange={(e) => togglePick([l.id], e.target.checked)} aria-label={`Select ${l.description} to pay`} /></label>}</td>}
-                  <td className="muted small budget-cat"><span className="b-cat"><i />{l.category}</span></td>
-                  <td>
-                    {l.description}
+                  {canPay && openIds.length > 0 && <td className="pick no-print">{payable(l) && <label className="b-tick"><input type="checkbox" checked={picked.includes(l.id)} onChange={(e) => togglePick([l.id], e.target.checked)} aria-label={`Select ${l.description} to pay`} /></label>}</td>}
+                  <td className="b-item" onClick={editable ? () => setDraft({ ...l }) : undefined}>
+                    <span className="b-cat"><i />{l.category}</span>
+                    {l.description && l.description.trim().toLowerCase() !== String(l.category || '').trim().toLowerCase() && <span className="b-desc">{l.description}</span>}
                     {l.receipt && <button type="button" className="receipt-chip no-print" onClick={() => setViewReceipt(l.receipt)} title="Open the receipt">🧾<span>Receipt</span></button>}
                     {l.reimburse && l.memberId && <span className="receipt-refund">refund</span>}
                     {l.notes && <div className="muted small">{l.notes}</div>}
                   </td>
                   <td>{l.vendor}{l.vendor && (l.memberId ? ' (team)' : l.contactId ? ` (${contactKind(l.contactId) || 'crew'})` : l.locationId ? ' (location)' : '')}</td>
                   <td className="num">{money(lineTotal(l), cur)}</td>
-                  <td className="muted small">{Number(l.vatPct) > 0 && <span title={`${money(lineEstimate(l), cur)} + ${l.vatPct}% VAT`}>VAT included</span>}</td>
-                  <td className="num">{l.payments?.length ? <>{money(linePaid(l), cur)}{lineBalance(l) > 0 && l.payments.some((p) => p.kind === 'advance') && <div className="muted small">advance</div>}</> : selfPaid(l) ? <span title={`${l.vendor || 'They'} marked this paid in My Finance. No payment is recorded in Finance yet: Pay records it there.`}>{money(lineEstimate(l), cur)}<div className="muted small">marked by them</div></span> : l.actual !== '' && l.actual != null && Number(l.actual) ? money(l.actual, cur) : ''}</td>
-                  <td className={`num ${l.payments?.length && lineBalance(l) > 0 ? 'over' : ''}`}>{l.payments?.length ? (lineBalance(l) > 0 ? money(lineBalance(l), cur) : <span className="under">settled</span>) : selfPaid(l) ? <span className="under">settled</span> : ''}</td>
+                  {anyVat && <td className="muted small">{Number(l.vatPct) > 0 && <span title={`${money(lineEstimate(l), cur)} + ${l.vatPct}% VAT`}>VAT included</span>}</td>}
+                  <td className="num">{!anyOpen && (l.payments?.length || selfPaid(l)) && <i className="b-ok" title="Settled" />}{l.payments?.length ? <>{money(linePaid(l), cur)}{lineBalance(l) > 0 && l.payments.some((p) => p.kind === 'advance') && <div className="muted small">advance</div>}</> : selfPaid(l) ? <span title={`${l.vendor || 'They'} marked this paid in My Finance. No payment is recorded in Finance yet: Pay records it there.`}>{money(lineEstimate(l), cur)}<div className="muted small">marked by them</div></span> : l.actual !== '' && l.actual != null && Number(l.actual) ? money(l.actual, cur) : ''}</td>
+                  {anyOpen && <td className={`num ${l.payments?.length && lineBalance(l) > 0 ? 'over' : ''}`}>{l.payments?.length ? (lineBalance(l) > 0 ? money(lineBalance(l), cur) : <span className="under">settled</span>) : selfPaid(l) ? <span className="under">settled</span> : ''}</td>}
                   {editable && (
-                    <td className="row-actions no-print">
+                    <td className="row-actions b-acts no-print">
                       {me?.role === 'admin' && lineEstimate(l) > 0 && lineBalance(l) > 0 && <button type="button" className="b-pay" onClick={() => setPay(l)}>Pay</button>}
-                      {me?.role === 'admin' && (l.payments?.length > 0 || (!l.txId && l.actual !== '' && l.actual != null && Number(l.actual) > 0)) && <Confirm className="b-unpay" label="Unpay" title="Take the payment back" onConfirm={() => { unpay(l.id); toast('Payment taken back') }}>Unpay</Confirm>}
-                      <button type="button" className="b-edit" onClick={() => setDraft({ ...l })}>Edit</button>
-                      <Confirm onConfirm={() => remove(l.id)} label="Delete">×</Confirm>
+                      <span className="ov-menu-wrap">
+                        <button type="button" className={`ov-round b-dots${menu === l.id ? ' on' : ''}`} onClick={() => { setArmed(''); setMenu(menu === l.id ? '' : l.id) }} aria-label="More" title="Edit, Unpay, Delete">{B_I.more}</button>
+                        {menu === l.id && <>
+                          <div className="b-scrim" onClick={() => setMenu('')} />
+                          <div className="ov-menu b-menu">
+                            <button type="button" className="ov-menu-row" onClick={() => { setMenu(''); setDraft({ ...l }) }}>{B_I.edit}<span>Edit</span></button>
+                            {me?.role === 'admin' && (l.payments?.length > 0 || (!l.txId && l.actual !== '' && l.actual != null && Number(l.actual) > 0)) && (
+                              <button type="button" className="ov-menu-row" onClick={() => { if (armed !== 'unpay') return setArmed('unpay'); setMenu(''); unpay(l.id); toast('Payment taken back') }}>{B_I.undo}<span>{armed === 'unpay' ? 'Tap again to unpay' : 'Unpay'}</span></button>
+                            )}
+                            <button type="button" className="ov-menu-row danger" onClick={() => { if (armed !== 'del') return setArmed('del'); setMenu(''); remove(l.id) }}>{B_I.trash}<span>{armed === 'del' ? 'Tap again to delete' : 'Delete'}</span></button>
+                          </div>
+                        </>}
+                      </span>
                     </td>
                   )}
                 </tr>
@@ -385,7 +419,7 @@ function BudgetPage({ slotOver }) {
             </tbody>
           </table>
 
-          {admin && <table className="table budget-totals">
+          {admin && !(editable || budget.cap) && <table className="table budget-totals">
             <tbody>
               <tr className="grand"><td>Total</td><td className="num">{money(t.total, cur)}</td><td className="num">{t.act ? <span className={t.act > t.total ? 'over' : 'muted'}>{money(t.act, cur)} paid</span> : ''}</td></tr>
             </tbody>
