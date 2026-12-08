@@ -65,6 +65,10 @@ export function InvoicesTab({ inYear, yearText = '' }) {
   const save = (inv) => {
     if (!inv.recipient?.name?.trim()) return toast('Add the recipient name.', 'error')
     if (!inv.lines.some((l) => (l.description || '').trim())) return toast('Add at least one line.', 'error')
+    // never two invoices with one number (Alex, 8 Dec: #1000000397 was given twice); compared by its digits
+    const digits = (n) => String(n || '').replace(/\D/g, '').replace(/^0+/, '')
+    const taken = digits(inv.number) && (state.finance.invoices || []).find((x) => x.id !== inv.id && digits(x.number) === digits(inv.number))
+    if (taken) return toast(`Invoice #${taken.number} already exists (${taken.recipient?.name || 'no recipient'}, ${taken.date || 'no date'}). Change the number.`, 'error')
     update((s) => {
       const images = { ...(s.finance.settings.invoiceImages || {}) }
       inv = packInvoice(inv, images)
