@@ -10079,3 +10079,16 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body .team-strip-panel .team-fold { width: 36px; height: 36px; }
   html[data-theme][data-theme] body .team-strip-panel.team-dots .team-strip-row { gap: 6px; }
 }
+/* A task's list colour on a phone as one small glassy dot in its top corner, not a wash over the whole task
+   (Alex, 8 Dec) */
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .rem-tasks > .rem-task.tinted, html[data-theme][data-theme] body .rem-task.tinted { background-image: none; }
+  html[data-theme][data-theme] body .rem-task.tinted:not(.rem-swipe), html[data-theme][data-theme] body .rem-task.tinted > .rem-swipe-row { position: relative; }
+  html[data-theme][data-theme] body .rem-task.tinted:not(.rem-swipe)::after, html[data-theme][data-theme] body .rem-task.tinted > .rem-swipe-row::after {
+    content: ''; position: absolute; top: 10px; right: 12px; width: 11px; height: 11px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .85) 0 14%, transparent 42%), radial-gradient(circle at 50% 60%, var(--tint), color-mix(in srgb, var(--tint) 70%, #000));
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 0 10px color-mix(in srgb, var(--tint) 65%, transparent), inset 0 -1px 2px rgba(0, 0, 0, .35);
+  }
+  html[data-theme][data-theme] body .rem-task.tinted.done:not(.rem-swipe)::after, html[data-theme][data-theme] body .rem-task.tinted.done > .rem-swipe-row::after { opacity: .45; }
+}
+@media (max-width: 820px) { html[data-theme][data-theme] body .rem-task.tinted:not(.rem-swipe)::after, html[data-theme][data-theme] body .rem-task.tinted > .rem-swipe-row::after { top: 9px; right: 14px; width: 9px; height: 9px; } }
