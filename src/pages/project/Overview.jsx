@@ -114,8 +114,10 @@ function SongPlayer({ project, edit, editable, hideEmpty = false, startSignal = 
   if (mini && track) {
     return (
       <div className="song-mini" title={track.name}>
-        <button type="button" className="play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚' : '▶'}</button>
-        <Waveform peaks={track.peaks} duration={track.duration} time={time} sections={sections} onSeek={seek} active={current?.id} />
+        <button type="button" className={`play${playing ? ' on' : ''}`} onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing
+          ? <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx="1.2" /><rect x="9.5" y="2.5" width="3" height="11" rx="1.2" /></svg>
+          : <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M5 2.8c0-.8.9-1.3 1.6-.9l7 4.9c.6.4.6 1.3 0 1.7l-7 4.9c-.7.4-1.6-.1-1.6-.9z" /></svg>}</button>
+        <Waveform fancy peaks={track.peaks} duration={track.duration} time={time} sections={sections} onSeek={seek} active={current?.id} />
         <span className="player-time">{fmtTime(time)} <span className="muted">/ {fmtTime(track.duration)}</span></span>
         {audioChoice}
       </div>

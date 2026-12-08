@@ -48,7 +48,7 @@ const emptyMusic = () => ({ tracks: [], activeTrackId: '', sections: [], notes: 
 
 /* Waveform drawn from stored peaks; click or drag to seek. Exported so the simple Overview
    player can show the same nice waveform without its own canvas-drawing code. */
-export function Waveform({ peaks = [], duration = 0, time = 0, sections = [], onSeek, active }) {
+export function Waveform({ peaks = [], duration = 0, time = 0, sections = [], onSeek, active, fancy = false }) {
   const ref = useRef()
   useEffect(() => {
     const c = ref.current
@@ -62,6 +62,35 @@ export function Waveform({ peaks = [], duration = 0, time = 0, sections = [], on
     const css = getComputedStyle(document.documentElement)
     const accent = css.getPropertyValue('--accent').trim() || '#c9932f'
     const muted = css.getPropertyValue('--line').trim() || '#999'
+    // the slim player beside the progress bar (Alex, 8 Dec: "room at the start and the end, more beautiful, more
+    // 2026"): rounded bars resampled to the width, a gradient over the played part, a glowing head, air at both ends
+    if (fancy) {
+      const pad = 10, iw = Math.max(1, w - pad * 2), step = 3, bar = 2
+      const m = Math.max(1, Math.floor(iw / step))
+      const src = peaks.length ? peaks : [0]
+      const g = ctx.createLinearGradient(pad, 0, pad + iw, 0)
+      try { g.addColorStop(0, `color-mix(in srgb, ${accent} 70%, #fff)`) } catch { g.addColorStop(0, accent) }
+      g.addColorStop(1, accent)
+      ctx.fillStyle = g
+      const frac = duration ? Math.min(1, time / duration) : 0
+      const head = pad + frac * iw
+      const rest = 'rgba(255,255,255,0.16)'
+      for (let i = 0; i < m; i++) {
+        const a = Math.floor((i / m) * src.length), b = Math.max(a + 1, Math.floor(((i + 1) / m) * src.length))
+        let v = 0; for (let j = a; j < b; j++) v = Math.max(v, src[j] || 0)
+        const bh = Math.max(3, Math.pow(v, 0.8) * (h - 8))
+        const x = pad + i * step
+        ctx.fillStyle = x + bar <= head ? g : rest
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, (h - bh) / 2, bar, bh, 1) : ctx.rect(x, (h - bh) / 2, bar, bh); ctx.fill()
+      }
+      if (duration && time > 0) {
+        ctx.shadowColor = accent; ctx.shadowBlur = 8
+        ctx.fillStyle = '#fff'
+        ctx.beginPath(); ctx.arc(head, h / 2, 3.5, 0, Math.PI * 2); ctx.fill()
+        ctx.shadowBlur = 0
+      }
+      return
+    }
     // section bands
     sections.forEach((s, i) => {
       if (!duration || s.end <= s.start) return
@@ -84,13 +113,14 @@ export function Waveform({ peaks = [], duration = 0, time = 0, sections = [], on
       ctx.fillStyle = accent
       ctx.fillRect(x - 1, 0, 2, h)
     }
-  }, [peaks, duration, time, sections, active])
+  }, [peaks, duration, time, sections, active, fancy])
   const seek = (e) => {
     if (!duration) return
     const r = ref.current.getBoundingClientRect()
-    onSeek(Math.max(0, Math.min(duration, ((e.clientX - r.left) / r.width) * duration)))
+    const pad = fancy ? 10 : 0
+    onSeek(Math.max(0, Math.min(duration, ((e.clientX - r.left - pad) / Math.max(1, r.width - pad * 2)) * duration)))
   }
-  return <canvas ref={ref} className="wave" onClick={seek} onMouseMove={(e) => e.buttons === 1 && seek(e)} />
+  return <canvas ref={ref} className={`wave${fancy ? ' wave-fancy' : ''}`} onClick={seek} onMouseMove={(e) => e.buttons === 1 && seek(e)} />
 }
 
 export default function Music({ split = false, actsSlot = null }) {
