@@ -401,6 +401,11 @@ function FinancePage({ start }) {
     setCollectFor('')
     toast(`${r.p.title}: collected`, 'ok')
   }
+  const setEntity = (tx, entity) => update((s) => {
+    const t = s.finance.transactions.find((x) => x.id === tx.id)
+    if (t) { if (entity) t.entity = entity; else delete t.entity; if (entity === 'bnc') { t.doc = 'none'; t.vatPct = 0 } }
+    return s
+  })
   const setStatus = (tx, status) => update((s) => {
     const t = s.finance.transactions.find((x) => x.id === tx.id)
     if (t) { t.status = status; if (status === 'paid' && !t.paidOn) t.paidOn = today() }
@@ -563,11 +568,17 @@ function FinancePage({ start }) {
                   </button>
                   <div className="tx-acts">
                     {receiptOf(t) && <Act icon="eye" label="Receipt" className="act-round" onClick={() => setViewReceipt(receiptOf(t))} />}
-                    {t.type === 'income' && (entityOf(t) ? <span className={`tx-ent e-${entityOf(t)}`}>{ENTITIES.find(([k]) => k === entityOf(t))[1]}</span> : <span className="tx-ent e-none">Not set</span>)}
-                    {t.docLink && <a className="act act-round" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer" aria-label="Open the document" title="Open the document">{ACT_ICON.link}</a>}
+                                        {t.docLink && <a className="act act-round" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer" aria-label="Open the document" title="Open the document">{ACT_ICON.link}</a>}
+                    {/* the company and the status, one pair of equal pills (Alex, 8 Dec); the company is changed right here */}
+                    <span className="tx-pair">
+                    {t.type === 'income' && <select className={`input select tiny tx-company c-${entityOf(t) || 'none'}`} value={entityOf(t)} onChange={(e) => setEntity(t, e.target.value)} aria-label="Company">
+                      <option value="">Not set</option>
+                      {ENTITIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>}
                     <select className={`input select tiny tx-status s-${t.status}`} value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label="Status">
                       {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
+                    </span>
                     <MoreMenu items={[
                       { label: 'Edit', onClick: () => setDraft({ ...t }) },
                       { label: 'Copy as new', onClick: () => setDraft({ ...t, id: uid(), date: today(), status: t.type === 'income' ? 'invoiced' : 'pending', paidOn: '', docNumber: '' }) },
