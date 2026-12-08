@@ -436,10 +436,12 @@ export default function Overview() {
                   </button>
                 ))}
               </div>
-              {next ? (next.manual ? <span className="g-next">Next: <em>{next.label}</em></span> : <button type="button" className="g-next" onClick={() => goStage(next)}>Next: <em>{next.label}</em> ›</button>) : <span className="g-next">All done</span>}
             </div>
           </div>
-          {isMusicVideo && can(user, 'music') && hasSong && <div className="song-mini-wrap"><SongPlayer mini project={project} edit={edit} editable={false} /><span className="song-mini-acts" ref={setSongActs} /></div>}
+          {isMusicVideo && can(user, 'music') && (hasSong
+            ? <div className="song-mini-wrap"><SongPlayer mini project={project} edit={edit} editable={false} /><span className="song-mini-acts" ref={setSongActs} /></div>
+            // no song yet (Alex, 8 Dec): the player keeps its place, empty and quiet, until a song is uploaded from + Add
+            : <div className="song-mini-wrap song-empty" title="No song yet · upload one from + Add"><div className="song-mini"><span className="play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M5 2.8c0-.8.9-1.3 1.6-.9l7 4.9c.6.4.6 1.3 0 1.7l-7 4.9c-.7.4-1.6-.1-1.6-.9z" /></svg></span><span className="wave wave-fancy song-empty-wave" /><span className="player-time">0:00 <span className="muted">/ 0:00</span></span></div></div>)}
         </div>
       </section>
   )
