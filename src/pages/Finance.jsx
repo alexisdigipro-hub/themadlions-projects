@@ -283,7 +283,7 @@ function FinancePage({ start }) {
     .filter((t) => (f.project ? t.projectId === f.project : true))
     .filter((t) => (f.status ? t.status === f.status : true))
     .filter((t) => (f.doc ? t.doc === f.doc : true))
-    .filter((t) => (f.entity ? t.type === 'income' && entityOf(t) === f.entity : true))
+    .filter((t) => (f.entity ? t.type === 'income' && entityOf(t) === (f.entity === 'none' ? '' : f.entity) : true))
     .filter((t) => (f.month ? t.date.slice(5, 7) === f.month : true))
     .filter((t) => matchTx(t, f.q))
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -546,7 +546,7 @@ function FinancePage({ start }) {
               <Select value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} options={[['', 'All projects'], ...state.projects.map((p) => [p.id, p.title])]} aria-label="Project" />
               <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={[['', 'Any status'], ['quoted', 'Quoted'], ['invoiced', 'Invoiced'], ['pending', 'To pay'], ['paid', 'Paid']]} aria-label="Status" />
               <Select value={f.doc} onChange={(e) => setF({ ...f, doc: e.target.value })} options={[['', 'Any document'], ...DOCS]} aria-label="Document" />
-              <Select value={f.entity || ''} onChange={(e) => setF({ ...f, entity: e.target.value })} options={[['', 'Every company'], ...ENTITIES]} aria-label="Company" />
+              <Select value={f.entity || ''} onChange={(e) => setF({ ...f, entity: e.target.value })} options={[['', 'Every company'], ...ENTITIES, ['none', 'Not set']]} aria-label="Company" />
               {extra > 0 && <Button variant="ghost" onClick={() => setF({ ...f, month: '', project: '', status: '', doc: '', entity: '' })}>Clear</Button>}
             </div>
           )}
@@ -563,7 +563,7 @@ function FinancePage({ start }) {
                   </button>
                   <div className="tx-acts">
                     {receiptOf(t) && <Act icon="eye" label="Receipt" className="act-round" onClick={() => setViewReceipt(receiptOf(t))} />}
-                    {t.type === 'income' && <span className={`tx-ent e-${entityOf(t)}`}>{ENTITIES.find(([k]) => k === entityOf(t))[1]}</span>}
+                    {t.type === 'income' && (entityOf(t) ? <span className={`tx-ent e-${entityOf(t)}`}>{ENTITIES.find(([k]) => k === entityOf(t))[1]}</span> : <span className="tx-ent e-none">Not set</span>)}
                     {t.docLink && <a className="act act-round" href={safeUrl(t.docLink)} target="_blank" rel="noreferrer" aria-label="Open the document" title="Open the document">{ACT_ICON.link}</a>}
                     <select className={`input select tiny tx-status s-${t.status}`} value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label="Status">
                       {TX_STATUS[t.type].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
