@@ -308,10 +308,7 @@ function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, on
             </Select>
           </Field>
           <Field label="Link to project (optional)" hint="Printed in small type under every service line that has no project of its own.">
-            <Select value={draft.projectId || ''} onChange={(e) => pickProject(e.target.value)}>
-              <option value="">No project</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </Select>
+            <ProjectPick projects={projects} value={draft.projectId || ''} onChange={pickProject} />
           </Field>
         </div>
 
@@ -670,6 +667,32 @@ function StatementWindow({ client }) {
         </ul>
       ) : <p className="muted small">No payments yet.</p>}
       {pays.length > 8 && <div className="row-actions"><Button variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${pays.length}`}</Button></div>}
+    </div>
+  )
+}
+
+/* A project picked by typing (Alex, 8 Dec: "here I want to search the projects"): the field shows the chosen project,
+   typing filters the list (accents and case ignored), a tap picks, No project clears it. */
+const foldTxt = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+function ProjectPick({ projects, value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const chosen = projects.find((p) => p.id === value)
+  const words = foldTxt(q).split(/\s+/).filter(Boolean)
+  const list = projects.filter((p) => words.every((w) => foldTxt(`${p.title} ${p.client || ''}`).includes(w))).slice(0, 80)
+  const pick = (id) => { onChange(id); setOpen(false); setQ('') }
+  return (
+    <div className="pp-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setOpen(false); setQ('') } }}>
+      <input className="input pp-input" value={open ? q : chosen?.title || ''} placeholder={open ? 'Search projects' : 'No project'}
+        onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { e.preventDefault(); pick(list[0].id) } if (e.key === 'Escape') { setOpen(false); setQ(''); e.currentTarget.blur() } }} />
+      {open && (
+        <div className="pp-menu" role="listbox">
+          {!q && <button type="button" className={`pp-row${!value ? ' on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick('')}>No project</button>}
+          {list.map((p) => <button key={p.id} type="button" className={`pp-row${p.id === value ? ' on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p.id)}>{p.title}</button>)}
+          {!list.length && <span className="pp-none">No project matches.</span>}
+        </div>
+      )}
     </div>
   )
 }
