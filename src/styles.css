@@ -10248,3 +10248,21 @@ html[data-theme][data-theme] body .modal .blw .blw-search > .input, html[data-th
 html[data-theme][data-theme] body .modal .blw .blw-own > .input { height: 34px !important; min-height: 34px; }
 html[data-theme][data-theme] body .budget .b-name { cursor: pointer; }
 html[data-theme][data-theme] body .budget .b-item .receipt-chip { margin-left: 8px; }
+/* the Budget line's buttons (Alex, 8 Dec: "Pay and the dots are different sizes, not level, the blue does not fit"):
+   Pay a glass pill as tall as ⋯, both on one line in the middle of the row, the pick circle level with them */
+html[data-theme][data-theme] body .topsheet .budget-table td.b-acts { vertical-align: middle; }
+html[data-theme][data-theme] body .topsheet .budget-table td.b-acts > * { vertical-align: middle; }
+html[data-theme][data-theme] body .topsheet .budget-table td.b-acts { padding-top: 8px; padding-bottom: 8px; }
+html[data-theme][data-theme] body .topsheet .budget-table td.b-acts { line-height: 0; }
+html[data-theme][data-theme] body .topsheet .budget-table td.b-acts .ov-menu-wrap { vertical-align: middle; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-pay { height: 32px; padding: 0 16px !important; border-radius: 999px; border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); font-size: 13px; font-weight: 600; line-height: 30px; box-shadow: none; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-pay:hover { background: color-mix(in srgb, var(--text) 16%, transparent); border-color: color-mix(in srgb, var(--text) 22%, transparent); transform: none; box-shadow: none; }
+html[data-theme][data-theme] body .topsheet .budget-table .row-actions .b-dots { width: 32px; height: 32px; margin-left: 6px; color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--line-soft); }
+html[data-theme][data-theme] body .topsheet .budget-table td.pick { vertical-align: middle; line-height: 0; }
+html[data-theme][data-theme] body .topsheet .budget-table td.pick .b-tick { display: inline-flex; vertical-align: middle; }
+html[data-theme][data-theme] body .topsheet .budget-table :is(th, td).grip { width: 28px; min-width: 28px; padding: 0 0 0 6px; box-sizing: border-box; }
+html[data-theme][data-theme] body .topsheet .budget-table :is(th, td).pick { width: 44px; min-width: 44px; padding: 0 0 0 8px; box-sizing: border-box; }
+html[data-theme][data-theme] body .topsheet .budget-table th.pick { text-align: left; }
+html[data-theme][data-theme] body .fold[data-box=budget] .ov-sec-acts .toolbar-actions { display: inline-flex; gap: 8px; align-items: center; }
+html[data-theme][data-theme] body .topsheet .budget-table :is(th, td).pick .b-tick { display: inline-flex; margin: 0 !important; } html[data-theme][data-theme] body .topsheet .budget-table th.pick { text-align: left !important; }
+html[data-theme][data-theme] body .b-plus svg, html[data-theme][data-theme] body .b-menu svg { fill: none !important; stroke: currentColor !important; }
