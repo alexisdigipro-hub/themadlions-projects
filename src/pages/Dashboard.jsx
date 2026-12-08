@@ -50,7 +50,9 @@ const TOOL_ICONS = {
 
 /* A pill that opens a short menu (Alex, 26 Nov: "the categories are too many, gather them, a submenu"):
    the choice and its count on the pill, the list under it, Escape or a click outside closes it. */
-function PillMenu({ label, count, items, value, onPick, className = '' }) {
+const FILTER_I = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+const YEAR_I = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>
+function PillMenu({ label, count, items, value, onPick, className = '', icon = null, picked = false }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useEffect(() => {
@@ -63,11 +65,16 @@ function PillMenu({ label, count, items, value, onPick, className = '' }) {
   }, [open])
   return (
     <div className={`pill-menu ${className}`} ref={ref}>
+      {/* a round icon on a phone's one row (Alex, 8 Dec), a dot of the accent when something other than All is picked */}
+      {icon ? (
+        <button type="button" className={`pm-btn pm-ico${open ? ' open' : ''}${picked ? ' picked' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)}>{icon}</button>
+      ) : (
       <button type="button" className={`chip pm-btn${open ? ' open' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span>{label}</span>
         {count != null && <small>{count}</small>}
         <svg className="pm-caret" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
+      )}
       {open && (
         <div className="pm-list" role="menu">
           {items.map(([k, l, n]) => (
@@ -241,7 +248,6 @@ export default function Dashboard() {
   const kept = (() => { try { return JSON.parse(localStorage.getItem('tml_home_at') || '{}') } catch { return {} } })()
   const [filter, setFilter] = useState(kept.filter || 'All')
   const [q, setQ] = useState('')
-  const [findOpen, setFindOpen] = useState(false) // a phone's search opens from a round button (8 Dec)
   // Sort by Date or Name (Alex), remembered per device like the other view choices.
   const [sort, setSort] = useState(() => { try { return localStorage.getItem('tml_home_sort') || 'date' } catch { return 'date' } })
   const pickSort = (v) => { setSort(v); try { localStorage.setItem('tml_home_sort', v) } catch { /* private window */ } }
@@ -506,26 +512,18 @@ export default function Dashboard() {
           </span>
         </span>
       )}
+      {mobile ? (
+        <button type="button" className="pm-ico view-flip" onClick={() => pickView(view === 'grid' ? 'list' : 'grid')} aria-label={view === 'grid' ? 'Show as a list' : 'Show as cards'} title={view === 'grid' ? 'List' : 'Cards'}>{view === 'grid' ? VIEW_I.list : VIEW_I.grid}</button>
+      ) : (
       <span className="segmented small view-pick" title="View">
         <button type="button" className={view === 'grid' ? 'on' : ''} onClick={() => pickView('grid')} aria-label="Cards" title="Cards">{VIEW_I.grid}</button>
         <button type="button" className={view === 'list' ? 'on' : ''} onClick={() => pickView('list')} aria-label="List" title="List">{VIEW_I.list}</button>
       </span>
+      )}
       {/* on a phone the bar is two rows (Alex, 8 Dec): the search is a round button beside Active | Delivered | All,
           and opens in that row's place */}
-      {mobile && !findOpen && !q ? (
-        <button type="button" className="round-btn home-find" onClick={() => setFindOpen(true)} aria-label="Search" title="Search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
-        </button>
-      ) : (
-        <>
-          <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="input search" autoFocus={mobile && findOpen} />
-          {mobile && (
-            <button type="button" className="round-btn home-find" onClick={() => { setQ(''); setFindOpen(false) }} aria-label="Close search" title="Close search">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-            </button>
-          )}
-        </>
-      )}
+      {/* on a phone the search has its own row under the rest (Alex, 8 Dec) */}
+      <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="input search" />
       {canEdit && (
         <span className="home-new"><Act icon="plus" label="New project" main onClick={() => setDraft(freshProject())} /></span>
       )}
@@ -551,10 +549,10 @@ export default function Dashboard() {
         </div>
       )}
       {(showDelivered || showAll) && deliveredYears.length > 0 && (
-        <PillMenu className="year-menu" label={year === 'all' ? 'All years' : year} value={year} onPick={pickYear}
+        <PillMenu className="year-menu" label={year === 'all' ? 'All years' : year} value={year} onPick={pickYear} icon={mobile ? YEAR_I : null} picked={year !== 'all'}
           items={[['all', 'All years'], ...deliveredYears.map((y) => [y, y, state.projects.filter((p) => (showAll || p.status === 'Delivered') && yearOf(p) === y && (current === 'All' || p.category === current)).length])]} />
       )}
-      <PillMenu className="cat-menu" label={current === 'All' ? (mobile ? 'Categories' : 'All categories') : current} count={mobile ? undefined : catCount(current)} value={current} onPick={pickTab} items={catItems} />
+      <PillMenu className="cat-menu" label={current === 'All' ? 'All categories' : current} count={catCount(current)} icon={mobile ? FILTER_I : null} picked={current !== 'All'} value={current} onPick={pickTab} items={catItems} />
     </>
   )
 
@@ -610,7 +608,7 @@ export default function Dashboard() {
       {/* on a computer the category pills sit up in the team's tile with Sort, Search and New project, one row
           (Alex, 27 Oct); a phone, or a team of one, keeps them on their own line */}
       {!actionsUp && (
-      <div className={`toolbar home-toolbar${mobile && (findOpen || q) ? ' finding' : ''}`}>
+      <div className="toolbar home-toolbar">
         {categoryChips}
         {toolbarActions}
       </div>
