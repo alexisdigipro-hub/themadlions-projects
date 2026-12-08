@@ -3,7 +3,8 @@
 // their index is in RoarMe's table roarmail_archive. This function, for hub administrators only, asks RoarMe's
 // roarmail-archive for the index (with the shared Vault secret roarmail_archive_key) and reads the mails straight from
 // pCloud with the hub's own token. Actions: jobs · years · list · get (a mail, parsed) · file (one attachment) ·
-// eml (the whole file) · remove (the file from pCloud and its line from the index; the page asks twice).
+// eml (the whole file) · remove (the file from pCloud and its line from the index; the page asks twice) ·
+// mark (read / starred) · move (files to another folder of the same account, the index follows) · removeMany.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import PostalMime from 'npm:postal-mime@2.4.4'
@@ -50,6 +51,14 @@ async function roarme(body: any) {
   if (!r.ok || j.error) throw new Error(j.error || `RoarMe answered ${r.status}`)
   return j
 }
+const seg = (x: any) => String(x || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Untitled'
+const made = new Map<string, number>()
+async function folderId(parts: string[]) {
+  let p = ROOT
+  if (!made.has(p)) made.set(p, (await pc('createfolderifnotexists', { path: p })).metadata.folderid)
+  for (const x of parts.map(seg)) { p += '/' + x; if (!made.has(p)) made.set(p, (await pc('createfolderifnotexists', { path: p })).metadata.folderid) }
+  return { id: made.get(p)!, path: p }
+}
 const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s) }
 
 Deno.serve(async (req) => {
@@ -86,6 +95,37 @@ Deno.serve(async (req) => {
       })
       const ads = (l: any[]) => (l || []).map((a: any) => ({ name: a.name || '', address: a.address || '' }))
       return json({ subject: p.subject || '', date: p.date || null, from: p.from ? { name: p.from.name || '', address: p.from.address || '' } : null, to: ads(p.to as any), cc: ads(p.cc as any), html, text: p.text || '', files })
+    }
+    if (b.action === 'mark') return json(await roarme({ action: 'mark', ids: b.ids, seen: b.seen, flagged: b.flagged }))
+    if (b.action === 'move') {
+      // the files go to the new folder in pCloud and the index follows (only where it is shown: the server's own folder,
+      // which deleting from the server needs, stays as it was)
+      const to = String(b.folder || '').trim()
+      if (!to) return json({ error: 'No folder.' }, 400)
+      const { rows } = await roarme({ action: 'rowsOf', ids: (b.ids || []).slice(0, 40) })
+      const done: any[] = [], failed: number[] = []
+      for (const r of rows) {
+        try {
+          const y = r.sent_at ? String(new Date(r.sent_at).getUTCFullYear()) : 'Undated'
+          const dest = await folderId([r.email, to.replace(/\//g, ' › '), y])
+          await inRoot(r.pc_fileid)
+          const mv = await pc('renamefile', { fileid: r.pc_fileid, tofolderid: dest.id })
+          done.push({ id: r.id, folder: to, pc_path: `${dest.path}/${mv.metadata?.name || ''}` })
+        } catch { failed.push(r.id) }
+      }
+      if (done.length) await roarme({ action: 'moved', items: done })
+      return json({ moved: done.map((d) => d.id), failed })
+    }
+    if (b.action === 'removeMany') {
+      const { rows } = await roarme({ action: 'rowsOf', ids: (b.ids || []).slice(0, 40) })
+      const gone: number[] = []
+      for (const r of rows) {
+        try {
+          if (r.pc_fileid) { await inRoot(r.pc_fileid); await pc('deletefile', { fileid: r.pc_fileid }).catch((e) => { if (!/not exist|2009/i.test(String(e.message))) throw e }) }
+          await roarme({ action: 'remove', id: r.id }); gone.push(r.id)
+        } catch { /* stays */ }
+      }
+      return json({ gone })
     }
     if (b.action === 'remove') {
       const { row } = await roarme({ action: 'row', id: Number(b.id) })
