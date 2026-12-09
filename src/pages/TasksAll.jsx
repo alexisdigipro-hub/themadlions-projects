@@ -671,11 +671,11 @@ export default function TasksAll({ slot = null }) {
         {t.deletedAt ? (editable && (
           <>
             <button type="button" className="rem-restore" onClick={() => restore(t)}>Restore</button>
-            <button type="button" className="rem-del" title="Delete for good" onClick={() => forget(t)}>×</button>
+            <button type="button" className="rem-del" title="Delete for good" aria-label="Delete for good" onClick={() => forget(t)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" /></svg></button>
           </>
         )) : (
           <>
-            {editable && <button type="button" className="rem-del" title="Delete" onClick={() => trash(t)}>×</button>}
+            {editable && <button type="button" className="rem-del" title="Delete" aria-label="Delete" onClick={() => trash(t)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" /></svg></button>}
           </>
         )}
       </>
