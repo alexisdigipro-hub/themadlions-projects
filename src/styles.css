@@ -10854,3 +10854,9 @@ html[data-theme][data-theme] body .ma-full-body.prev { animation: maf-prev .32s 
   html[data-theme][data-theme] body .ma-phone .ma-row:active { scale: .97; transition-duration: .08s; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-theme][data-theme] body :is(.ma-full, .ma-full.out, .ma-full-body) { animation: none; } }
+
+/* Finance while its data is still on the way after a reload (9 Dec) */
+html[data-theme][data-theme] body .fin-wait { display: flex; flex-direction: column; gap: 18px; padding-top: 6px; animation: fw-in .3s ease backwards .15s; }
+html[data-theme][data-theme] body .fin-wait-bar { height: 52px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+html[data-theme][data-theme] body .fin-wait .ma-skel i { height: 64px; border-radius: 18px; }
+@keyframes fw-in { from { opacity: 0; } to { opacity: 1; } }
