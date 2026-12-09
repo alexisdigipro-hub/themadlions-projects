@@ -10754,35 +10754,6 @@ html[data-theme][data-theme] body .tx-acts > :is(.act-round, .more-btn, button.r
 /* an iframe on an iPhone grows to its content unless held to its box (RoarList spilled past the screen, 8 Dec) */
 .roarme-frame { width: 1px; min-width: 100%; max-width: 100%; }
 
-/* My Notes, the Plain look (Alex, 8 Dec, from a to-do app's picture: bold names on hairlines, no colours) */
-html[data-theme][data-theme] body .notes-look { flex: none; align-self: center; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
-html[data-theme][data-theme] body .notes-plain .rem-head h1 { font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
-html[data-theme][data-theme] body .notes-plain .notes-group-label { text-transform: uppercase; letter-spacing: .1em; font-size: 11.5px; color: var(--muted); }
-html[data-theme][data-theme] body .notes-plain .rem-tasks { gap: 0; }
-html[data-theme][data-theme] body .notes-plain :is(.notes-card, .notes-swipe) { margin: 0; border-radius: 0; }
-html[data-theme][data-theme] body .notes-plain .rem-tasks > :is(.notes-card, .notes-swipe) { border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
-html[data-theme][data-theme] body .notes-plain .rem-tasks > :is(.notes-card, .notes-swipe):last-child { border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
-html[data-theme][data-theme] body .notes-plain .notes-card,
-html[data-theme][data-theme] body .notes-plain .notes-card.tinted { background: var(--bg, #121316) !important; background-image: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 20px 6px !important; }
-html[data-theme][data-theme] body .notes-plain .notes-card::before, html[data-theme][data-theme] body .notes-plain .notes-card::after { display: none !important; }
-html[data-theme][data-theme] body .notes-plain .notes-card-title { font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
-html[data-theme][data-theme] body .notes-plain :is(.notes-card-ficon, .notes-card-pin) { display: none; }
-html[data-theme][data-theme] body .notes-plain .notes-card-folder { display: none; }
-html[data-theme][data-theme] body .notes-plain .notes-card-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes nt-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > * { animation: nt-in .4s cubic-bezier(.2, .9, .25, 1) backwards; }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > :nth-child(2) { animation-delay: .04s; }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > :nth-child(3) { animation-delay: .08s; }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > :nth-child(4) { animation-delay: .12s; }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > :nth-child(5) { animation-delay: .16s; }
-  html[data-theme][data-theme] body .notes-plain .rem-tasks > :nth-child(n+6) { animation-delay: .2s; }
-  html[data-theme][data-theme] body .notes-plain .notes-card { transition: background-color .2s, scale .4s cubic-bezier(.25, 1.6, .45, 1); }
-  html[data-theme][data-theme] body .notes-plain .notes-card:active { background-color: color-mix(in srgb, var(--text) 6%, var(--bg, #121316)) !important; }
-  html[data-theme][data-theme] body .notes-look svg { transition: rotate .45s cubic-bezier(.25, 1.5, .45, 1); }
-  html[data-theme][data-theme] body .notes-look:active svg { rotate: 90deg; }
-}
-
 /* Tasks on a phone, tidy and alive (Alex, 8 Dec: "make Tasks on the phone too, with animations") */
 html[data-theme][data-theme] body .rem-app .rem-del { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); font-size: 0; }
 html[data-theme][data-theme] body .rem-app .rem-del:hover { color: #ff6b6b; }
