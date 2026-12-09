@@ -53,6 +53,19 @@ const Budget = lazyPage(() => import('./pages/project/Budget.jsx'))
 const Presentations = lazyPage(() => import('./pages/Presentations.jsx'))
 const DeckEditor = lazyPage(() => import('./pages/Presentations.jsx').then((m) => ({ default: m.DeckEditor })))
 
+// The pages people open most are fetched quietly once the app has settled, so a tap opens them at once instead of
+// waiting for their file (Alex, 9 Dec: "the pages are slow to load"). One at a time, when the phone is idle.
+if (typeof window !== 'undefined') {
+  const warm = [
+    () => import('./pages/project/Overview.jsx'), () => import('./pages/OfficeHub.jsx'), () => import('./pages/CalendarAll.jsx'),
+    () => import('./pages/Finance.jsx'), () => import('./pages/Database.jsx'), () => import('./pages/MailArchive.jsx'),
+    () => import('./pages/project/Budget.jsx'), () => import('./pages/Settings.jsx'), () => import('./pages/Deliveries.jsx'),
+  ]
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300))
+  const next = () => { const f = warm.shift(); if (!f) return; idle(() => { f().catch(() => {}).finally(next) }) }
+  setTimeout(next, 2500)
+}
+
 // The company name while the workspace loads (Alex). Nothing is loaded yet, so the name is typed
 // here rather than read from settings. Written like TML Chat's head: THEMADLIONS in one word, MAD
 // heavier, alone in the middle of the screen with no card around it (the app and TML Chat alike).
