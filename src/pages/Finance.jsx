@@ -33,6 +33,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /* Finance behind its PIN, when the administrator has set one (Alex, 14 Nov; components/FinancePin.jsx) */
 export default function Finance(props) {
+  // after a reload the device's copy shows first, without the finance (it is never kept on the device): a soft
+  // placeholder until the server's answer, never "0 invoices" and "No stamp" for a moment (Alex, 9 Dec)
+  const { state } = useStore()
+  if (state.finance?.pending) return <div className="finance fin-wait" aria-busy="true"><div className="fin-wait-bar" /><div className="ma-skel list"><i /><i /><i /><i /><i /><i /></div></div>
   return <FinancePinGate><FinancePage {...props} /></FinancePinGate>
 }
 

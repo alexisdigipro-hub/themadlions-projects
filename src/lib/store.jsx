@@ -500,7 +500,7 @@ export function StoreProvider({ children }) {
         if (cancelled) return
         if (c && !prevRef.current.workspace?.id) {
           const base = emptyState()
-          const cached = { ...base, ...c.state, finance: base.finance, settings: { ...base.settings, ...c.state.settings, aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' } }
+          const cached = { ...base, ...c.state, finance: { ...base.finance, pending: true }, settings: { ...base.settings, ...c.state.settings, aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' } }
           stale.current = true
           prevRef.current = cached
           setState(cached)
