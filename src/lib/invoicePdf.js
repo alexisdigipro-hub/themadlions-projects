@@ -1,3 +1,4 @@
+import { previewInApp, showPages } from './pageViewer.js'
 /* Invoice -> a formal A4 PDF, drawn on a canvas (so Greek and Cyrillic render from the browser's
    own fonts) and wrapped in the same hand-written PDF container the estimate uses. Modern layout:
    letterhead, light "Invoice" title with number/date, light grey total card, payment box. The
@@ -256,6 +257,8 @@ export async function downloadInvoicePdf(inv, filename) {
 
 export async function previewInvoicePdf(inv) {
   const canvas = await renderInvoice(inv)
+  // on a phone the page is shown inside the hub (a new tab after an await is blocked there)
+  if (previewInApp()) { showPages([canvas], { title: invoiceFilename(inv).replace(/\.pdf$/, ''), onDownload: () => downloadInvoicePdf(inv, invoiceFilename(inv)) }); return }
   const bytes = buildPdf([{ bytes: await canvasToJpegBytes(canvas, 0.92), width: canvas.width, height: canvas.height }])
   const blob = new Blob([bytes], { type: 'application/pdf' })
   const url = URL.createObjectURL(blob)
