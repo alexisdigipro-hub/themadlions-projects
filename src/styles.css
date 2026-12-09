@@ -10860,3 +10860,23 @@ html[data-theme][data-theme] body .fin-wait { display: flex; flex-direction: col
 html[data-theme][data-theme] body .fin-wait-bar { height: 52px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
 html[data-theme][data-theme] body .fin-wait .ma-skel i { height: 64px; border-radius: 18px; }
 @keyframes fw-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===== Lighter on a phone (Alex, 9 Dec: "make the whole hub lighter, the pages are slow to open and to move in;
+   more elastic, more at ease") =====
+   A frosted blur behind every panel is what an iPhone pays for on every frame of a scroll: on a phone only the bars
+   that float over moving content keep it (the foot menu, the top bar, sticky heads, windows' veils); panels, cards
+   and tiles keep their glass colour without the blur behind. Long lists draw only what is near the screen. */
+@media (max-width: 820px) {
+  html body *:not(.tabbar):not(.topbar):not(.ma-full-bar):not(.modal-backdrop):not(.fin-head.stuck):not(.proj-sticky):not(.island-pill):not(.island-card):not(.modal):not(.sheet-card):not(.pm-list):not(.ov-menu):not(.menu):not(.pv-over) {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html body :is(.ptile-grid > .ptile, .project-list > .project-row, .ma-phone .ma-row) {
+    content-visibility: auto; contain-intrinsic-size: auto 96px;
+  }
+  html body .ptile-grid > .ptile { contain-intrinsic-size: auto 180px; }
+}
+/* the motion, quicker to answer and softer: entrances shorter, nothing waits long before it starts */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme][data-theme] body main > :is(.page, .stack, section, div):first-child { animation-duration: .26s; }
+  html[data-theme][data-theme] body :is(.ptile, .project-card, .project-row, .rem-tasks > *, .overview > *, .ma-phone .rem-tasks > *) { animation-duration: .36s; }
+}
