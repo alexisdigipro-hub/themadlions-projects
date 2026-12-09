@@ -10804,3 +10804,53 @@ html[data-theme][data-theme] body .rem-app .rem-subs-btn.rem-subs-new { height: 
   html[data-theme][data-theme] body .rem-app .rem-subs { transform-origin: top; animation: tk-rise .32s cubic-bezier(.2, .9, .25, 1); }
   html[data-theme][data-theme] body .rem-app .rem-swipe-tray > * { animation: tk-pop .35s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 }
+
+/* Mail Archive on a phone: one search, the mails it finds, a mail on the whole page (Alex, 8 Dec) */
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .ma-phone { display: flex; flex-direction: column; gap: 14px; }
+  html[data-theme][data-theme] body .ma-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 0 4px; }
+  html[data-theme][data-theme] body .ma-hero h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  html[data-theme][data-theme] body .ma-hero p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  html[data-theme][data-theme] body .ma-hero-search { width: 100%; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 18px; box-sizing: border-box; border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transition: box-shadow .3s, border-color .3s, scale .35s cubic-bezier(.25, 1.4, .45, 1); }
+  html[data-theme][data-theme] body .ma-hero-search:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), 0 12px 34px rgba(0, 0, 0, .3); scale: 1.01; }
+  html[data-theme][data-theme] body .ma-hero-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font-size: 16px; }
+  html[data-theme][data-theme] body .ma-hero-search input::-webkit-search-cancel-button { display: none; }
+  html[data-theme][data-theme] body .ma-hero-clear { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); font-size: 18px; line-height: 1; cursor: pointer; }
+  html[data-theme][data-theme] body .ma-hero-empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 6px 24px; line-height: 1.5; }
+  html[data-theme][data-theme] body .ma-phone .ma-main > .rem-head { display: none; }
+  html[data-theme][data-theme] body .ma-phone .ma-main { background: none; border: 0; box-shadow: none; padding: 0; }
+  html[data-theme][data-theme] body .ma-phone .ma-row { border-radius: 18px; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks { display: flex; flex-direction: column; gap: 8px; }
+}
+/* the mail on the whole page */
+html[data-theme][data-theme] body .ma-full { position: fixed; inset: 0; z-index: 900; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--bg, #111216); padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 30px); animation: maf-in .32s cubic-bezier(.2, .9, .25, 1); }
+html[data-theme][data-theme] body .ma-full.out { animation: maf-out .23s cubic-bezier(.4, 0, .6, 1) forwards; }
+html[data-theme][data-theme] body .ma-full-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; background: color-mix(in srgb, var(--bg, #111216) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent); }
+html[data-theme][data-theme] body .ma-full-n { flex: 1; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+html[data-theme][data-theme] body .ma-full-btn { flex: none; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); cursor: pointer; transition: scale .4s cubic-bezier(.25, 1.6, .45, 1), opacity .2s; }
+html[data-theme][data-theme] body .ma-full-btn:active { scale: .86; transition-duration: .08s; }
+html[data-theme][data-theme] body .ma-full-btn:disabled { opacity: .3; }
+html[data-theme][data-theme] body .ma-full-body { padding: 14px 14px 0; }
+html[data-theme][data-theme] body .ma-full-body .ma-read { background: none; border: 0; box-shadow: none; padding: 0; }
+html[data-theme][data-theme] body .ma-full-body .ma-read h2 { font-size: 21px; line-height: 1.25; }
+html[data-theme][data-theme] body .ma-full-body .ma-frame { width: 100%; border-radius: 14px; }
+html[data-theme][data-theme] body .ma-full-body.next { animation: maf-next .32s cubic-bezier(.2, .9, .25, 1); }
+html[data-theme][data-theme] body .ma-full-body.prev { animation: maf-prev .32s cubic-bezier(.2, .9, .25, 1); }
+@keyframes maf-in { from { translate: 100% 0; } to { translate: 0 0; } }
+@keyframes maf-out { from { translate: 0 0; } to { translate: 100% 0; } }
+@keyframes maf-next { from { opacity: 0; translate: 40px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes maf-prev { from { opacity: 0; translate: -40px 0; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ma-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+  html[data-theme][data-theme] body .ma-hero > * { animation: ma-rise .45s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html[data-theme][data-theme] body .ma-hero > :nth-child(2) { animation-delay: .05s; }
+  html[data-theme][data-theme] body .ma-hero > :nth-child(3) { animation-delay: .1s; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks > * { animation: ma-rise .4s cubic-bezier(.2, .9, .25, 1) backwards; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks > :nth-child(2) { animation-delay: .03s; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks > :nth-child(3) { animation-delay: .06s; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks > :nth-child(4) { animation-delay: .09s; }
+  html[data-theme][data-theme] body .ma-phone .rem-tasks > :nth-child(n+5) { animation-delay: .12s; }
+  html[data-theme][data-theme] body .ma-phone .ma-row { transition: scale .4s cubic-bezier(.25, 1.5, .45, 1); }
+  html[data-theme][data-theme] body .ma-phone .ma-row:active { scale: .97; transition-duration: .08s; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-theme][data-theme] body :is(.ma-full, .ma-full.out, .ma-full-body) { animation: none; } }

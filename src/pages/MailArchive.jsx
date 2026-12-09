@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Navigate } from 'react-router-dom'
-import { Modal, useIsMobile, useToast } from '../components/ui.jsx'
+import { useIsMobile, useToast } from '../components/ui.jsx'
 import { useCurrentUser } from '../lib/store.jsx'
 import { supabase } from '../lib/supabase.js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../lib/supabaseConfig.js'
@@ -355,6 +356,72 @@ function RowMenu({ at, many, row, allSeen, allFlagged, onAct, onClose }) {
   )
 }
 
+/* A mail on a phone, the whole page (Alex, 8 Dec: "it opens on the whole page, navigation everywhere with buttons and
+   swipes"): back, "3 of 40", previous and next at the top; a slide from the left edge goes back, a slide left is the
+   next mail, a slide right the previous one (from the first one, back). The slides are heard on the mail itself too,
+   inside its frame. */
+function FullRead({ rows, open, setOpen, onGone, onMark, onMove }) {
+  const i = rows.findIndex((r) => r.id === open.id)
+  const [dir, setDir] = useState('in')
+  const [leaving, setLeaving] = useState(false)
+  const box = useRef(null)
+  const go = (d) => {
+    const j = i + d
+    if (j < 0 || j >= rows.length) { if (d < 0) back(); return }
+    setDir(d > 0 ? 'next' : 'prev'); setOpen(rows[j])
+  }
+  const back = () => { setLeaving(true); setTimeout(() => setOpen(null), 230) }
+  const goRef = useRef(go); goRef.current = go
+  const backRef = useRef(back); backRef.current = back
+  useEffect(() => {
+    let t0 = null
+    const start = (e, off) => { const p = e.touches[0]; t0 = { x: p.clientX + off, y: p.clientY, at: Date.now() } }
+    const end = (e, off) => {
+      if (!t0) return
+      const p = e.changedTouches[0]; const dx = p.clientX + off - t0.x; const dy = p.clientY - t0.y
+      const edge = t0.x < 32; const quick = Date.now() - t0.at < 600
+      t0 = null
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4 || !quick && Math.abs(dx) < 110) return
+      if (dx > 0 && edge) backRef.current()
+      else goRef.current(dx < 0 ? 1 : -1)
+    }
+    const el = box.current
+    const s0 = (e) => start(e, 0), e0 = (e) => end(e, 0)
+    el?.addEventListener('touchstart', s0, { passive: true }); el?.addEventListener('touchend', e0, { passive: true })
+    // the mail's own frame swallows its touches: listen inside it too
+    const wired = new WeakSet()
+    const wire = () => {
+      const fr = el?.querySelector('iframe.ma-frame'); const d = fr?.contentDocument
+      if (!d || wired.has(d)) return
+      wired.add(d)
+      const off = () => fr.getBoundingClientRect().left
+      d.addEventListener('touchstart', (e) => start(e, off()), { passive: true })
+      d.addEventListener('touchend', (e) => end(e, off()), { passive: true })
+    }
+    const tick = setInterval(wire, 400)
+    return () => { clearInterval(tick); el?.removeEventListener('touchstart', s0); el?.removeEventListener('touchend', e0) }
+  }, [])
+  useEffect(() => { box.current?.scrollTo?.({ top: 0 }) }, [open.id])
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+  const chev = (d) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  return createPortal(
+    <div className={`ma-full${leaving ? ' out' : ''}`} ref={box}>
+      <div className="ma-full-bar">
+        <button type="button" className="ma-full-btn" onClick={back} aria-label="Back to the results" title="Back">{chev('m14.5 5.5-6.5 6.5 6.5 6.5')}</button>
+        <span className="ma-full-n">{i + 1} of {rows.length}</span>
+        <button type="button" className="ma-full-btn" disabled={i <= 0} onClick={() => go(-1)} aria-label="Previous mail" title="Previous">{chev('m6 14.5 6-6 6 6')}</button>
+        <button type="button" className="ma-full-btn" disabled={i >= rows.length - 1} onClick={() => go(1)} aria-label="Next mail" title="Next">{chev('m6 9.5 6 6 6-6')}</button>
+      </div>
+      <div key={open.id} className={`ma-full-body ${dir}`}>
+        <Reader row={open} onGone={(id) => { onGone(id); setOpen(rows[i + 1] || rows[i - 1] || null) }} onMark={onMark} onMove={onMove} />
+      </div>
+    </div>, document.body)
+}
+
 export default function MailArchive() {
   const user = useCurrentUser()
   const mobile = useIsMobile()
@@ -403,9 +470,11 @@ export default function MailArchive() {
   useEffect(() => {
     if (user?.role !== 'admin') return undefined
     setRows(null); setSel(new Set()); setSelSure(0); anchor.current = null
+    // a phone shows only the search (Alex, 8 Dec): nothing is asked until something is typed
+    if (mobile && !f.q.trim()) { setRows([]); setTotal(0); return undefined }
     const t = setTimeout(() => load(0), f.q ? 350 : 0)
     return () => clearTimeout(t)
-  }, [load, f.q, user?.role])
+  }, [load, f.q, user?.role, mobile])
 
   const tree = useMemo(() => treeOf(years), [years])
   const foldersOf = useCallback((em) => flatOf(tree.find((a) => a.email === em)?.nodes || []), [tree])
@@ -677,7 +746,7 @@ export default function MailArchive() {
           <h1>{k0 && <span className="rem-head-emoji"><Sign email={email} big /></span>}{title}</h1>
           <div className="ma-head-sub">{total.toLocaleString('en-GB')} {total === 1 ? 'mail' : 'mails'}{f.year ? ` in ${f.year}` : ''}{k0 ? ` · ${email}` : ''}</div>
         </div>
-        <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />
+        {!mobile && <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />}
       </div>
       {(pickOn || f.from) && (
         <div className="ma-chipline">
@@ -734,6 +803,23 @@ export default function MailArchive() {
     </section>
   )
 
+  if (mobile) return (
+    <div className="ma-page ma-phone">
+      <div className="ma-hero">
+        <h1>Mail Archive</h1>
+        <p>{f.q.trim() ? (rows === null ? 'Searching…' : `${total.toLocaleString('en-GB')} ${total === 1 ? 'mail' : 'mails'} found`) : `${all.toLocaleString('en-GB')} mails · every account`}</p>
+        <label className="ma-hero-search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+          <input type="search" placeholder="Search subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" enterKeyHint="search" />
+          {f.q && <button type="button" className="ma-hero-clear" aria-label="Clear" onClick={() => set({ q: '' })}>×</button>}
+        </label>
+      </div>
+      {f.q.trim() ? list : <div className="ma-hero-empty">Search every mail of every account: a name, an address, a word in the subject.</div>}
+      {open && <FullRead rows={rows || []} open={open} setOpen={setOpen} onGone={gone} onMark={mark} onMove={askMove} />}
+      {menu && <RowMenu at={menu} many={menu.ids.length} row={menu.row} allSeen={menu.ids.every((id) => byId.get(id)?.seen)} allFlagged={menu.ids.every((id) => byId.get(id)?.flagged)} onAct={menuAct} onClose={() => setMenu(null)} />}
+      {moving && movingAcct && <MovePick at={moving} folders={foldersOf(movingAcct)} here={movingHere} onPick={(to) => moveTo(moving.ids, to)} onClose={() => setMoving(null)} />}
+    </div>
+  )
   return (
     <div className="ma-page">
       <div className="ma-top">
@@ -745,11 +831,11 @@ export default function MailArchive() {
         {working.map((j) => <span key={j.id} className="ma-job" style={{ '--k1': kindOf(j.email).color }}><Sign email={j.email} /> {kindOf(j.email).name} · {j.state === 'count' ? 'waiting' : j.state === 'copy' ? 'copying' : 'emptying the server'}</span>)}
       </div>
       <div className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`}>
-        {side}
+        {!mobile && side}
         {list}
         {open && !mobile && <Reader key={open.id} row={open} onGone={gone} onClose={() => setOpen(null)} onMark={mark} onMove={askMove} />}
       </div>
-      {mobile && <Modal open={!!open} title="Mail" onClose={() => setOpen(null)}>{open && <Reader key={open.id} row={open} onGone={gone} onMark={mark} onMove={askMove} />}</Modal>}
+      {mobile && open && <FullRead rows={rows || []} open={open} setOpen={setOpen} onGone={gone} onMark={mark} onMove={askMove} />}
       {menu && <RowMenu at={menu} many={menu.ids.length} row={menu.row} allSeen={menu.ids.every((id) => byId.get(id)?.seen)} allFlagged={menu.ids.every((id) => byId.get(id)?.flagged)} onAct={menuAct} onClose={() => setMenu(null)} />}
       {moving && movingAcct && <MovePick at={moving} folders={foldersOf(movingAcct)} here={movingHere} onPick={(to) => moveTo(moving.ids, to)} onClose={() => setMoving(null)} />}
     </div>
