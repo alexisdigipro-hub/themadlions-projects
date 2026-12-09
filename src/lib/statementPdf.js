@@ -1,3 +1,4 @@
+import { previewInApp, showPages } from './pageViewer.js'
 /* The client statement as an A4 PDF in the look of Alex's own sample (2 Dec 2026): dark navy pages, gold for
    what matters, three cards on top (invoiced, received, balance), the open invoices with the days since issue,
    how old the balance is, the bank details, then every invoice and payment in date order with the running
@@ -278,6 +279,7 @@ export async function downloadStatementPdf(st, profile, lang = 'el') {
 }
 
 export async function previewStatementPdf(st, profile, lang = 'el') {
+  if (previewInApp()) { showPages(await renderStatement(st, profile, lang), { title: statementFilename(st, lang).replace(/\.pdf$/, ''), onDownload: () => downloadStatementPdf(st, profile, lang) }); return }
   window.open(URL.createObjectURL(await toPdf(st, profile, lang)), '_blank')
 }
 
