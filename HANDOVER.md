@@ -53,6 +53,7 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 - Checked in Playwright with the database mocked: 1280x800, 800x1280, 390; a tap on text changes nothing, a tick goes up; offline reload shows the list and pictures, a tick waits ("ticks wait for signal") and reaches the server when back online; a short tap on Exit does nothing.
 - Known: RoarList's editor open on another computer keeps its own copy, so an edit there after ticks on the tablet can write the old ticks back (the editor does not reload a list while it is open). Worth fixing with the performance / saving work.
 - Alex: nothing to run. On the tablet: open RoarList, a list, On set, then Chrome's menu > Add to home screen.
+- Then Alex: he uses **themadlions.com/roarlist** (the roarlist repository), not the hub copy. Ported there (roarlist #6: src/renderer/set/, public/set-sw.js, set.webmanifest, a second Vite input; account table roarlist_projects, pictures under <user>/<list>/; Exit goes back to /roarlist/). Its web build copied into public/site/roarlist/ and into themadlions-site/roarlist (site #454). Live at themadlions.com/roarlist/set/.
 
 ## Where we stopped (10 Dec 2026: RoarList, capitals without accents and Greek fonts)
 - Alex: "where RoarList has capitals, no accents" (screenshot: ΣΥΝΈΝΤΕΥΞΗ Τ'ΥΠΟΥ) and "about 20 Google fonts in Settings, Greek".
