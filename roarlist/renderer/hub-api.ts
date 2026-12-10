@@ -5,7 +5,8 @@
 import type { ListApi, PrintLabels, PrintMode, Project, ProjectSummary } from '../shared/api'
 import { IMG, clean, newScene } from '../shared/clean'
 import { printHtml } from '../shared/print'
-import { sb, scope } from './hub'
+import { hub, sb, scope } from './hub'
+import { idbDel, idbGet, idbSet, local } from './cache'
 
 const BUCKET = 'roarlist-images'
 const uid = () => crypto.randomUUID()
@@ -18,35 +19,79 @@ function must<T>(r: { data: T; error: any }): T {
   return r.data
 }
 
+// a picture: from this session, else from this device's memory, else from the bucket (then kept on the device;
+// its name is new for every upload, so a kept copy is never out of date)
+const inflight = new Map<string, Promise<Blob | undefined>>()
 async function blobOf(pid: string, file: string): Promise<Blob | undefined> {
   const key = `${pid}/${file}`
   if (blobs.has(key)) return blobs.get(key)
-  const { data } = await sb.storage.from(BUCKET).download(path(pid, file))
-  if (data) blobs.set(key, data)
-  return data || undefined
+  if (inflight.has(key)) return inflight.get(key)
+  const job = (async () => {
+    const kept = await idbGet<Blob>(`img:${key}`)
+    if (kept) { blobs.set(key, kept); return kept }
+    const { data } = await sb.storage.from(BUCKET).download(path(pid, file))
+    if (data) { blobs.set(key, data); idbSet(`img:${key}`, data) }
+    return data || undefined
+  })()
+  inflight.set(key, job)
+  try { return await job } finally { inflight.delete(key) }
 }
 const toDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ok(''); r.readAsDataURL(b) })
 const b64 = (data: string) => data.slice(data.indexOf(',') + 1)
 const imagesIn = (p: Project) => [...new Set(p.scenes.flatMap((sc) => sc.shots.map((s) => s.image)).filter(Boolean))]
 
-function summary(p: Project): ProjectSummary {
+export function summary(p: Project): ProjectSummary {
   let shots = 0, done = 0, cover = ''
   for (const sc of p.scenes) for (const s of sc.shots) { shots++; if (s.done) done++; if (!cover && s.image) cover = s.image }
   return { id: p.id, projectId: p.projectId, title: p.title, date: p.date, updatedAt: p.updatedAt, shots, done, cover }
 }
 
+// every list this member can see, whole, as last read or saved: the page opens one from here at once
+const full = new Map<string, Project>()
+const listsKey = () => `lists:${hub.uid}:${scope}`
+let keepTimer: ReturnType<typeof setTimeout> | undefined
+// the device's copy is written a moment after the last change, not on every key
+function keep() {
+  clearTimeout(keepTimer)
+  keepTimer = setTimeout(() => { idbSet(listsKey(), [...full.values()]) }, 800)
+}
+function remember(p: Project) { full.set(p.id, p); keep() }
+
 async function get(id: string): Promise<Project | null> {
   const row = must(await sb.from('roarlist_lists').select('data, project_id').eq('id', id).maybeSingle()) as any
-  return row ? { ...clean(row.data, id), projectId: row.project_id || '' } : null
+  const p = row ? { ...clean(row.data, id), projectId: row.project_id || '' } : null
+  if (p && !pending(id)) remember(p)
+  return p
 }
+
+// what was typed and not saved yet stays in localStorage until the database has it
+const PENDING = 'roarlist-pending:'
+const pending = (id: string) => local.get<Project | null>(PENDING + id, null)
 
 async function save(p: Project) {
   const data = { ...clean(p, p.id), updatedAt: Date.now() }
   const project_id = p.projectId || null
+  local.set(PENDING + p.id, { ...data, projectId: p.projectId })
+  remember({ ...data, projectId: p.projectId })
   const updated = must(await sb.from('roarlist_lists').update({ data, project_id }).eq('id', p.id).select('id')) as any[]
   if (!updated?.length) must(await sb.from('roarlist_lists').insert({ id: p.id, data, project_id }))
+  // a newer edit may have been kept while this one travelled: only this exact version is cleared
+  if (pending(p.id)?.updatedAt === data.updatedAt) local.del(PENDING + p.id)
 }
 
+// lists that were typed into while the connection was down go up now (the newest of the two wins)
+async function sendPending(rows: Project[]) {
+  for (const k of local.keys(PENDING)) {
+    const mine = local.get<Project | null>(k, null)
+    if (!mine) { local.del(k); continue }
+    const there = rows.find((x) => x.id === mine.id)
+    if (there && there.updatedAt >= mine.updatedAt) { local.del(k); continue }
+    if (!there && scope && mine.projectId !== scope) continue
+    try { await save(mine) } catch { /* still offline: next time */ }
+  }
+}
+
+const swept = new Set<string>()
 async function listFiles(pid: string) {
   const { data } = await sb.storage.from(BUCKET).list(pid, { limit: 1000 })
   return (data || []).map((f: any) => f.name)
@@ -54,6 +99,8 @@ async function listFiles(pid: string) {
 
 // pictures no shot uses any more go when the project is opened
 async function sweep(p: Project) {
+  if (swept.has(p.id)) return // once a session is enough
+  swept.add(p.id)
   const used = new Set(imagesIn(p))
   const gone = (await listFiles(p.id)).filter((f) => !used.has(f))
   if (gone.length) await sb.storage.from(BUCKET).remove(gone.map((f) => path(p.id, f)))
@@ -62,6 +109,7 @@ async function sweep(p: Project) {
 async function putImage(pid: string, name: string, blob: Blob) {
   must(await sb.storage.from(BUCKET).upload(path(pid, name), blob, { contentType: blob.type, upsert: true }))
   blobs.set(`${pid}/${name}`, blob)
+  idbSet(`img:${pid}/${name}`, blob)
 }
 
 function download(name: string, data: BlobPart, type: string) {
@@ -123,8 +171,18 @@ async function unpack(text: string): Promise<Project> {
 
 const noop = () => () => {}
 
-export const hubApi: ListApi & { update: any } = {
+export type HubApi = ListApi & {
+  update: any
+  remembered(): Promise<ProjectSummary[] | null>
+  peek(id: string): Project | null
+  all(): Project[]
+  imageNow(pid: string, file: string): string
+}
+
+export const hubApi: HubApi = {
   platform: 'web',
+  // a picture already in this session's memory, or ''
+  imageNow(pid: string, file: string) { return urls.get(`${pid}/${file}`) || '' },
   imageSrc(pid, file) {
     const key = `${pid}/${file}`
     const u = urls.get(key)
@@ -140,12 +198,30 @@ export const hubApi: ListApi & { update: any } = {
     let q = sb.from('roarlist_lists').select('id, data, project_id').order('updated_at', { ascending: false })
     if (scope) q = q.eq('project_id', scope)
     const rows = must(await q) as any[]
-    return (rows || []).map((r: any) => summary({ ...clean(r.data, r.id), projectId: r.project_id || '' })).sort((a, b) => b.updatedAt - a.updatedAt)
+    let all = (rows || []).map((r: any) => ({ ...clean(r.data, r.id), projectId: r.project_id || '' }) as Project)
+    if (local.keys(PENDING).length) {
+      await sendPending(all)
+      all = all.map((x) => pending(x.id) || full.get(x.id) || x)
+    }
+    full.clear()
+    for (const x of all) full.set(x.id, pending(x.id) || x)
+    keep()
+    return [...full.values()].map(summary).sort((a, b) => b.updatedAt - a.updatedAt)
   },
+  // the lists as this device last saw them (and what it typed since), for the first moment
+  async remembered(): Promise<ProjectSummary[] | null> {
+    const kept = await idbGet<Project[]>(listsKey())
+    if (!kept?.length) return null
+    for (const x of kept) full.set(x.id, pending(x.id) || x)
+    return [...full.values()].map(summary).sort((a, b) => b.updatedAt - a.updatedAt)
+  },
+  // a list already in memory, drawn at once while the database is asked
+  peek(id: string): Project | null { return pending(id) || full.get(id) || null },
+  all(): Project[] { return [...full.values()] },
   async get(id) {
     const p = await get(id)
     if (p) sweep(p).catch(() => {})
-    return p
+    return pending(id) || p
   },
   async create(title) {
     const now = Date.now()
@@ -168,6 +244,8 @@ export const hubApi: ListApi & { update: any } = {
     const files = await listFiles(id)
     if (files.length) await sb.storage.from(BUCKET).remove(files.map((f) => path(id, f)))
     must(await sb.from('roarlist_lists').delete().eq('id', id))
+    full.delete(id); keep(); local.del(PENDING + id)
+    for (const f of files) idbDel(`img:${id}/${f}`)
   },
   async saveImage(pid, bytes, ext) {
     const e = String(ext).toLowerCase().replace('jpeg', 'jpg')

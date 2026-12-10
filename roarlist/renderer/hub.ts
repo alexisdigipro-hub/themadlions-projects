@@ -27,19 +27,42 @@ function roleName(p: any, re: RegExp) {
   return str(hit?.name)
 }
 
+// only the few fields of a project RoarList needs (its document can be large: budget, files, notes)
+const PROJECT_COLS = 'id, title:data->>title, client:data->>client, status:data->>status, director:data->>director, startDate:data->>startDate, deleted:data->deleted, contacts:data->contacts'
+const HUB_KEY = 'roarlist-hub'
+
+export async function sessionUid(): Promise<string> {
+  if (!sb) return ''
+  const { data: { session } } = await sb.auth.getSession() // read from this browser, no trip to the server
+  return session?.user?.id || ''
+}
+
+// what the last visit learned (permission and projects), so the page can draw before the database answers
+export function hubFromMemory(uid: string): boolean {
+  try {
+    const m = JSON.parse(localStorage.getItem(HUB_KEY) || 'null')
+    if (!m || m.uid !== uid || !Array.isArray(m.projects)) return false
+    hub.uid = uid; hub.level = m.level; hub.projects = m.projects
+    return true
+  } catch { return false }
+}
+
 export async function loadHub(): Promise<boolean> {
-  if (!sb) return false
-  const { data: { session } } = await sb.auth.getSession()
-  if (!session) return false
-  hub.uid = session.user.id
-  const { data: m } = await sb.from('members').select('role,permissions').eq('user_id', hub.uid).eq('active', true).maybeSingle()
+  const uid = await sessionUid()
+  if (!uid) return false
+  hub.uid = uid
+  // the permission and the projects together, not one after the other
+  const [{ data: m }, { data: ps }] = await Promise.all([
+    sb.from('members').select('role,permissions').eq('user_id', uid).eq('active', true).maybeSingle(),
+    sb.from('projects').select(PROJECT_COLS),
+  ])
   hub.level = !m ? 'none' : m.role === 'admin' ? 'edit' : ((m.permissions || {}).shots || 'none')
-  const { data: ps } = await sb.from('projects').select('id,data')
-  hub.projects = (ps || []).map((r: any) => ({ d: r.data || {}, id: r.id })).filter((x: any) => !x.d.deleted).map(({ d, id }: any) => ({
-    id, name: str(d.title) || 'Untitled project', client: str(d.client), status: str(d.status),
+  hub.projects = (ps || []).filter((d: any) => !d.deleted).map((d: any) => ({
+    id: d.id, name: str(d.title) || 'Untitled project', client: str(d.client), status: str(d.status),
     director: str(d.director) || roleName(d, /^director$|σκηνοθ/i), dop: roleName(d, /\bdop\b|director of photography|cinematograph|διευθ.*φωτογρ/i),
     date: /^\d{4}-\d{2}-\d{2}$/.test(str(d.startDate)) ? d.startDate : '',
   })).sort((a: HubProject, b: HubProject) => a.name.localeCompare(b.name))
+  try { localStorage.setItem(HUB_KEY, JSON.stringify({ uid, level: hub.level, projects: hub.projects })) } catch { /* full */ }
   return true
 }
 
