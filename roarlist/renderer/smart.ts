@@ -1,10 +1,10 @@
 // RoarList's smarts (Alex, 10 Dec 2026: "fast and smart, with memory"). Nothing leaves the page: it learns from the
 // team's own lists what is usually typed (lenses, sizes, scene headings, cast, client, director, DOP) and offers it
-// first, most used on top; and it tidies a few things as you leave a field ("35" is 35mm, "close up" is CU,
-// "int. kitchen - night" is INT. KITCHEN - NIGHT).
+// first, most used on top; and it tidies a few things as you leave a field ("35" is 35mm, "close up" is CU).
 import { useSyncExternalStore } from 'react'
 import type { Project } from '../shared/api'
 import { SIZES } from './i18n'
+import { caps } from '../shared/caps'
 
 export const LENSES = ['14mm', '18mm', '24mm', '28mm', '35mm', '40mm', '50mm', '65mm', '85mm', '100mm', '135mm']
 
@@ -54,8 +54,6 @@ export const useVocab = () => useSyncExternalStore((f) => { subs.add(f); return 
 
 // ---------- tidying a field as it is left ----------
 
-// capitals without the Greek accent marks (ΚΟΥΖΙΝΑ, not ΚΟΥΖΊΝΑ); the diaeresis stays
-export const upper = (v: string) => v.normalize('NFD').replace(/[\u0301\u0341]/g, '').normalize('NFC').toUpperCase()
 
 const SIZE_WORDS: [RegExp, string][] = [
   [/^(EXTREME|EX\.?|X) ?CLOSE[- ]?UPS?$|^XCU$|^ΠΟΛΥ ΚΟΝΤΙΝΟ$/, 'ECU'],
@@ -72,7 +70,7 @@ const SIZE_WORDS: [RegExp, string][] = [
 ]
 
 export function tidySize(v: string) {
-  const k = upper(v.trim().replace(/\s+/g, ' '))
+  const k = caps(v.trim().replace(/\s+/g, ' '))
   for (const [re, out] of SIZE_WORDS) if (re.test(k)) return out
   return k
 }
@@ -82,10 +80,4 @@ export function tidyLens(v: string) {
   const k = v.trim()
   const m = /^(\d{1,3}(?:\s*-\s*\d{1,3})?)\s*(mm)?$/i.exec(k)
   return m ? `${m[1].replace(/\s+/g, '')}mm` : k
-}
-
-// a scene heading that starts like one (INT., EXT., ΕΣΩΤ., ΕΞΩΤ.) is written in capitals, as in a script
-export function tidyHeading(v: string) {
-  const k = v.replace(/\s+/g, ' ').trim()
-  return /^(int|ext|i\/e|int\.?\/ext|εσωτ|εξωτ|εσ\.|εξ\.)/i.test(k) ? upper(k) : v
 }

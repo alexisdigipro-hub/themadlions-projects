@@ -3,14 +3,16 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, Scene, Shot } from '../../shared/api'
 import { fmtDur, ratio, shotNo } from '../../shared/print'
+import { caps } from '../../shared/caps'
 import { ANGLES, MOVES, t, val } from '../i18n'
 import { moveShot, parseDur } from '../model'
 import { useSettings } from '../useSettings'
 import type { Ops } from '../App'
 import { Frame } from './Frame'
 import { Icon } from './Icon'
-import { tidyHeading, tidyLens, tidySize } from '../smart'
+import { tidyLens, tidySize } from '../smart'
 import { flip } from '../motion'
+import { CapsInput } from '../ui'
 
 // a field tidied as it is left glows once, so the change is seen
 const glow = (el: Element) => { el.classList.remove('tidied'); void (el as HTMLElement).offsetWidth; el.classList.add('tidied') }
@@ -59,12 +61,11 @@ export function ShotList({ p, ops }: { p: Project; ops: Ops }) {
           <div className="scene-head"
             onDragOver={(e) => { if (dragging.current) { e.preventDefault(); setDrop({ scene: sc.id, index: 0 }) } }}
             onDrop={(e) => { e.preventDefault(); finish() }}>
-            <span className="scene-tag">{t.scene}</span>
+            <span className="scene-tag">{caps(t.scene)}</span>
             <input className="scene-no" value={sc.number} size={Math.max(2, sc.number.length)}
               onChange={(e) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, number: e.target.value } : s)) }))} />
-            <input className="scene-heading grow" value={sc.heading} placeholder={t.heading} list="rl-heading" autoComplete="off"
-              onChange={(e) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, heading: e.target.value } : s)) }))}
-              onBlur={(e) => { const v = tidyHeading(e.target.value); if (v !== e.target.value) { glow(e.target); ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, heading: v } : s)) })) } }} />
+            <CapsInput className="scene-heading grow" value={sc.heading} placeholder={t.heading} list="rl-heading" autoComplete="off"
+              onValue={(heading) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, heading } : s)) }))} />
             <span className="muted small">{sc.shots.length} {t.shots.toLowerCase()}</span>
             <button className="tool small" title={t.moveUp} disabled={si === 0} onClick={() => ops.moveScene(sc.id, -1)}><Icon name="up" size={16} /></button>
             <button className="tool small" title={t.moveDown} disabled={si === p.scenes.length - 1} onClick={() => ops.moveScene(sc.id, 1)}><Icon name="down" size={16} /></button>
@@ -72,9 +73,9 @@ export function ShotList({ p, ops }: { p: Project; ops: Ops }) {
           </div>
 
           <div className="grid-head">
-            <span /><span>#</span>{on('frame') && <span>{t.frame}</span>}{on('size') && <span>{t.size}</span>}{on('angle') && <span>{t.angle}</span>}
-            {on('move') && <span>{t.move}</span>}{on('lens') && <span>{t.lens}</span>}<span>{t.description}</span>{on('cast') && <span>{t.cast}</span>}
-            {on('duration') && <span>{t.duration}</span>}{on('notes') && <span>{t.notes}</span>}<span title={t.done}><Icon name="check" size={14} /></span><span />
+            <span /><span>#</span>{on('frame') && <span>{caps(t.frame)}</span>}{on('size') && <span>{caps(t.size)}</span>}{on('angle') && <span>{caps(t.angle)}</span>}
+            {on('move') && <span>{caps(t.move)}</span>}{on('lens') && <span>{caps(t.lens)}</span>}<span>{caps(t.description)}</span>{on('cast') && <span>{caps(t.cast)}</span>}
+            {on('duration') && <span>{caps(t.duration)}</span>}{on('notes') && <span>{caps(t.notes)}</span>}<span title={t.done}><Icon name="check" size={14} /></span><span />
           </div>
 
           {sc.shots.map((s, i) => (
@@ -116,7 +117,7 @@ const Row = memo(function Row({ pid, s, sc, i, no, r, ops, on, dropBefore, dropA
       <span className="grip" title={t.drag} onMouseDown={() => setDraggable(true)} onMouseUp={() => setDraggable(false)}><Icon name="grip" size={16} /></span>
       <b className="no">{no}</b>
       {on('frame') && <Frame projectId={pid} image={s.image} ratio={r} onImage={(f) => ops.setImage(s.id, f)} onClear={() => set({ image: '' }, true)} />}
-      {on('size') && <input list="sizes" autoComplete="off" value={s.size} onChange={(e) => set({ size: e.target.value.toUpperCase() })}
+      {on('size') && <input list="sizes" autoComplete="off" value={caps(s.size)} onChange={(e) => set({ size: caps(e.target.value) })}
         onBlur={(e) => { const v = tidySize(e.target.value); if (v !== s.size) { glow(e.target); set({ size: v }) } }} />}
       {on('angle') && (
         <select value={s.angle} onChange={(e) => set({ angle: e.target.value })}>

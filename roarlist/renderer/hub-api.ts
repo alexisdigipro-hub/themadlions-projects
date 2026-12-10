@@ -57,26 +57,73 @@ function keep() {
 }
 function remember(p: Project) { full.set(p.id, p); keep() }
 
+// the database's own version of each list as last seen here (and its updated_at), so a save can tell what someone
+// else changed since: the on-set tablet ticks shots while the list is open on a computer (Alex, 10 Dec 2026)
+const base = new Map<string, Project>()
+const stamp = new Map<string, string>()
+function seen(p: Project, at: string | undefined) { base.set(p.id, p); if (at) stamp.set(p.id, at) }
+
 async function get(id: string): Promise<Project | null> {
-  const row = must(await sb.from('roarlist_lists').select('data, project_id').eq('id', id).maybeSingle()) as any
+  const row = must(await sb.from('roarlist_lists').select('data, project_id, updated_at').eq('id', id).maybeSingle()) as any
   const p = row ? { ...clean(row.data, id), projectId: row.project_id || '' } : null
+  if (p) seen(p, row.updated_at)
   if (p && !pending(id)) remember(p)
   return p
+}
+
+// a shot ticked or unticked elsewhere since this page last read the list wins over this page's old value;
+// a tick this page changed itself stays. Returns null when nothing came from elsewhere.
+function mergeDone(mine: Project, theirs: Project, was: Project | undefined): Project | null {
+  const old = new Map<string, boolean>()
+  if (was) for (const sc of was.scenes) for (const s of sc.shots) old.set(s.id, s.done)
+  const now = new Map<string, boolean>()
+  for (const sc of theirs.scenes) for (const s of sc.shots) now.set(s.id, s.done)
+  let changed = false
+  const scenes = mine.scenes.map((sc) => ({ ...sc, shots: sc.shots.map((s) => {
+    const t = now.get(s.id)
+    if (t === undefined || t === s.done) return s
+    const o = old.get(s.id)
+    // without a known earlier version, the database's tick is taken (it is the newer place for ticks)
+    if (o === undefined || (o !== t && s.done === o)) { changed = true; return { ...s, done: t } }
+    return s
+  }) }))
+  return changed ? { ...mine, scenes } : null
 }
 
 // what was typed and not saved yet stays in localStorage until the database has it
 const PENDING = 'roarlist-pending:'
 const pending = (id: string) => local.get<Project | null>(PENDING + id, null)
 
-async function save(p: Project) {
-  const data = { ...clean(p, p.id), updatedAt: Date.now() }
-  const project_id = p.projectId || null
-  local.set(PENDING + p.id, { ...data, projectId: p.projectId })
-  remember({ ...data, projectId: p.projectId })
-  const updated = must(await sb.from('roarlist_lists').update({ data, project_id }).eq('id', p.id).select('id')) as any[]
-  if (!updated?.length) must(await sb.from('roarlist_lists').insert({ id: p.id, data, project_id }))
+async function save(p: Project): Promise<Project | null> {
+  let merged: Project | null = null
+  local.set(PENDING + p.id, { ...p, updatedAt: Date.now() })
+  // has the list changed in the database since this page read it? (a tiny question first, the list only if so)
+  const known = stamp.get(p.id)
+  if (known) {
+    const { data: there } = await sb.from('roarlist_lists').select('updated_at').eq('id', p.id).maybeSingle()
+    if (there && there.updated_at !== known) {
+      const row = must(await sb.from('roarlist_lists').select('data, project_id, updated_at').eq('id', p.id).maybeSingle()) as any
+      if (row) {
+        merged = mergeDone(p, clean(row.data, p.id), base.get(p.id))
+        seen({ ...clean(row.data, p.id), projectId: row.project_id || '' }, row.updated_at)
+      }
+    }
+  }
+  const src = merged || p
+  const data = { ...clean(src, src.id), updatedAt: Date.now() }
+  const project_id = src.projectId || null
+  local.set(PENDING + p.id, { ...data, projectId: src.projectId })
+  remember({ ...data, projectId: src.projectId })
+  const updated = must(await sb.from('roarlist_lists').update({ data, project_id }).eq('id', p.id).select('id, updated_at')) as any[]
+  let at = updated?.[0]?.updated_at
+  if (!updated?.length) {
+    const ins = must(await sb.from('roarlist_lists').insert({ id: p.id, data, project_id }).select('updated_at')) as any[]
+    at = ins?.[0]?.updated_at
+  }
+  seen({ ...data, projectId: src.projectId }, at)
   // a newer edit may have been kept while this one travelled: only this exact version is cleared
   if (pending(p.id)?.updatedAt === data.updatedAt) local.del(PENDING + p.id)
+  return merged
 }
 
 // lists that were typed into while the connection was down go up now (the newest of the two wins)
@@ -171,12 +218,13 @@ async function unpack(text: string): Promise<Project> {
 
 const noop = () => () => {}
 
-export type HubApi = ListApi & {
+export type HubApi = Omit<ListApi, "save"> & {
   update: any
   remembered(): Promise<ProjectSummary[] | null>
   peek(id: string): Project | null
   all(): Project[]
   imageNow(pid: string, file: string): string
+  save(p: Project): Promise<Project | null>
 }
 
 export const hubApi: HubApi = {
@@ -195,10 +243,10 @@ export const hubApi: HubApi = {
     })
   },
   async list() {
-    let q = sb.from('roarlist_lists').select('id, data, project_id').order('updated_at', { ascending: false })
+    let q = sb.from('roarlist_lists').select('id, data, project_id, updated_at').order('updated_at', { ascending: false })
     if (scope) q = q.eq('project_id', scope)
     const rows = must(await q) as any[]
-    let all = (rows || []).map((r: any) => ({ ...clean(r.data, r.id), projectId: r.project_id || '' }) as Project)
+    let all = (rows || []).map((r: any) => { const x = { ...clean(r.data, r.id), projectId: r.project_id || '' } as Project; seen(x, r.updated_at); return x })
     if (local.keys(PENDING).length) {
       await sendPending(all)
       all = all.map((x) => pending(x.id) || full.get(x.id) || x)

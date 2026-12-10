@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MenuCommand, PrintMode, Project, ProjectSummary } from '../shared/api'
 import { fmtDur, totals } from '../shared/print'
+import { caps } from '../shared/caps'
 import { ASPECTS, printLabels, t } from './i18n'
 import * as M from './model'
 import { api, isWeb } from './api'
@@ -98,7 +99,15 @@ export default function App() {
     // the side shows the change at once; nothing is read back from the database for it
     setLists((ls) => upsert(ls, saving))
     try {
-      await api.save(saving)
+      const merged = await api.save(saving)
+      // shots ticked elsewhere meanwhile (the tablet on set) show here too, on top of whatever was typed since
+      if (merged && cur.current?.id === merged.id) {
+        const done = new Map(merged.scenes.flatMap((sc) => sc.shots.map((s) => [s.id, s.done] as const)))
+        const next = { ...cur.current, scenes: cur.current.scenes.map((sc) => ({ ...sc, shots: sc.shots.map((s) => (done.has(s.id) && done.get(s.id) !== s.done ? { ...s, done: done.get(s.id)! } : s)) })) }
+        cur.current = next
+        setP(next)
+        setLists((ls) => upsert(ls, next))
+      }
     } catch {
       dirty.current = true // kept on this device, tried again with the next change, on focus or the next visit
       say(t.offlineErr)
@@ -435,7 +444,7 @@ export default function App() {
   const ctxList = ctx && lists.find((x) => x.id === ctx.id)
   // client, director and DOP offer the names already used in the team's lists
   const field = (k: 'client' | 'director' | 'dop', label: string) => (
-    <label className="meta-field"><span>{label}</span><input list={`rl-${k}`} autoComplete="off" value={p![k]} onChange={(e) => edit((x) => ({ ...x, [k]: e.target.value }))} /></label>
+    <label className="meta-field"><span>{caps(label)}</span><input list={`rl-${k}`} autoComplete="off" value={p![k]} onChange={(e) => edit((x) => ({ ...x, [k]: e.target.value }))} /></label>
   )
   const pct = tot && tot.shots ? Math.round((tot.done / tot.shots) * 100) : 0
 
@@ -451,7 +460,7 @@ export default function App() {
           <input value={query} placeholder={t.searchPh} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); (e.target as HTMLInputElement).blur() } }} />
           {!query && <kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>}
         </label>
-        <div className="side-title muted small">{t.shotlists}</div>
+        <div className="side-title muted small">{caps(t.shotlists)}</div>
         <div className="projects" key={query ? 'q' : 'all'}>
           {query && !shown.length && <div className="muted small side-empty">{t.noMatch}</div>}
           {shown.map((x) => (
@@ -517,7 +526,7 @@ export default function App() {
             <header className="doc-head">
               <input className="title" value={p.title} placeholder={t.untitled} onChange={(e) => edit((x) => ({ ...x, title: e.target.value }))} />
               <div className="meta-row">
-                <label className="meta-field"><span>{t.hubProject}</span>
+                <label className="meta-field"><span>{caps(t.hubProject)}</span>
                   <select value={p.projectId} onChange={(e) => { const hp = hub.projects.find((x) => x.id === e.target.value); edit((x) => (hp ? fromProject({ ...x, projectId: hp.id }, hp) : { ...x, projectId: '' }), true) }}>
                     <option value="">{t.noProject}</option>
                     {hub.projects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -526,8 +535,8 @@ export default function App() {
                 {field('client', t.client)}
                 {field('director', t.director)}
                 {field('dop', t.dop)}
-                <label className="meta-field"><span>{t.date}</span><input type="date" value={p.date} onChange={(e) => edit((x) => ({ ...x, date: e.target.value }))} /></label>
-                <label className="meta-field small-field"><span>{t.aspect}</span>
+                <label className="meta-field"><span>{caps(t.date)}</span><input type="date" value={p.date} onChange={(e) => edit((x) => ({ ...x, date: e.target.value }))} /></label>
+                <label className="meta-field small-field"><span>{caps(t.aspect)}</span>
                   <select value={p.aspect} onChange={(e) => edit((x) => ({ ...x, aspect: e.target.value }))}>
                     {ASPECTS.map((a) => <option key={a}>{a}</option>)}
                   </select>
