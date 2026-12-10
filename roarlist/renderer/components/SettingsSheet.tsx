@@ -218,6 +218,11 @@ function Lists({ s }: { s: Settings }) {
           </Row>
         ))}
       </Box>
+      <Box note={t.widthsHint}>
+        <Row label={t.widths}>
+          <button className="pill small" disabled={!Object.keys(s.widths || {}).length} onClick={() => set({ widths: {} })}>{t.widthsReset}</button>
+        </Row>
+      </Box>
     </>
   )
 }
