@@ -504,6 +504,8 @@ export default function App() {
               <button className={view === 'board' ? 'on' : ''} onClick={() => view !== 'board' && swap(() => setView('board'))}><Icon name="board" size={16} />{t.board}</button>
             </Lens>
             <span className="grow" />
+            {/* On set (Alex, 10 Dec 2026): the list read only and full screen for a tablet, only the ticks work (roarlist/set) */}
+            <button className="pill on-set" title="On set: full screen, read only, only the ticks work" onClick={async () => { await flush(); (window.top || window).location.href = new URL(`set/?id=${p.id}`, location.href).href }}><Icon name="clapper" size={16} />On set</button>
             {tot && <span className="muted small totals"><b key={`${tot.done}/${tot.shots}`}>{tot.done}/{tot.shots}</b> {t.shots.toLowerCase()}{tot.secs ? ` · ${fmtDur(tot.secs)}` : ''}</span>}
             <div className="menu-wrap">
               <button className="pill" onClick={() => setMenu(!menu)}><Icon name="download" size={16} />{t.export}</button>

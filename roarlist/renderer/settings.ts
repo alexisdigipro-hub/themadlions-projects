@@ -20,6 +20,7 @@ export type Settings = {
   aspect: string                 // for new shot lists
   lens: string                   // for the first shot of a new list
   columns: Record<string, boolean> // false hides that column in the list
+  widths: Record<string, number> // a column's width in px, dragged in the list's header (none: its own width)
   paper: 'A4' | 'Letter'
   pdfFrames: boolean             // frames in the list PDF
   confirmDelete: boolean         // ask before deleting a shot
@@ -70,7 +71,7 @@ export const COLUMNS = ['frame', 'size', 'angle', 'move', 'lens', 'cast', 'durat
 export const DEFAULTS: Settings = {
   theme: 'ember', mode: 'dark', accent: 'red', font: 'system', radius: 12, density: 'standard', textSize: 2,
   motion: true, focusRings: false, glass: true, lite: false,
-  language: 'system', aspect: '16:9', lens: '', columns: {}, paper: 'A4', pdfFrames: true, confirmDelete: false,
+  language: 'system', aspect: '16:9', lens: '', columns: {}, widths: {}, paper: 'A4', pdfFrames: true, confirmDelete: false,
 }
 
 const KEY = 'roarlist-settings'
