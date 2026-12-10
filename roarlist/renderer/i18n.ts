@@ -23,7 +23,7 @@ const el = {
   moveUp: 'Πάνω', moveDown: 'Κάτω', drag: 'Σύρε για αλλαγή σειράς', saved: 'Αποθηκεύτηκε', exported: 'Έτοιμο', empty: 'Φτιάξε το πρώτο σου shot list',
   emptySub: 'Σκηνές, πλάνα, κάδρα και storyboard, και ένα PDF για το συνεργείο.', start: 'Ξεκίνα', updateReady: 'Νέα έκδοση έτοιμη', restart: 'Επανεκκίνηση',
   imgError: 'Αυτή η εικόνα δεν γίνεται δεκτή (PNG, JPG, WebP, GIF).', secs: 'δευτ.', undo: 'Αναίρεση', deleted: 'Διαγράφηκε',
-  general: 'Γενικά', keys: 'Συντομεύσεις', theme: 'Θέμα', themeOwn: 'Το χρώμα του θέματος', text: 'Κείμενο', font: 'Γραμματοσειρά',
+  general: 'Γενικά', keys: 'Συντομεύσεις', theme: 'Θέμα', themeOwn: 'Το χρώμα του θέματος', text: 'Κείμενο', font: 'Γραμματοσειρά', fontHub: 'Του hub', fontNote: 'Όλες γράφουν ελληνικά. Η επιλογή αλλάζει τα γράμματα σε όλη την εφαρμογή.',
   layout: 'Διάταξη', spacing: 'Αποστάσεις', tight: 'Σφιχτά', relaxed: 'Άνετα', effects: 'Εφέ', glassLook: 'Γυάλινα κουμπιά',
   glassHint: 'Τα κύρια κουμπιά σαν χρωματιστό γυαλί, όπως στο RoarMe.', motion: 'Ομαλά animations', focusRings: 'Έντονο περίγραμμα εστίασης',
   focusHint: 'Δείχνει καθαρά πού βρίσκεσαι όταν κινείσαι με το πληκτρολόγιο.', battery: 'Μπαταρία', lite: 'Εξοικονόμηση ενέργειας',
@@ -81,7 +81,7 @@ const en: typeof el = {
   moveUp: 'Up', moveDown: 'Down', drag: 'Drag to reorder', saved: 'Saved', exported: 'Done', empty: 'Make your first shot list',
   emptySub: 'Scenes, shots, frames and a storyboard, plus a PDF for the crew.', start: 'Start', updateReady: 'New version ready', restart: 'Restart',
   imgError: 'This image is not accepted (PNG, JPG, WebP, GIF).', secs: 'sec', undo: 'Undo', deleted: 'Deleted',
-  general: 'General', keys: 'Keyboard Shortcuts', theme: 'Theme', themeOwn: 'The theme’s own colour', text: 'Text', font: 'Font',
+  general: 'General', keys: 'Keyboard Shortcuts', theme: 'Theme', themeOwn: 'The theme’s own colour', text: 'Text', font: 'Font', fontHub: 'The hub’s', fontNote: 'Every one of them writes Greek. The choice changes the letters across the whole app.',
   layout: 'Layout', spacing: 'Spacing', tight: 'Tight', relaxed: 'Relaxed', effects: 'Effects', glassLook: 'Glass Look',
   glassHint: 'Main buttons as tinted glass, like in RoarMe.', motion: 'Smooth Animations', focusRings: 'Bold Focus Rings',
   focusHint: 'Shows clearly where you are when you move with the keyboard.', battery: 'Battery', lite: 'Power Saving Mode',
@@ -128,6 +128,8 @@ const en: typeof el = {
 const chosen = settings().language
 export const lang = chosen !== 'system' ? chosen : (navigator.language || 'en').toLowerCase().startsWith('el') ? 'el' : 'en'
 export const t = lang === 'el' ? el : en
+// the page's language, so Chrome and Firefox also drop Greek accents under text-transform: uppercase
+if (typeof document !== 'undefined') document.documentElement.lang = lang
 // Privacy Policy and Terms (Alex, 25 Oct): on the company site, both on one page
 export const LEGAL = `https://themadlions.com/legal/roarlist/${lang === 'el' ? '?lang=el' : ''}`
 export const val = (k: string) => (k ? t.values[k] || k : '')

@@ -35,7 +35,8 @@ function apply() {
   set('--well', light ? `color-mix(in srgb, ${text} 5%, transparent)` : 'rgba(0, 0, 0, .25)')
   set('--edge', v('--gl-edge') || v('--line-soft') || v('--line'))
   set('--edge-2', v('--line') || v('--gl-edge'))
-  set('--font', v('--font'))
+  // a font picked in RoarList's own Settings wins over the hub's (settings.ts writes data-font)
+  if (!root.dataset.font) set('--font', v('--font'))
   const r = parseFloat(v('--radius'))
   if (r) set('--r', `${Math.min(16, Math.max(6, r))}px`)
   root.style.colorScheme = light ? 'light' : 'dark'

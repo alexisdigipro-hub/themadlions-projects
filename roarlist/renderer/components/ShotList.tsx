@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Project, Scene, Shot } from '../../shared/api'
 import { fmtDur, ratio, shotNo } from '../../shared/print'
+import { caps } from '../../shared/caps'
 import { ANGLES, MOVES, SIZES, t, val } from '../i18n'
 import { moveShot, parseDur } from '../model'
 import { useSettings } from '../useSettings'
 import type { Ops } from '../App'
 import { Frame } from './Frame'
 import { Icon } from './Icon'
+import { CapsInput } from '../ui'
 
 const LENSES = ['14mm', '18mm', '24mm', '28mm', '35mm', '40mm', '50mm', '65mm', '85mm', '100mm', '135mm']
 
@@ -50,11 +52,11 @@ export function ShotList({ p, ops }: { p: Project; ops: Ops }) {
           <div className="scene-head"
             onDragOver={(e) => { if (dragging.current) { e.preventDefault(); setDrop({ scene: sc.id, index: 0 }) } }}
             onDrop={(e) => { e.preventDefault(); finish() }}>
-            <span className="scene-tag">{t.scene}</span>
+            <span className="scene-tag">{caps(t.scene)}</span>
             <input className="scene-no" value={sc.number} size={Math.max(2, sc.number.length)}
               onChange={(e) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, number: e.target.value } : s)) }))} />
-            <input className="scene-heading grow" value={sc.heading} placeholder={t.heading}
-              onChange={(e) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, heading: e.target.value } : s)) }))} />
+            <CapsInput className="scene-heading grow" value={sc.heading} placeholder={t.heading}
+              onValue={(heading) => ops.edit((x) => ({ ...x, scenes: x.scenes.map((s) => (s.id === sc.id ? { ...s, heading } : s)) }))} />
             <span className="muted small">{sc.shots.length} {t.shots.toLowerCase()}</span>
             <button className="tool small" title={t.moveUp} disabled={si === 0} onClick={() => ops.moveScene(sc.id, -1)}><Icon name="up" size={16} /></button>
             <button className="tool small" title={t.moveDown} disabled={si === p.scenes.length - 1} onClick={() => ops.moveScene(sc.id, 1)}><Icon name="down" size={16} /></button>
@@ -62,9 +64,9 @@ export function ShotList({ p, ops }: { p: Project; ops: Ops }) {
           </div>
 
           <div className="grid-head">
-            <span /><span>#</span>{on('frame') && <span>{t.frame}</span>}{on('size') && <span>{t.size}</span>}{on('angle') && <span>{t.angle}</span>}
-            {on('move') && <span>{t.move}</span>}{on('lens') && <span>{t.lens}</span>}<span>{t.description}</span>{on('cast') && <span>{t.cast}</span>}
-            {on('duration') && <span>{t.duration}</span>}{on('notes') && <span>{t.notes}</span>}<span title={t.done}><Icon name="check" size={14} /></span><span />
+            <span /><span>#</span>{on('frame') && <span>{caps(t.frame)}</span>}{on('size') && <span>{caps(t.size)}</span>}{on('angle') && <span>{caps(t.angle)}</span>}
+            {on('move') && <span>{caps(t.move)}</span>}{on('lens') && <span>{caps(t.lens)}</span>}<span>{caps(t.description)}</span>{on('cast') && <span>{caps(t.cast)}</span>}
+            {on('duration') && <span>{caps(t.duration)}</span>}{on('notes') && <span>{caps(t.notes)}</span>}<span title={t.done}><Icon name="check" size={14} /></span><span />
           </div>
 
           {sc.shots.map((s, i) => (
@@ -108,7 +110,7 @@ function Row({ p, s, no, r, ops, on, dropBefore, dropAfter, onGrab, onOver, onDr
       <span className="grip" title={t.drag} onMouseDown={() => setDraggable(true)} onMouseUp={() => setDraggable(false)}><Icon name="grip" size={16} /></span>
       <b className="no">{no}</b>
       {on('frame') && <Frame projectId={p.id} image={s.image} ratio={r} onImage={(f) => ops.setImage(s.id, f)} onClear={() => set({ image: '' }, true)} />}
-      {on('size') && <input list="sizes" value={s.size} onChange={(e) => set({ size: e.target.value.toUpperCase() })} />}
+      {on('size') && <input list="sizes" value={caps(s.size)} onChange={(e) => set({ size: caps(e.target.value) })} />}
       {on('angle') && (
         <select value={s.angle} onChange={(e) => set({ angle: e.target.value })}>
           <option value="" />
