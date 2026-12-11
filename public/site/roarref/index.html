@@ -2740,6 +2740,22 @@ function loadImage(blob){
     im.onload = () => res({url, blob, w:im.naturalWidth, h:im.naturalHeight, s:1, ox:0, oy:0, flip:false});
     im.onerror = () => { URL.revokeObjectURL(url); rej(); }; im.src = url; });
 }
+/* a photo put straight into a window goes into the Pool too (Alex, 11 Dec), whole: the Pool's entry is the very file the window
+   has (the same path, so it shows as on the sheet), only its little picture is made here */
+async function poolAlso(p, blob, job, name){
+  if(!blob || !job || pool.length >= POOL_MAX || !me) return; const sheetId = sheets.cur;
+  try{ const bm = await createImageBitmap(blob), k = Math.min(1, 360/Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width*k)); c.height = Math.max(1, Math.round(bm.height*k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(bm, 0, 0, c.width, c.height);
+    const tb = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); if(!tb) return;
+    const id = newId(), it = {id, w:bm.width, h:bm.height, turl:URL.createObjectURL(tb), busy:true, name:name || ''};
+    pool.push(it); drawPool();
+    const j2 = Promise.all([job, store.put(`${me.id}/${sheetId}/${id}.t.jpg`, tb, 'image/jpeg')]).then(([, t]) => {
+        if(!p.path || t.error || sheets.cur !== sheetId) throw 0; it.path = p.path; it.ppath = p.ppath || undefined; it.tpath = t.path; it.busy = false; dbPut('blob:'+it.tpath, tb).catch(()=>{}); })
+      .catch(() => { pool = pool.filter(x => x !== it); })
+      .finally(() => { pending.delete(j2); drawPool(); markPool(); saveSoon(); });
+    pending.add(j2);
+  }catch{} }
 async function addFiles(files, target){
   files = files.filter(f => f.type.startsWith('image/'));
   if(!files.length) return;
@@ -2749,7 +2765,7 @@ async function addFiles(files, target){
   for(let i=0;i<n && slots.length<files.length;i++) if(!photos[i] && !slots.includes(i)) slots.push(i);
   let bad = 0;
   for(let k=0;k<files.length && k<slots.length;k++){
-    try{ const p = await loadImage(await shrink(files[k])); await makeView(p); photos[slots[k]] = p; upload(p, sheets.cur); }catch{ bad++; }
+    try{ const p = await loadImage(await shrink(files[k])); await makeView(p); photos[slots[k]] = p; const blob = p.blob; poolAlso(p, blob, upload(p, sheets.cur), files[k].name); }catch{ bad++; }
   }
   if(files.length > slots.length) toast(`${files.length-slots.length} photo(s) left out: every window is full`);
   if(bad) toast('That file could not be opened as a picture');
@@ -3755,6 +3771,22 @@ async function openSheets(first){
   const mosaic = f => { const us = f._u ? [f._u] : rows.filter(r => r.x.folder === f.id && r.u).slice(0, 3).map(r => r.u);
     return `<span class="pfx n${us.length}"><i class="pfx-tab"></i><i class="pfx-back"></i>${us.map(u => `<img class="pfx-pp" src="${u}" alt="">`).join('')}`
       + `<i class="pfx-front">${us.length ? '' : '<em>Empty folder</em>'}</i></span>`; };
+  /* the list is changed in place, never thrown away and built again (Alex, 11 Dec: "I change page, it loads and loads again"):
+     a card whose markup did not change stays the very same element (its picture is not loaded again, its animation is not
+     replayed); a changed card takes the old card's pictures that are still the same and comes in without the entrance */
+  const morphList = (box, html) => {
+    const tp = document.createElement('template'); tp.innerHTML = html;
+    const keyOf = n => n.dataset && n.dataset.id ? 'i' + n.dataset.id : n.dataset && n.dataset.fid ? 'f' + n.dataset.fid : n.id ? '#' + n.id : '';
+    const old = new Map(); [...box.children].forEach(n => { const k = keyOf(n); if(k) old.set(k, n); });
+    const want = [...tp.content.children].map(n => { const h = n.outerHTML, k = keyOf(n), o = k && old.get(k);
+      if(o && o._h === h) return o;
+      if(o){ const pics = new Map([...o.querySelectorAll('img')].map(i => [i.getAttribute('src'), i]));
+        n.querySelectorAll('img').forEach(i => { const was = pics.get(i.getAttribute('src')); if(was){ pics.delete(i.getAttribute('src')); i.replaceWith(was); } });
+        n.style.animation = 'none'; }
+      n._h = h; return n; });
+    const keepSet = new Set(want); [...box.children].forEach(n => { if(!keepSet.has(n)) n.remove(); }); // what goes leaves first, so the rest are not moved
+    want.forEach((n, i) => { if(box.children[i] !== n) box.insertBefore(n, box.children[i] || null); });
+  };
   const paintList = () => {
     const box = m.querySelector('#pList'); if(!box) return;
     const full = sheets.list.length >= MAX_SHEETS, q = query.trim().toLowerCase(), cf = curF();
@@ -3772,7 +3804,8 @@ async function openSheets(first){
     const none = q && !list.length && !fl.length ? `<p class="pnone">Nothing is called like that.</p>`
       : cf && !q && !list.length ? `<p class="pnone">This folder is empty. Make a new character here, or move one in with its folder button or by ${isPhone() ? 'holding it and dragging it' : 'dragging it'} onto the folder.</p>` : '';
     const nw = cf ? `New character in ${esc(cf.name)}` : 'New character';
-    if(pv.view === 'list') box.innerHTML = none
+    let html;
+    if(pv.view === 'list') html = none
       + fl.map(f => `<div class="sh prow pfold" data-fid="${f.id}">
         <button type="button" class="pthumb" data-fold="${f.id}" title="Open ${esc(f.name)}">${mosaic(f)}</button>
         <div class="sh-meta"><b>${fIcon}${esc(f.name)}</b><small>Folder · ${cnt(f)}</small></div>
@@ -3782,7 +3815,7 @@ async function openSheets(first){
         <div class="sh-meta"><b>${esc(x.name)}</b><small>${where(x)}${x.id===sheets.cur?'Last opened · ':''}${x.n} photo${x.n===1?'':'s'}</small></div>
         <span class="pwhen">Edited ${when(x.updated_at)}</span>${acts(x, full)}
         <button type="button" class="pill pgo" data-open="${x.id}">Open<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${swp(x)}</div>`; }).join('');
-    else box.innerHTML = none
+    else html = none
       + fl.map(f => `<div class="sh pcard pfold" data-fid="${f.id}">
         <button type="button" class="pthumb" data-fold="${f.id}" title="Open ${esc(f.name)}">${mosaic(f)}${rows.some(r => r.x.folder === f.id) ? `<i class="pfbadge">${fIcon}${cnt(f)}</i>` : ''}
           <span class="popen">Open<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
@@ -3792,6 +3825,7 @@ async function openSheets(first){
           ${x.id===sheets.cur?'<i class="pnow">Last opened</i>':''}${selOn ? `<i class="pck${picked.has(x.id) ? ' on' : ''}"></i>` : ''}<span class="popen">Open<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
         <div class="pbody"><div class="sh-meta"><b>${esc(x.name)}</b><small>${where(x)}${x.n} photo${x.n===1?'':'s'} · ${when(x.updated_at)}</small></div>${acts(x, full)}</div>${swp(x)}</div>`; }).join('')
       + (full || q || selOn ? '' : `<button type="button" class="pcard pnew" id="shNew"><span class="pplus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><b>${nw}</b><small>An empty sheet, ready for photos</small></button>`);
+    morphList(box, html);
   };
   const paint = () => {
     const full = sheets.list.length >= MAX_SHEETS;
@@ -3920,7 +3954,7 @@ async function openSheets(first){
     const w = document.createElement('div'); w.className = 'modal ptm ptr';
     w.innerHTML = `<div class="card ptmcard"><div class="row whead"><button type="button" class="pill round" data-tr="x" data-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Recently deleted</h2><i></i></div>
       <p>Deleted characters wait here 30 days, then go for good. Restore one to have it back with its photos.</p>
-      <div class="ptrlist"><p class="pnone">Reading…</p></div><div class="row ptmfoot"><button type="button" class="pill danger" data-tr="empty" hidden><svg viewBox="0 0 24 24">${IC.trash}</svg>Empty the bin</button></div></div>`;
+      <div class="ptrlist"><p class="pnone">Reading…</p></div><div class="row ptmfoot"><button type="button" class="pill danger ptempty" data-tr="empty" hidden><svg viewBox="0 0 24 24">${IC.trash}</svg>Empty the bin</button></div></div>`;
     document.body.appendChild(w); const urls = [];
     const shut = () => { w.remove(); urls.forEach(u => URL.revokeObjectURL(u)); document.removeEventListener('keydown', escB, true); };
     const escB = e => { if(e.key === 'Escape'){ e.stopPropagation(); shut(); } }; document.addEventListener('keydown', escB, true);
@@ -3931,8 +3965,15 @@ async function openSheets(first){
       const old = (data || []).filter(r => Date.now() - new Date(r.deleted_at) > 30 * 864e5);
       for(const r of old) await purgeSheet(r.id).catch(() => {});
       items = (data || []).filter(r => !old.includes(r)); draw2(); };
+    /* deleting for good leaves the list at once and is done behind it, all together (Alex, 11 Dec: "I press Delete all and it does
+       not delete": one by one, files first, it took long with no sign); the rows go in one call, then their files */
+    const purgeMany = async ids => { if(!ids.length) return;
+      const { error } = await sb.from('roarref_sheets').delete().in('id', ids);
+      if(error){ toast('They could not be deleted. Check the connection.'); read(); return; }
+      toast(ids.length === 1 ? 'Deleted for good' : `${ids.length} deleted for good`);
+      await Promise.allSettled(ids.map(async id => { const all = await store.list(`${me.id}/${id}`); if(all.length) await store.remove(all); })); };
     const left = t => { const d = 30 - Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 1 ? 'goes tomorrow' : `goes in ${d} days`; };
-    const draw2 = () => { w.querySelector('[data-tr="empty"]').hidden = !items.length;
+    const draw2 = () => { { const eb = w.querySelector('.ptempty'); eb.hidden = !items.length; eb.dataset.tr = 'empty'; eb.innerHTML = `<svg viewBox="0 0 24 24">${IC.trash}</svg>Empty the bin`; }
       box.innerHTML = items.length ? items.map(r => `<div class="ptri" data-id="${r.id}"><span class="ptrt"></span><div class="ptrm"><b>${esc(r.name)}</b><small>${left(r.deleted_at)}</small></div>
         <button type="button" class="pill" data-tr="back" data-id="${r.id}"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>Restore</button>
         <button type="button" class="pill round danger" data-tr="gone" data-id="${r.id}" title="Delete for good" aria-label="Delete for good"><svg viewBox="0 0 24 24">${IC.trash}</svg></button></div>`).join('')
@@ -3946,9 +3987,9 @@ async function openSheets(first){
         if(error) return toast('It could not be restored. Check the connection.');
         items = items.filter(r => r.id !== id); draw2(); sheets.list = await listSheets(); await draw(); toast('Restored'); return; }
       if(k === 'gone'){ const row = b.closest('.ptri'); row.querySelector('.ptrm small').textContent = 'Delete for good?'; b.dataset.tr = 'gone2'; b.classList.add('sure'); return; }
-      if(k === 'gone2'){ w.classList.add('busy'); await purgeSheet(id); w.classList.remove('busy'); items = items.filter(r => r.id !== id); draw2(); return; }
+      if(k === 'gone2'){ items = items.filter(r => r.id !== id); draw2(); purgeMany([id]); return; }
       if(k === 'empty'){ b.dataset.tr = 'empty2'; b.innerHTML = `<svg viewBox="0 0 24 24">${IC.trash}</svg>Delete all ${items.length} for good`; return; }
-      if(k === 'empty2'){ w.classList.add('busy'); for(const r of items) await purgeSheet(r.id).catch(() => {}); w.classList.remove('busy'); items = []; draw2(); } };
+      if(k === 'empty2'){ const ids = items.map(r => r.id); items = []; draw2(); purgeMany(ids); } };
     read(); };
   const openAcct = btn => { const day = t => { try{ return new Date(t).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }catch{ return ''; } };
     popAt(btn, `<p>${esc(me.email || '')}</p><div class="pacline">${pro.pro ? `<span class="probadge">PRO</span>${pro.until ? 'until ' + day(pro.until) : 'for life'}` : `Free · ${sheets.list.length} of ${MAX_SHEETS} characters`}</div><hr>
