@@ -37,6 +37,11 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (11 Dec 2026: RoarSet, RoarWriter and RoarList under one roof)
+- Alex: "join these two in one app, under one umbrella", name RoarSet. Live at https://themadlions.com/roarset/ (a redirect page, public/site/roarset/) which opens /roarlist/roarset/: a new web entry of the roarlist repo (src/renderer/roarset/, PR 19). One glass bar, Write (RoarWriter's web version in a frame, ?suite, roarwriter PR 23) and Shots (RoarList, ?suite); one account (RoarList's sign-in on this site; RoarWriter gets the session by postMessage, never stores or renews it). Shots from script makes the open script into a shot list or updates the one made from it (M.fromScript, Project.writer, Scene.src), keeping shots, plans, ticks.
+- Product plan and roadmap: the RoarProduction vision doc (claude.ai artifact PTZ2BdvnBT5KwGoKHJzKoU); the next steps there (shared stripboard, call sheets, AI) build on RoarSet.
+- Nothing for Alex to run.
+
 ## Where we stopped (10 Dec 2026: RoarList fast, with memory, smart, moving)
 - Alex: "make RoarList very fast and smart, with memory, animation everywhere inside". Done in the hub's copy (roarlist/), nothing to run in Supabase.
 - **Speed**: loadHub asks members and projects together and only the project fields it needs (data->>title, ...), not whole project documents; the lists are asked at the same time. A save no longer reads every list back (it was a full refetch after every 400 ms of typing); the side's summary is updated in place. Rows and storyboard cards are React.memo with stable ops (one keystroke: 8 ms of JS down to 1.4 ms on a 150-shot list). Scenes off screen are not drawn (content-visibility in motion.css), pictures are fetched only near the screen (Img.tsx) and kept in IndexedDB. Jost no longer blocks the first paint. Measured with a mocked database at 700 ms a request: first open 3.6 s -> 1.1 s, next open 3.4 s -> 0.3 s.
