@@ -15,9 +15,9 @@ function ActDelete({ label, onConfirm, small = false }) {
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t) }, [armed])
   return <Act icon="trash" label={armed ? `Sure? ${label}` : label} className={`act-del${small ? ' act-sm' : ''}${armed ? ' armed' : ''}`} onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }} />
 }
-// mode: C-Ready or Compressed (Alex, 27 Nov); the date is the day it was entered, set on save, not asked
+// mode: C-Ready, Compressed (Alex, 27 Nov) or Raw (11 Dec); the date is the day it was entered, set on save, not asked
 const emptyItem = () => ({ id: uid(), title: '', projectId: '', size: '', mode: 'C-Ready', date: '', notes: '' })
-const MODES = ['C-Ready', 'Compressed']
+const MODES = ['C-Ready', 'Compressed', 'Raw']
 // spelled C-ready for a day (27 Nov): read as C-Ready
 const modeOf = (m) => (m === 'C-ready' ? 'C-Ready' : m || '')
 const seriesOf = (d) => d.series || d.name.replace(/[\s\d(].*$/, '').toUpperCase() || 'Other'
