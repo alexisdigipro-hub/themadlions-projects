@@ -920,7 +920,16 @@ button svg,.ico svg,.pill svg,.round svg,svg.pfi{stroke-linecap:round;stroke-lin
 .pfby b{color:var(--fg);font-weight:700;letter-spacing:.14em}
 @media (hover:hover){.pfl:hover{color:var(--fg);background:rgba(255,255,255,.08)}.pfby:hover b{color:#ff5a4e}}
 /* on a computer the sheet starts level with the menu at its left, not floating in the middle with a gap over it (Alex, 26 Nov) */
-@media (min-width:821px){.work > .stagewrap{place-items:start center}}
+@media (min-width:821px){.work > .stagewrap{place-items:start start}
+  /* Pool (Alex, 11 Dec): a wider panel with four photos a row, the sheet beside it with no empty band between them */
+  body[data-rail="pool"] .work{grid-template-columns:76px 440px minmax(0,1fr)}
+  body[data-rail="pool"] .side .poolgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* the panel's scroll bar: thin, inside, seen only under the mouse */
+  .side{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  .side:hover{scrollbar-color:rgba(255,255,255,.16) transparent}
+  .side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-track{background:transparent}
+  .side::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}
+  .side:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)}}
 /* the computer's rail, panel and sheet in motion (Alex, 26 Nov) */
 @media (prefers-reduced-motion: no-preference){
   .rail{position:relative}
@@ -3255,7 +3264,7 @@ function markPool(){ const b = $('poolBox'); if(!b) return; const on = new Set(p
 function drawPool(){
   const b = $('poolBox'); if(!b) return;
   b.innerHTML = `<div class="poolhead"><button type="button" class="pill main" id="poolAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="w">Add photos</span></button>${pool.some(x => x.path) ? `<button type="button" class="pill round" id="poolAll" title="Download every photo of the pool, as it is, in one .zip" aria-label="Download all"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>` : ''}<span class="pcnt">${pool.length} of ${POOL_MAX}</span></div>`
-    + (pool.length ? `<div class="poolgrid">${pool.map(it => `<div class="pth${it.busy ? ' busy' : ''}" data-id="${it.id}" draggable="true" role="button" tabindex="0" title="Drag onto a window, or click to put it in the picked window">${it.turl ? `<img src="${it.turl}" alt="">` : '<img alt="">'}${it.mark ? `<i class="pmk m${it.mark}" aria-label="Marked ${MARKS[it.mark - 1]}"></i>` : ''}<button type="button" class="pget" title="Download this photo, as it is" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="pdel" title="Take out of the pool" aria-label="Take out of the pool"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('')}</div><p class="hint2">${isPhone() ? 'Tap a window, then a photo to put it there.' : 'Drag a photo onto a window, or pick a window and click a photo.'}</p>`
+    + (pool.length ? `<div class="poolgrid">${pool.map(it => `<div class="pth${it.busy ? ' busy' : ''}" data-id="${it.id}" draggable="true" role="button" tabindex="0" title="Drag onto a window, or click to put it in the picked window">${it.turl ? `<img src="${it.turl}" alt="">` : '<img alt="">'}${it.mark ? `<i class="pmk m${it.mark}" aria-label="Marked ${MARKS[it.mark - 1]}"></i>` : ''}<button type="button" class="pget" title="Download this photo, as it is" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="pdel" title="Take out of the pool" aria-label="Take out of the pool"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('')}</div>`
       : `<div class="pdrop">${isPhone() ? 'Add plenty of photos here, then put them on the sheet from here.' : 'Drop plenty of photos here, or press Add photos. From here they go on the sheet.'}</div>`);
   pool.forEach(it => { if(!it.turl && it.tpath && !it._tl){ it._tl = true; getBlob(it.tpath).then(tb => { it.turl = URL.createObjectURL(tb); const im = b.querySelector(`.pth[data-id="${it.id}"] img`); if(im) im.src = it.turl; }).catch(() => { it._tl = false; }); } });
   markPool();
@@ -4433,6 +4442,7 @@ function placeControls(){
     const row = mk(s2, 'srow');
     const lab = t => { const h = document.createElement('p'); h.className = 'plab'; h.textContent = t; s2.appendChild(h); };
     [$('stack'), $('even')].forEach(x => { x.classList.remove('wide'); x.classList.add('round'); });
+    document.body.dataset.rail = railTab; requestAnimationFrame(() => { try{ fit(); }catch{} }); // the Pool's panel is wider (Alex, 11 Dec), so the sheet is fitted again
     if(railTab === 'pool'){ row($('poolBox')); drawPool(); }
     else if(railTab === 'layout'){ // three groups, each with its name: the windows, the shape of the sheet, how they sit
       lab('Windows'); row($('layouts')); lab('Sheet shape'); row($('ratios')); lab('Arrange');
