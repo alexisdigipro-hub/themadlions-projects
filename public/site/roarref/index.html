@@ -207,11 +207,19 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);margin:0;overf
 .pth.busy img{opacity:.45}
 .pth.busy::after{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:pspin .8s linear infinite}
 @keyframes pspin{to{transform:rotate(360deg)}}
-.pth.used::before{content:"";position:absolute;left:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px var(--accent-glow);z-index:1}
+.pth.used{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),0 0 10px var(--accent-glow)}
+.pth.used::before{content:"";position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:50%;z-index:1;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 8px var(--accent-glow)}
+/* colour marks of the pool (Alex, 11 Dec): three colours, set from the photo's menu */
+.pth .pmk{position:absolute;right:6px;bottom:6px;width:14px;height:14px;border-radius:50%;z-index:1;box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none}
+.pmk.m1,.pmkb.m1{background:#34c759}.pmk.m2,.pmkb.m2{background:#ffcc00}.pmk.m3,.pmkb.m3{background:#0a84ff}
+.pmenu .pmrow{display:flex;align-items:center;gap:8px;padding:4px 10px 8px}
+.pmenu .pmrow .pmkb{width:30px;height:30px;padding:0;border-radius:50%;flex:none;justify-content:center;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.pmenu .pmrow .pmkb[aria-pressed="true"]{border-color:#fff}
+.pmenu .pmrow .pmkb.m0{background:rgba(255,255,255,.08);color:var(--muted)}.pmenu .pmrow .pmkb.m0 svg{width:14px;height:14px}
 .pth .pdel{position:absolute;right:5px;top:5px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,20,22,.72);backdrop-filter:blur(8px);color:#ff6b6b;display:grid;place-items:center;cursor:pointer;padding:0;opacity:0;transition:opacity .15s}
 .pth:focus-within .pdel{opacity:1}
 @media (hover:hover){.pth:hover .pdel{opacity:1}}
-.pth .pget{position:absolute;left:5px;bottom:5px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,20,22,.72);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;opacity:0;transition:opacity .15s}
+.pth .pget{position:absolute;left:5px;bottom:5px;z-index:2;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,20,22,.72);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;opacity:0;transition:opacity .15s}
 .pth:focus-within .pget{opacity:1}
 @media (hover:hover){.pth:hover .pget{opacity:1}}
 .pth .pget svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
@@ -2732,6 +2740,7 @@ function poolMenu(it, x, y, step){
     ? `<p>Delete this photo from the pool?</p><button type="button" data-pm="keep"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Keep it</span></button>
        <button type="button" class="pdanger" data-pm="sure"><svg viewBox="0 0 24 24">${IC.trash}</svg><span>Delete</span></button>`
     : `<p>${esc(it.name || 'Photo')}</p>
+       <div class="pmrow" role="group" aria-label="Mark with a colour">${MARKS.map((c, i) => `<button type="button" class="pmkb m${i + 1}" data-mk="${i + 1}" aria-pressed="${it.mark === i + 1}" aria-label="Mark ${c}" title="Mark ${c}"></button>`).join('')}<button type="button" class="pmkb m0" data-mk="0" aria-label="No mark" title="No mark"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
        <button type="button" data-pm="view"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>View full screen</span></button>
        <button type="button" data-pm="place"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg><span>Put on the sheet</span></button>
        <button type="button" data-pm="save"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Save</span></button><hr>
@@ -2740,7 +2749,8 @@ function poolMenu(it, x, y, step){
   const w = o.offsetWidth, h = o.offsetHeight;
   o.style.left = Math.max(10, Math.min(innerWidth - w - 10, x - w / 2)) + 'px';
   o.style.top = (y + 30 + h < innerHeight - 10 ? y + 30 : Math.max(10, y - h - 30)) + 'px';
-  o.onclick = e => { const b = e.target.closest('[data-pm]'); if(!b || Date.now() - poolCtxAt < 450) return; const k = b.dataset.pm;
+  o.onclick = e => { const mk = e.target.closest('[data-mk]'); if(mk && Date.now() - poolCtxAt >= 450){ const v = +mk.dataset.mk; it.mark = v && it.mark !== v ? v : 0; if(!it.mark) delete it.mark; poolShut(); drawPool(); saveSoon(); return; }
+    const b = e.target.closest('[data-pm]'); if(!b || Date.now() - poolCtxAt < 450) return; const k = b.dataset.pm;
     if(k === 'del') return poolMenu(it, x, y, 'del');
     poolShut();
     if(k === 'view') return poolView(it);
@@ -3146,7 +3156,8 @@ async function shrink(file){
    same file (no second copy), and stays in the pool. data.pool = [{path, tpath, w, h}]. */
 let pool = [];
 const POOL_MAX = 40;
-const packPool = () => pool.filter(x => x.path).map(({path, tpath, ppath, w, h, name}) => ({path, tpath, ppath, w, h, name}));
+const MARKS = ['green', 'yellow', 'blue'];
+const packPool = () => pool.filter(x => x.path).map(({path, tpath, ppath, w, h, name, mark}) => mark ? {path, tpath, ppath, w, h, name, mark} : {path, tpath, ppath, w, h, name});
 /* Download from the pool (Alex, 16 Nov: "to download the files as they are from the pool"): one photo by the round arrow on it,
    or all of them in one .zip. The bytes are the stored file's own, untouched; the name is the one the file came with (kept
    from now on as `name`), or the project's name and a number for photos added before. */
@@ -3244,7 +3255,7 @@ function markPool(){ const b = $('poolBox'); if(!b) return; const on = new Set(p
 function drawPool(){
   const b = $('poolBox'); if(!b) return;
   b.innerHTML = `<div class="poolhead"><button type="button" class="pill main" id="poolAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="w">Add photos</span></button>${pool.some(x => x.path) ? `<button type="button" class="pill round" id="poolAll" title="Download every photo of the pool, as it is, in one .zip" aria-label="Download all"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>` : ''}<span class="pcnt">${pool.length} of ${POOL_MAX}</span></div>`
-    + (pool.length ? `<div class="poolgrid">${pool.map(it => `<div class="pth${it.busy ? ' busy' : ''}" data-id="${it.id}" draggable="true" role="button" tabindex="0" title="Drag onto a window, or click to put it in the picked window">${it.turl ? `<img src="${it.turl}" alt="">` : '<img alt="">'}<button type="button" class="pget" title="Download this photo, as it is" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="pdel" title="Take out of the pool" aria-label="Take out of the pool"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('')}</div><p class="hint2">${isPhone() ? 'Tap a window, then a photo to put it there.' : 'Drag a photo onto a window, or pick a window and click a photo.'}</p>`
+    + (pool.length ? `<div class="poolgrid">${pool.map(it => `<div class="pth${it.busy ? ' busy' : ''}" data-id="${it.id}" draggable="true" role="button" tabindex="0" title="Drag onto a window, or click to put it in the picked window">${it.turl ? `<img src="${it.turl}" alt="">` : '<img alt="">'}${it.mark ? `<i class="pmk m${it.mark}" aria-label="Marked ${MARKS[it.mark - 1]}"></i>` : ''}<button type="button" class="pget" title="Download this photo, as it is" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="pdel" title="Take out of the pool" aria-label="Take out of the pool"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('')}</div><p class="hint2">${isPhone() ? 'Tap a window, then a photo to put it there.' : 'Drag a photo onto a window, or pick a window and click a photo.'}</p>`
       : `<div class="pdrop">${isPhone() ? 'Add plenty of photos here, then put them on the sheet from here.' : 'Drop plenty of photos here, or press Add photos. From here they go on the sheet.'}</div>`);
   pool.forEach(it => { if(!it.turl && it.tpath && !it._tl){ it._tl = true; getBlob(it.tpath).then(tb => { it.turl = URL.createObjectURL(tb); const im = b.querySelector(`.pth[data-id="${it.id}"] img`); if(im) im.src = it.turl; }).catch(() => { it._tl = false; }); } });
   markPool();
@@ -3327,7 +3338,7 @@ async function loadSheet(row){
   sel = -1; selCover = -1;
   const list = d.photos || [];
   photos = list.map(() => null);
-  pool.forEach(x => { if(x.turl) URL.revokeObjectURL(x.turl); }); pool = (d.pool || []).filter(q => q && q.path).map(q => ({id:q.path.split('/').pop().replace(/\.jpg$/, ''), path:q.path, tpath:q.tpath, ppath:q.ppath, w:q.w, h:q.h, name:q.name || ''})); drawPool();
+  pool.forEach(x => { if(x.turl) URL.revokeObjectURL(x.turl); }); pool = (d.pool || []).filter(q => q && q.path).map(q => ({id:q.path.split('/').pop().replace(/\.jpg$/, ''), path:q.path, tpath:q.tpath, ppath:q.ppath, w:q.w, h:q.h, name:q.name || '', mark:[1,2,3].includes(q.mark) ? q.mark : undefined})); drawPool();
   render();
   await Promise.all(list.map(async (q, i) => { if(!q || !q.path) return;
     try{ let view = null, blob = null;
