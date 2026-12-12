@@ -65,6 +65,10 @@ const local = {
     return { id: u.id, email: u.email, name: u.name }
   },
   async signOut() { localStorage.removeItem(SESSION) },
+  // the preview has no Roar Account: the button explains that
+  async connectStart() { throw new Error('Sign in with Roar Account works once RoarSet is connected to it.') },
+  async connectPoll() { return null },
+  async verifyCode() { throw new Error('No two-step verification in the preview.') },
   async load(user) {
     const db = readDb()
     const studio = myStudioLocal(db, user)
@@ -120,41 +124,90 @@ const local = {
   },
 }
 
-/* ---------------- cloud (RoarSet's own Supabase project) ---------------- */
-const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, storageKey: 'roarset-auth' } }) : null
-const fail = (error) => { if (error) throw new Error(error.message || String(error)) }
-const meOf = (u) => (u ? { id: u.id, email: u.email, name: u.user_metadata?.name || u.email.split('@')[0] } : null)
+/* ---------------- cloud: the Roar Account (RoarMe's Supabase project, tables roarset_*) ---------------- */
+const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, storageKey: 'roarset-auth', detectSessionInUrl: false } }) : null
+const AUTH_ERRORS = [
+  [/invalid login credentials/i, 'Wrong email or password.'],
+  [/email not confirmed/i, 'Confirm your email first: open the link we sent you.'],
+  [/already registered|already exists/i, 'There is already a Roar Account with this email. Sign in instead.'],
+  [/rate limit|too many/i, 'Too many tries. Wait a minute and try again.'],
+  [/invalid totp|invalid.*code|mfa_verification_failed/i, 'That code is not right. Type the newest one from your authenticator app.'],
+  [/fetch|network/i, 'No connection. Check the internet and try again.'],
+]
+const fail = (error) => {
+  if (!error) return
+  const m = error.message || String(error)
+  for (const [re, t] of AUTH_ERRORS) if (re.test(m)) throw new Error(t)
+  throw new Error(m)
+}
+const meOf = (u) => (u ? { id: u.id, email: u.email, name: u.user_metadata?.name || u.user_metadata?.full_name || u.email.split('@')[0] } : null)
+// the Edge Function that signs any Roar app in with the Roar Account (RoarMe's roar-connect)
+const connect = async (body) => {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/roar-connect`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`)
+  return data
+}
+// a Roar Account with two-step verification: the 6 digits make the session full (aal2)
+async function needsCode() {
+  const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel()
+  return !!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2'
+}
 
 const cloud = sb && {
   kind: 'cloud',
   async session() {
     const { data } = await sb.auth.getSession()
-    return meOf(data.session?.user)
+    if (!data.session || await needsCode()) return null
+    return meOf(data.session.user)
+  },
+  /* Sign in with Roar Account: a code, the account page opens (already signed in there: Allow), and this page is in */
+  async connectStart() {
+    const c = await connect({ do: 'start', app: 'roarset' })
+    return { code: c.code, secret: c.secret, url: c.url }
+  },
+  async connectPoll({ code, secret }) {
+    const r = await connect({ do: 'poll', code, secret })
+    if (r.expired) throw new Error('The code expired. Try again.')
+    if (!r.token_hash) return null
+    const { error } = await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' })
+    fail(error)
+    return this.afterSignIn()
+  },
+  async afterSignIn() {
+    if (await needsCode()) return { needsCode: true }
+    fail((await sb.rpc('roarset_join_or_start', { studio_name: null, want_plan: 'crew' })).error)
+    const { data } = await sb.auth.getUser()
+    return meOf(data.user)
+  },
+  async verifyCode(code) {
+    const { data } = await sb.auth.mfa.listFactors()
+    const f = (data?.totp || []).find((x) => x.status === 'verified')
+    if (!f) throw new Error('No authenticator on this account.')
+    fail((await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: String(code).replace(/\D/g, '') })).error)
+    return this.afterSignIn()
   },
   async signUp({ name, email, password, studioName, plan }) {
     const { data, error } = await sb.auth.signUp({ email: cleanEmail(email), password, options: { data: { name: name.trim() } } })
     fail(error)
-    if (!data.session) throw new Error('Check your email: we sent a link to confirm the account, then sign in here.')
-    // joins the studio that invited this email, or starts one on the chosen plan (schema.sql: join_or_start)
-    const r = await sb.rpc('join_or_start', { studio_name: studioName || null, want_plan: plan || 'crew' })
-    fail(r.error)
+    if (!data.session) throw new Error('Check your email: we sent a link to confirm your Roar Account, then sign in here.')
+    fail((await sb.rpc('roarset_join_or_start', { studio_name: studioName || null, want_plan: plan || 'crew' })).error)
     return meOf(data.user)
   },
   async signIn({ email, password }) {
-    const { data, error } = await sb.auth.signInWithPassword({ email: cleanEmail(email), password })
+    const { error } = await sb.auth.signInWithPassword({ email: cleanEmail(email), password })
     fail(error)
-    await sb.rpc('join_or_start', { studio_name: null, want_plan: 'crew' })
-    return meOf(data.user)
+    return this.afterSignIn()
   },
-  async signOut() { await sb.auth.signOut() },
+  async signOut() { await sb.auth.signOut({ scope: 'local' }) },
   async load() {
-    const s = await sb.from('studios').select('*').limit(1).maybeSingle()
+    const s = await sb.from('roarset_studios').select('*').limit(1).maybeSingle()
     fail(s.error)
     if (!s.data) return { studio: null, members: [], projects: [] }
     const studio = { id: s.data.id, name: s.data.name, ownerId: s.data.owner, plan: s.data.plan, status: s.data.status, trialEnds: s.data.trial_ends }
     const [m, p] = await Promise.all([
-      sb.from('members').select('*').eq('studio_id', studio.id).neq('status', 'removed'),
-      sb.from('projects').select('id,data').eq('studio_id', studio.id),
+      sb.from('roarset_members').select('*').eq('studio_id', studio.id).neq('status', 'removed').order('created_at'),
+      sb.from('roarset_projects').select('id,data').eq('studio_id', studio.id),
     ])
     fail(m.error); fail(p.error)
     return {
@@ -164,15 +217,14 @@ const cloud = sb && {
     }
   },
   async saveProject(studio, p) {
-    const { error } = await sb.from('projects').upsert({ id: p.id, studio_id: studio.id, data: p, updated_at: now() })
-    fail(error)
+    fail((await sb.from('roarset_projects').upsert({ id: p.id, studio_id: studio.id, data: p, updated_at: now() })).error)
   },
-  async deleteProject(studio, id) { fail((await sb.from('projects').delete().eq('id', id)).error) },
-  async invite(studio, email) { fail((await sb.rpc('invite_member', { target: studio.id, member_email: cleanEmail(email) })).error) },
-  async removeMember(studio, id) { fail((await sb.from('members').update({ status: 'removed' }).eq('id', id)).error) },
-  // the plan is changed by the payment (Stripe webhook, server side); until payments are wired this is refused by the database
+  async deleteProject(studio, id) { fail((await sb.from('roarset_projects').delete().eq('id', id)).error) },
+  async invite(studio, email) { fail((await sb.rpc('roarset_invite', { target: studio.id, member_email: cleanEmail(email) })).error) },
+  async removeMember(studio, id) { fail((await sb.from('roarset_members').update({ status: 'removed' }).eq('id', id)).error) },
+  // the plan changes through the payment (Stripe, server side), which comes next
   async setPlan() { throw new Error('Plans change through checkout, which comes in the next step.') },
-  async renameStudio(studio, name) { fail((await sb.from('studios').update({ name }).eq('id', studio.id)).error) },
+  async renameStudio(studio, name) { fail((await sb.from('roarset_studios').update({ name }).eq('id', studio.id)).error) },
 }
 
 export const api = cloud || local

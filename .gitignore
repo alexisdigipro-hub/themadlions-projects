@@ -5,3 +5,4 @@ dist
 .env.*
 dist-local
 android-app/android
+dist-rs

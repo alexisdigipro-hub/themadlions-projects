@@ -96,3 +96,18 @@ html.roarset .ptile-mark { aspect-ratio: 1; width: 30%;
   .rs-top :is(.home-toolbar, .home-actions) .input.search { width: 150px; flex-basis: 150px; }
   .rs-top-mark { padding-left: 20px; padding-right: 0; }
 }
+
+/* Sign in with Roar Account: the main way in, a lit glass pill */
+.rs-roar-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 18px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 12px 32px color-mix(in srgb, var(--accent) 22%, transparent); transition: transform .16s ease, box-shadow .25s ease; }
+.rs-roar-btn:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 16px 40px color-mix(in srgb, var(--accent) 32%, transparent); }
+.rs-roar-btn:active { transform: scale(.98); }
+.rs-roar-btn svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; }
+.rs-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; color: var(--muted); font-size: 12px; }
+.rs-or::before, .rs-or::after { content: ''; flex: 1; height: 1px; background: var(--line-soft); }
+.rs-wait { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 4px 4px; }
+.rs-wait p { margin: 0; max-width: 320px; line-height: 1.5; }
+.rs-wait-ring { width: 46px; height: 46px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 20%, transparent); border-top-color: var(--accent); animation: rs-spin 1s linear infinite; margin-bottom: 6px; }
+@keyframes rs-spin { to { transform: rotate(360deg); } }
+.rs-wait-code { font-family: ui-monospace, 'SF Mono', monospace; font-size: 22px; letter-spacing: .18em; font-weight: 700; padding: 8px 18px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line-soft); }
+.rs-wait-acts { display: flex; gap: 8px; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .rs-wait-ring { animation: none; } }

@@ -30,7 +30,8 @@ export function StudioProvider({ children }) {
     return () => { live = false }
   }, [])
 
-  const enter = async (u) => { setUser(u); setData(await api.load(u)) }
+  // a sign-in can stop half way for the 6 digits of two-step verification: { needsCode: true }
+  const enter = async (u) => { if (!u || u.needsCode) return u; setUser(u); setData(await api.load(u)); return u }
   const value = {
     ready,
     user,
@@ -38,6 +39,9 @@ export function StudioProvider({ children }) {
     backend: api.kind,
     me: data.members.find((m) => m.userId === user?.id || m.email === user?.email) || null,
     signIn: async (f) => enter(await api.signIn(f)),
+    connectStart: () => api.connectStart(),
+    connectPoll: async (c) => { const u = await api.connectPoll(c); return u ? enter(u) : null },
+    verifyCode: async (code) => enter(await api.verifyCode(code)),
     signUp: async (f) => enter(await api.signUp(f)),
     signOut: async () => { await api.signOut(); setUser(null); setData({ studio: null, members: [], projects: [] }) },
     reload,
