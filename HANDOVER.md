@@ -37,6 +37,14 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (12 Dec 2026: the new RoarSet, built from scratch, step 1)
+- Alex: a new RoarSet from the start, as a product sold by seats, without touching RoarList, RoarWriter, Roardino or the current themadlions.com/roarset. Step 1 is live at **https://hub.themadlions.com/studio/** (folder `studio/`, its own Vite entry in vite.config.js).
+- Own code (studio/src), own data (studio/src/data.js: a studio = one subscription with plan, seats and members; projects belong to a studio). It borrows only the hub's look: src/styles.css, the glass dark skin, the glass lens and the slide (src/lib/glide.js); studio/src/ui.jsx is a copy of the hub's ui.jsx with no hub store.
+- Home = the hub's projects home one to one (Dashboard.jsx's classes): team faces + every control in one glass row, Active | Delivered | All, categories menu, Date | Name | Client, cards or list, search, New project, Edit / Duplicate / Delete on hover, count and size slider at the foot. The account (round, end of the row) opens Studio, plan and people (seats meter, plan tiles, invite by email, remove).
+- Inside a project: the hub's project top row with the glass tabs Script, Shot list, Storyboard, Light plan, Ordino, Budget; each is a placeholder until it is brought over, one by one.
+- Plans proposed (data.js PLANS): Crew 3 people €39/month, Team 6 €69, Studio 9 €95, Unlimited €149; yearly = 10 months; 14 days free. Not agreed yet.
+- Database: not created yet (a new Supabase project costs money: waiting for Alex's yes). Until then studio/src/config.js is empty and the app keeps accounts and projects in the browser (preview). studio/supabase/schema.sql is ready for the new project (studios, members, projects, join_or_start, invite_member, RLS; plan and status only by the server). Then: config.js, Stripe checkout + webhook, invite emails, own domain.
+
 ## Where we stopped (12 Dec 2026: RoarSet becomes a studio)
 - Alex: RoarSet as a studio of filmmaking tools. One glass bar with the tabs Script, Shot list, Storyboard, Light plan, Ordino; pages slide in from their tab's side; every tab opens on its projects home (roarlist repo, src/renderer/roarset/). He turned down an iPhone-style island first; don't bring it back.
 - RoarList's Script tab (next to Plan & lights) is removed everywhere, at his ask ("pointless"); Scene.script data stays.
