@@ -445,13 +445,17 @@ const SB_KEY = 'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X';
 // Inside RoarMe (the clip's Ordino tile opens /roardino/?embed=1 in a frame): no sign-in here, RoarMe posts the
 // user's short-lived access token and Roardino acts as that user. The refresh token never leaves RoarMe.
 const EMBED = new URLSearchParams(location.search).has('embed');
+// Inside RoarSet (Alex, 12 Dec 2026: the studio's Roardino App tab, /roardino/?embed=1&suite=1 in a frame on this same
+// site): the same hand-over of the token, from RoarSet; no Send to chat, and RoarSet's Projects button brings back the list.
+const SUITE = EMBED && new URLSearchParams(location.search).has('suite');
+const CHAT = EMBED && !SUITE; // inside RoarMe
 const ROARME_ORIGINS = ['https://roarme.app', 'https://www.roarme.app', 'https://alexisdigipro-hub.github.io', 'app://roarme', 'capacitor://localhost'];
-const okParent = o => ROARME_ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const okParent = o => ROARME_ORIGINS.includes(o) || (SUITE && o === location.origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 let embedToken = null, parentOrigin = null;
 const sb = !window.supabase ? null : EMBED
   ? window.supabase.createClient(SB_URL, SB_KEY, { accessToken: async () => embedToken })
   : window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'roardino-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-const BASE = location.pathname + (EMBED ? '?embed=1' : '');
+const BASE = location.pathname + (EMBED ? '?embed=1' + (SUITE ? '&suite=1' : '') : '');
 async function rpc(fn, args){ const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
 let session = null, profile = null, roarMe = null, isAdmin = false; // roarMe: the user's RoarMe profile, when they have one
 let flushEditor = null; // set while the editor is open, so leaving it saves first
@@ -876,7 +880,8 @@ async function route(){
   if (hash === '#demo') return viewLink(null, demoOrdino());
   document.body.className = EMBED ? 'embedded' : '';
   if (!sb){ app.innerHTML = '<div class="v-error"><div><h2>Δεν φόρτωσε</h2><p>Έλεγξε τη σύνδεση στο internet και ανανέωσε τη σελίδα.</p></div></div>'; return; }
-  if (EMBED && !session){ app.replaceChildren(h('div', { class: 'center-note' }, 'Σύνδεση με το RoarMe…')); return; }
+  if (EMBED && !session){ app.replaceChildren(h('div', { class: 'center-note' }, SUITE ? 'Σύνδεση…' : 'Σύνδεση με το RoarMe…')); return; }
+  if (SUITE) window.parent.postMessage({ type: 'roardino:at', id: hash.startsWith('#edit/') ? hash.slice(6) : null }, location.origin);
   if (!session) return viewAuth();
   if (hash.startsWith('#edit/')){
     app.replaceChildren(h('div', { class: 'center-note' }, 'Φόρτωση…'));
@@ -914,7 +919,9 @@ function bootEmbed(){
   document.body.classList.add('embedded');
   window.addEventListener('message', async e => {
     const d = e.data || {};
-    if (e.source !== window.parent || !okParent(e.origin) || d.type !== 'roardino:session' || !d.access_token) return;
+    if (e.source !== window.parent || !okParent(e.origin)) return;
+    if (SUITE && d.type === 'roardino:home'){ if (location.hash) location.hash = ''; return; }
+    if (d.type !== 'roardino:session' || !d.access_token) return;
     const user = jwtUser(d.access_token); if (!user) return;
     embedToken = d.access_token; parentOrigin = e.origin;
     if (session && session.user.id === user.id) return; // a refreshed token for the same person
@@ -924,7 +931,7 @@ function bootEmbed(){
   });
   window.parent.postMessage({ type: 'roardino:ready' }, '*');
   route();
-  setTimeout(() => { if (!session) app.replaceChildren(h('div', { class: 'v-error' }, h('div', {}, h('h2', {}, 'Δεν συνδέθηκε με το RoarMe'), h('p', {}, 'Κλείσε το παράθυρο και άνοιξέ το ξανά από τον συνδετήρα.')))); }, 10000);
+  setTimeout(() => { if (!session) app.replaceChildren(h('div', { class: 'v-error' }, h('div', {}, h('h2', {}, SUITE ? 'Δεν συνδέθηκε' : 'Δεν συνδέθηκε με το RoarMe'), h('p', {}, SUITE ? 'Ανανέωσε τη σελίδα του RoarSet.' : 'Κλείσε το παράθυρο και άνοιξέ το ξανά από τον συνδετήρα.')))); }, 10000);
 }
 async function boot(){
   if (EMBED) return bootEmbed();
@@ -1218,8 +1225,8 @@ async function viewHome(){
       o.loc.name ? h('div', { class: 'card-meta' }, o.loc.name) : null,
       o.token ? h('div', { class: 'card-meta', style: 'color:#2fd36b' }, '● Σε link') : null),
     h('div', { class: 'card-actions' },
-      EMBED ? h('button', { class: 'btn small primary', onclick: e => { e.currentTarget.disabled = true; sendToChat(o).finally(() => { e.target.disabled = false; }); } }, 'Στείλε') : null,
-      h('a', { class: 'btn small' + (EMBED ? '' : ' primary'), href: '#edit/' + o.id }, EMBED ? 'Άλλαξε' : 'Άνοιγμα'),
+      CHAT ? h('button', { class: 'btn small primary', onclick: e => { e.currentTarget.disabled = true; sendToChat(o).finally(() => { e.target.disabled = false; }); } }, 'Στείλε') : null,
+      h('a', { class: 'btn small' + (CHAT ? '' : ' primary'), href: '#edit/' + o.id }, CHAT ? 'Άλλαξε' : 'Άνοιγμα'),
       h('button', { class: 'btn small', onclick: async () => { try { await duplicateOrdino(o); toast('Έγινε αντίγραφο'); viewHome(); } catch { toast('Δεν έγινε αντίγραφο'); } } }, 'Duplicate'),
       h('button', { class: 'btn small ghost danger', onclick: async () => {
         if (!confirm(o.token ? 'Να διαγραφεί αυτό το ordino; Το link που έστειλες θα σταματήσει να ανοίγει.' : 'Να διαγραφεί αυτό το ordino;')) return;
@@ -1234,7 +1241,7 @@ async function viewHome(){
       meButton(),
       h('button', { class: 'btn primary', onclick: create }, '+ Νέο ordino')),
     h('main', { class: 'home' },
-      h('p', { class: 'kicker' }, EMBED ? 'Διάλεξε ordino για να το στείλεις, ή φτιάξε καινούργιο' : first ? `Γεια σου, ${first}` : 'The Mad Lions Lab · Experiment 02'),
+      h('p', { class: 'kicker' }, CHAT ? 'Διάλεξε ordino για να το στείλεις, ή φτιάξε καινούργιο' : first ? `Γεια σου, ${first}` : 'The Mad Lions Lab · Experiment 02'),
       h('h1', { class: 'hero-h', html: 'Τα ordino σου,<br><b>σε ένα link.</b>' }),
       h('p', { class: 'lede' }, 'Γράψε call, τοποθεσία και πρόγραμμα, διάλεξε φωτογραφία και χρώμα, και στείλε στο συνεργείο ένα link που ανοίγει όμορφα στο κινητό.'),
       grid,
@@ -1503,7 +1510,7 @@ function viewEditor(o){
         try { const c = await duplicateOrdino(o); toast('Έγινε αντίγραφο, τώρα είσαι σε αυτό'); location.hash = '#edit/' + c.id; } catch { toast('Δεν έγινε αντίγραφο'); }
         b.disabled = false;
       } }, h('span', { html: ICON.dup }), h('span', { class: 'lbl' }, 'Duplicate')),
-      EMBED
+      CHAT
         ? h('button', { class: 'btn primary tb', 'aria-label': 'Στείλε στη συνομιλία', onclick: async e => { const b = e.currentTarget; b.disabled = true; await flush(); await sendToChat(o); b.disabled = false; } }, h('span', { html: ICON.share }), h('span', { class: 'lbl' }, 'Στείλε στη συνομιλία'))
         : h('button', { class: 'btn primary tb', 'aria-label': 'Αποστολή link', onclick: () => openShare(o) }, h('span', { html: ICON.share }), h('span', { class: 'lbl' }, 'Αποστολή link'))),
     ed, tabs);
