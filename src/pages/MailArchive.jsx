@@ -530,6 +530,9 @@ export default function MailArchive() {
   const toast = useToast()
   const [jobs, setJobs] = useState([])
   const [years, setYears] = useState([])
+  const [senders, setSenders] = useState(null) // everyone who wrote, with how many (Alex, 12 Dec 2026)
+  const [sq, setSq] = useState('')
+  const [sMore, setSMore] = useState(false)
   const [at, setAt] = useState('')
   const [unfold, setUnfold] = useState(new Set())
   const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 })
@@ -580,6 +583,18 @@ export default function MailArchive() {
 
   const tree = useMemo(() => treeOf(years), [years])
   const foldersOf = useCallback((em) => flatOf(tree.find((a) => a.email === em)?.nodes || []), [tree])
+  useEffect(() => {
+    if (user?.role !== 'admin' || mobile) return undefined
+    let live = true
+    setSenders(null)
+    call('senders', { email }).then((r) => live && setSenders(r.senders || [])).catch(() => live && setSenders([]))
+    return () => { live = false }
+  }, [email, user?.role, mobile])
+  const senderList = useMemo(() => {
+    if (!senders) return []
+    const w = sq.trim().toLowerCase()
+    return w ? senders.filter((x) => String(x.addr).includes(w) || String(x.name || '').toLowerCase().includes(w)) : senders
+  }, [senders, sq])
   const yearList = useMemo(() => {
     const m = new Map()
     for (const y of years) if ((!email || y.email === email) && (!folder || y.folder === folder)) m.set(y.year, (m.get(y.year) || 0) + Number(y.n))
@@ -824,6 +839,26 @@ export default function MailArchive() {
               <span className="ma-year-y">{y || 'Undated'}</span><span className="ma-bar"><span style={{ width: `${Math.max(4, (n / most) * 100)}%` }} /></span><span className="rem-count">{n.toLocaleString('en-GB')}</span>
             </button>
           ))}
+          </div></div>
+        </section>
+      )}
+      {senders && senders.length > 0 && (
+        <section className={`ma-senders ma-acct ${shut.has('#senders') ? 'shut' : ''}`}>
+          <button type="button" className="ma-sec-head" aria-expanded={!shut.has('#senders')} onClick={() => toggleShut('#senders')}><span className="ma-acct-fold">{CHEV}</span>Senders<span className="ma-sec-n">{senders.length.toLocaleString('en-GB')}</span>{f.from ? <span className="ma-sec-on">1</span> : null}</button>
+          <div className="ma-fold-body"><div className="ma-fold-in">
+            <label className="ma-snd-find"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" placeholder="Find a sender" value={sq} onChange={(e) => setSq(e.target.value)} aria-label="Find a sender" /></label>
+            {senderList.slice(0, sMore || sq ? 400 : 40).map((x) => {
+              const on = f.from && f.from.toLowerCase() === x.addr
+              return (
+                <button key={x.addr} type="button" className={`rem-row ma-snd ${on ? 'on' : ''}`} title={x.addr} onClick={() => { if (on) { set({ from: '' }) } else { setFromName(x.name || x.addr); set({ from: x.addr }) } setPickOn(false) }}>
+                  <Face name={x.name || x.addr} />
+                  <span className="ma-snd-txt"><span className="ma-snd-name">{x.name || x.addr}</span>{x.name && <span className="ma-snd-addr">{x.addr}</span>}</span>
+                  <span className="rem-count">{Number(x.n).toLocaleString('en-GB')}</span>
+                </button>
+              )
+            })}
+            {!sq && !sMore && senderList.length > 40 && <button type="button" className="ma-snd-more" onClick={() => setSMore(true)}>Show all {senderList.length.toLocaleString('en-GB')}</button>}
+            {sq && senderList.length === 0 && <div className="ma-snd-none">No sender by that name</div>}
           </div></div>
         </section>
       )}

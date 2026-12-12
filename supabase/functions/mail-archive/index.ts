@@ -2,7 +2,7 @@
 // The mails RoarMail Archive took off his mail servers live in his pCloud as .eml files under "/RoarMail Archive";
 // their index is in RoarMe's table roarmail_archive. This function, for hub administrators only, asks RoarMe's
 // roarmail-archive for the index (with the shared Vault secret roarmail_archive_key) and reads the mails straight from
-// pCloud with the hub's own token. Actions: jobs · years · list · get (a mail, parsed) · file (one attachment) ·
+// pCloud with the hub's own token. Actions: jobs · years · list · senders · get (a mail, parsed) · file (one attachment) ·
 // eml (the whole file) · remove (the file from pCloud and its line from the index; the page asks twice) ·
 // mark (read / starred) · move (files to another folder of the same account, the index follows) · removeMany.
 // deno-lint-ignore-file no-explicit-any
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
   let b: any = {}
   try { b = await req.json() } catch { return json({ error: 'Bad request' }, 400) }
   try {
-    if (b.action === 'jobs' || b.action === 'years' || b.action === 'list') return json(await roarme(b))
+    if (b.action === 'jobs' || b.action === 'years' || b.action === 'list' || b.action === 'senders') return json(await roarme(b))
     const fileid = Number(b.fileid)
     if (b.action === 'eml') {
       const src = await bytesOf(fileid)
