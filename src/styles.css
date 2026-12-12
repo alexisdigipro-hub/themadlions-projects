@@ -10962,3 +10962,10 @@ html[data-theme] body .ma-fp .ma-fp-seg button.on::after { content: none; }
 .ma-fp-dates small { font-size: 11px; color: var(--muted); padding-left: 4px; }
 .ma-fp-dates input { height: 34px; padding: 0 10px; border-radius: 10px; border: 0; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: inherit; font-size: 13px; color-scheme: dark light; }
 html[data-theme] body .ma-fp .ma-fp-clear { justify-content: center; margin-top: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+
+/* the mail open on the right is clearly the chosen one in the list (Alex, 12 Dec 2026) */
+html[data-theme][data-theme] body .ma-app .ma-row.on { background: color-mix(in srgb, var(--k1, var(--accent)) 22%, var(--raised, transparent)); box-shadow: inset 0 0 0 2px var(--k1, var(--accent)), 0 8px 24px -10px var(--k1, var(--accent)); transform: translateX(4px); transition: transform .28s cubic-bezier(.3, 1.3, .5, 1), background .2s, box-shadow .2s; }
+html[data-theme][data-theme] body .ma-app .ma-row.on .ma-from { color: var(--text); }
+html[data-theme][data-theme] body .ma-app.reading .ma-row:not(.on):not(.picked) { opacity: .72; transition: opacity .2s; }
+html[data-theme][data-theme] body .ma-app.reading .ma-row:not(.on):hover { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { html[data-theme][data-theme] body .ma-app .ma-row.on { transform: none; } }
