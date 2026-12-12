@@ -1,0 +1,5 @@
+# hub.themadlions.com is the team's private workspace, not a public site: keep it, and the copy of the company
+# site that rides along under /site/, out of search results (themadlions.com is the real one). Link previews
+# go through go.themadlions.com, which this file does not touch.
+User-agent: *
+Disallow: /
