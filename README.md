@@ -185,6 +185,8 @@ Web-based film production workspace for The Mad Lions. Dark mode, desktop first,
 - Backup and restore as JSON
 - **Motion Library** (https://hub.themadlions.com/motion/, a single static page, public/motion/index.html): a live sample book of interface animations so Alex and Claude can name them the same way. 134 animations in 11 groups (Liquid Glass, Glass & Materials, Pop-ups & Overlays, Page Transitions, Micro-interactions, Loading & Progress, Text, Scroll, 3D & Depth, Backgrounds & Ambient, Easing Curves), each with a code (LG-05, PU-08, EZ-07...), a name, other names it goes by, what it does, where it is used, Replay and Copy. Search box and a category bar on top; tiles play only while on screen.
 
+- **RoarSet (new, step 1)** (https://hub.themadlions.com/studio/, folder studio/): the filmmaking studio sold by seats, on its own. Sign in or create an account with a plan (3, 6, 9 people or unlimited); someone invited by email joins the studio that invited them. The home is the hub's projects home (cards, list, filters, sort, search, size slider, Edit / Duplicate / Delete). Inside a project, the glass tabs Script, Shot list, Storyboard, Light plan, Ordino and Budget (coming one by one). Until its own database is switched on, everything is kept in the browser.
+
 ## Run locally
 
 ```bash
