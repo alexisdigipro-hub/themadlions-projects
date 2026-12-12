@@ -106,6 +106,56 @@ function Tree({ nodes, at, open, onPick, onFold, drop, depth = 0 }) {
     </div>
   ))
 }
+
+/* the columns' widths, dragged by the grips between them (Alex, 12 Dec 2026: "draggable, done right, smooth");
+   kept in localStorage, a double click puts one back */
+const PANE_START = { w1: 290, w2: 400 }
+const readPanes = () => { try { return { ...PANE_START, ...JSON.parse(localStorage.getItem('tml-ma-panes') || '{}') } } catch { return { ...PANE_START } } }
+function usePanes(ref) {
+  const [w, setW] = useState(readPanes)
+  const live = useRef(w)
+  const drag = useCallback((which) => (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const el = ref.current
+    if (!el) return
+    const x0 = e.clientX
+    const start = { ...live.current }
+    const box = el.getBoundingClientRect().width
+    let raf = 0
+    let next = start
+    el.classList.add('ma-dragging')
+    const move = (ev) => {
+      const dx = ev.clientX - x0
+      if (which === 'w1') next = { ...start, w1: Math.round(Math.min(Math.max(start.w1 + dx, 200), Math.min(460, box - 520))) }
+      else next = { ...start, w2: Math.round(Math.min(Math.max(start.w2 + dx, 280), box - start.w1 - 340)) }
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.setProperty('--ma-w1', `${next.w1}px`); el.style.setProperty('--ma-w2', `${next.w2}px`) })
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      cancelAnimationFrame(raf)
+      el.classList.remove('ma-dragging')
+      live.current = next
+      setW(next)
+      try { localStorage.setItem('tml-ma-panes', JSON.stringify(next)) } catch { /* private window */ }
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }, [ref])
+  const reset = useCallback((which) => () => {
+    const next = { ...live.current, [which]: PANE_START[which] }
+    live.current = next
+    setW(next)
+    try { localStorage.setItem('tml-ma-panes', JSON.stringify(next)) } catch { /* private window */ }
+  }, [])
+  return { w, drag, reset }
+}
+/* which accounts and sections of the side are folded (kept) */
+const readShut = () => { try { return new Set(JSON.parse(localStorage.getItem('tml-ma-shut') || '[]')) } catch { return new Set() } }
+const CHEV = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
 /* every folder of one account, in the tree's order, for Move to */
 const flatOf = (nodes, depth = 0, out = []) => { for (const n of nodes) { out.push({ path: n.path, name: n.name, depth }); flatOf(n.kids, depth + 1, out) } return out }
 const where = (r) => r.vfolder || r.folder
@@ -262,7 +312,7 @@ const SORTS = [['date', 'Date'], ['sender', 'Sender'], ['subject', 'Subject'], [
 function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
   const [menu, setMenu] = useState('')
   const dayRef = useRef(null)
-  const n = (f.promos ? 1 : 0)
+  const n = (f.promos ? 1 : 0) + (f.field && f.field !== 'all' ? 1 : 0) + (f.exact ? 1 : 0) + (f.since || f.until ? 1 : 0) + (f.minSize ? 1 : 0)
   const btn = (key, icon, title, on, onClick, badge) => (
     <button key={key} type="button" className={`ma-fb-btn ${on ? 'on' : ''}`} title={title} aria-label={title} aria-pressed={!!on} onClick={onClick}>
       {icon}{badge ? <span className="ma-fb-badge">{badge}</span> : null}
@@ -286,10 +336,32 @@ function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
       {btn('select', FI.select, 'Select', selOn, () => setSelOn(!selOn))}
       {menu && <div className="ma-fb-veil" onClick={() => setMenu('')} />}
       {menu === 'funnel' && (
-        <div className="ma-fb-menu">
-          {[['', 'None'], ['only', 'Promotions only (newsletters and no-reply)'], ['hide', 'Hide promotions']].map(([k, l]) => (
-            <button key={k} type="button" className={(f.promos || '') === k ? 'on' : ''} onClick={() => { set({ promos: k }); setMenu('') }}>{l}</button>
-          ))}
+        /* more ways to find a mail (Alex, 12 Dec 2026): where the words are looked for, exact spelling, a span of
+           dates, a size, promotions; sent with the list call, roarmail-archive v12 does the rest */
+        <div className="ma-fb-menu ma-fp">
+          <div className="ma-fp-t">Search in</div>
+          <div className="ma-fp-seg">{[['all', 'All'], ['subject', 'Subject'], ['from', 'Sender'], ['to', 'Recipients']].map(([k, l]) => (
+            <button key={k} type="button" className={(f.field || 'all') === k ? 'on' : ''} onClick={() => set({ field: k })}>{l}</button>
+          ))}</div>
+          <label className="ma-fp-sw"><span><b>Exact spelling</b><small>Off: Greek, Greeklish and no accents all match</small></span><input type="checkbox" checked={!!f.exact} onChange={(e) => set({ exact: e.target.checked })} /><i /></label>
+          <div className="ma-fp-t">Dates</div>
+          <div className="ma-fp-dates">
+            <label><small>From</small><input type="date" value={f.since || ''} max={f.until || undefined} onChange={(e) => set({ since: e.target.value })} /></label>
+            <label><small>To</small><input type="date" value={f.until || ''} min={f.since || undefined} onChange={(e) => set({ until: e.target.value })} /></label>
+          </div>
+          <div className="ma-fp-seg">{[['7', 'Week'], ['30', 'Month'], ['365', 'Year']].map(([d, l]) => {
+            const since = new Date(Date.now() - Number(d) * 864e5).toISOString().slice(0, 10)
+            return <button key={d} type="button" className={f.since === since && !f.until ? 'on' : ''} onClick={() => set({ since, until: '' })}>Last {l.toLowerCase()}</button>
+          })}</div>
+          <div className="ma-fp-t">Size</div>
+          <div className="ma-fp-seg">{[[0, 'Any'], [1e6, '> 1 MB'], [5e6, '> 5 MB'], [10e6, '> 10 MB'], [25e6, '> 25 MB']].map(([v, l]) => (
+            <button key={v} type="button" className={(Number(f.minSize) || 0) === v ? 'on' : ''} onClick={() => set({ minSize: v })}>{l}</button>
+          ))}</div>
+          <div className="ma-fp-t">Promotions</div>
+          <div className="ma-fp-seg">{[['', 'Show'], ['only', 'Only'], ['hide', 'Hide']].map(([k, l]) => (
+            <button key={k} type="button" className={(f.promos || '') === k ? 'on' : ''} onClick={() => set({ promos: k })}>{l}</button>
+          ))}</div>
+          {n > 0 && <button type="button" className="ma-fp-clear" onClick={() => { set({ promos: '', field: 'all', exact: false, since: '', until: '', minSize: 0 }); setMenu('') }}>Clear filters</button>}
         </div>
       )}
       {menu === 'sort' && (
@@ -430,7 +502,7 @@ export default function MailArchive() {
   const [years, setYears] = useState([])
   const [at, setAt] = useState('')
   const [unfold, setUnfold] = useState(new Set())
-  const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '' })
+  const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 })
   const [pickOn, setPickOn] = useState(false)
   const [selOn, setSelOn] = useState(false)
   const [sel, setSel] = useState(new Set())
@@ -686,6 +758,10 @@ export default function MailArchive() {
   const movingHere = moving && moving.ids.length === 1 ? where(byId.get(moving.ids[0]) || {}) : ''
 
   const k0 = email ? kindOf(email) : null
+  const appRef = useRef(null)
+  const panes = usePanes(appRef)
+  const [shut, setShut] = useState(readShut)
+  const toggleShut = (key) => setShut((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); try { localStorage.setItem('tml-ma-shut', JSON.stringify([...n])) } catch { /* private window */ } return n })
   const title = at === '' ? 'Everything' : folder ? leafName(folder) : k0.name
   const side = (
     <aside className="rem-side ma-side">
@@ -697,24 +773,28 @@ export default function MailArchive() {
       {tree.map((a) => {
         const k = kindOf(a.email)
         return (
-          <section key={a.email} className="ma-acct" style={{ '--k1': k.color, '--k2': k.c2 }}>
-            <div className="rem-group-title">{k.name}</div>
-            <button type="button" className={`rem-row ${at === `${a.email}|` ? 'on' : ''}`} onClick={() => pick(`${a.email}|`)} title={a.email}>
-              <span className="rem-row-emoji"><Sign email={a.email} /></span><span className="grow">{a.email}</span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
-            </button>
-            <nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={drop} /></nav>
+          <section key={a.email} className={`ma-acct ${shut.has(a.email) ? 'shut' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }}>
+            <div className={`ma-acct-head ${at === `${a.email}|` ? 'on' : ''}`}>
+              <button type="button" className="ma-acct-fold" aria-expanded={!shut.has(a.email)} aria-label={shut.has(a.email) ? 'Show folders' : 'Hide folders'} title={shut.has(a.email) ? 'Show folders' : 'Hide folders'} onClick={() => toggleShut(a.email)}>{CHEV}</button>
+              <button type="button" className="ma-acct-pick" onClick={() => pick(`${a.email}|`)} title={a.email}>
+                <Sign email={a.email} /><span className="ma-acct-txt"><span className="ma-acct-kind">{k.name}</span><span className="ma-acct-mail">{a.email}</span></span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
+              </button>
+            </div>
+            <div className="ma-fold-body"><div className="ma-fold-in"><nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={drop} /></nav></div></div>
           </section>
         )
       })}
       {yearList.length > 0 && (
-        <section className="ma-years">
-          <div className="rem-group-title">Years</div>
+        <section className={`ma-years ma-acct ${shut.has('#years') ? 'shut' : ''}`}>
+          <button type="button" className="ma-sec-head" aria-expanded={!shut.has('#years')} onClick={() => toggleShut('#years')}><span className="ma-acct-fold">{CHEV}</span>Years{f.year ? <span className="ma-sec-on">{f.year}</span> : null}</button>
+          <div className="ma-fold-body"><div className="ma-fold-in">
           <button type="button" className={`rem-row ${!f.year ? 'on' : ''}`} onClick={() => set({ year: '' })}><span className="grow">All years</span></button>
           {yearList.map(([y, n]) => (
             <button key={y} type="button" className={`rem-row ma-year ${String(f.year) === String(y) ? 'on' : ''}`} onClick={() => set({ year: y || '' })}>
               <span className="ma-year-y">{y || 'Undated'}</span><span className="ma-bar"><span style={{ width: `${Math.max(4, (n / most) * 100)}%` }} /></span><span className="rem-count">{n.toLocaleString('en-GB')}</span>
             </button>
           ))}
+          </div></div>
         </section>
       )}
     </aside>
@@ -746,7 +826,6 @@ export default function MailArchive() {
           <h1>{k0 && <span className="rem-head-emoji"><Sign email={email} big /></span>}{title}</h1>
           <div className="ma-head-sub">{total.toLocaleString('en-GB')} {total === 1 ? 'mail' : 'mails'}{f.year ? ` in ${f.year}` : ''}{k0 ? ` · ${email}` : ''}</div>
         </div>
-        {!mobile && <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />}
       </div>
       {(pickOn || f.from) && (
         <div className="ma-chipline">
@@ -825,15 +904,17 @@ export default function MailArchive() {
       <div className="ma-top">
         <div className="rem-search-wrap ma-search">
           <span className="rem-search-ico" aria-hidden="true">⌕</span>
-          <input className="rem-search" type="search" placeholder="Search subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" />
+          <input className="rem-search" type="search" placeholder="Search every mail: subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" />
         </div>
-        <span className="grow" />
+        <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />
         {working.map((j) => <span key={j.id} className="ma-job" style={{ '--k1': kindOf(j.email).color }}><Sign email={j.email} /> {kindOf(j.email).name} · {j.state === 'count' ? 'waiting' : j.state === 'copy' ? 'copying' : 'emptying the server'}</span>)}
       </div>
-      <div className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`}>
+      <div ref={appRef} className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`} style={{ '--ma-w1': `${panes.w.w1}px`, '--ma-w2': `${panes.w.w2}px` }}>
         {!mobile && side}
         {list}
         {open && !mobile && <Reader key={open.id} row={open} onGone={gone} onClose={() => setOpen(null)} onMark={mark} onMove={askMove} />}
+        {!mobile && <div className="ma-grip g1" role="separator" aria-orientation="vertical" aria-label="Drag to resize" title="Drag to resize · double click to reset" onPointerDown={panes.drag('w1')} onDoubleClick={panes.reset('w1')}><i /></div>}
+        {!mobile && open && <div className="ma-grip g2" role="separator" aria-orientation="vertical" aria-label="Drag to resize" title="Drag to resize · double click to reset" onPointerDown={panes.drag('w2')} onDoubleClick={panes.reset('w2')}><i /></div>}
       </div>
       {mobile && open && <FullRead rows={rows || []} open={open} setOpen={setOpen} onGone={gone} onMark={mark} onMove={askMove} />}
       {menu && <RowMenu at={menu} many={menu.ids.length} row={menu.row} allSeen={menu.ids.every((id) => byId.get(id)?.seen)} allFlagged={menu.ids.every((id) => byId.get(id)?.flagged)} onAct={menuAct} onClose={() => setMenu(null)} />}
