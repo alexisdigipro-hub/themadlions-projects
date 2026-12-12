@@ -198,11 +198,19 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
     call('get', { fileid: row.pc_fileid }).then((m) => live && setMail(m)).catch((e) => live && setErr(e.message))
     return () => { live = false }
   }, [row.pc_fileid])
+  const [pdf, setPdf] = useState(null) // { url, name, blob }
+  useEffect(() => { if (!pdf) return undefined; const k = (e) => { if (e.key === 'Escape') setPdf(null) }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [pdf])
+  useEffect(() => () => { if (pdf) URL.revokeObjectURL(pdf.url) }, [pdf])
   const file = async (f) => {
+    const isPdf = /\.pdf$/i.test(f.name || '')
+    if (isPdf) setPdf({ url: '', name: f.name, blob: null })
     try {
       const r = await call('file', { fileid: row.pc_fileid, i: f.i }, { raw: true })
-      saveBlob(await r.blob(), decodeURIComponent(r.headers.get('x-name') || f.name))
-    } catch (e) { toast(e.message, 'error') }
+      const name = decodeURIComponent(r.headers.get('x-name') || f.name)
+      const got = await r.blob()
+      // a PDF opens here in a window with Download (Alex, 12 Dec 2026); anything else downloads as before
+      if (isPdf) { const blob = new Blob([got], { type: 'application/pdf' }); setPdf({ url: URL.createObjectURL(blob), name, blob }) } else saveBlob(got, name)
+    } catch (e) { setPdf(null); toast(e.message, 'error') }
   }
   const eml = async () => {
     try {
@@ -282,6 +290,18 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
       {err && <p className="ma-err">{err}</p>}
       {!mail && !err && <div className="ma-skel"><i /><i /><i /><i /></div>}
       {mail && <MailFrame mail={mail} images={images} />}
+      {pdf && createPortal(
+        <div className="ma-pdf-back" onClick={(e) => { if (e.target === e.currentTarget) setPdf(null) }}>
+          <div className="ma-pdf" role="dialog" aria-label={pdf.name}>
+            <div className="ma-pdf-bar">
+              <span className="ma-file-ico" aria-hidden="true">PDF</span>
+              <b className="ma-pdf-name">{pdf.name}</b>
+              <button type="button" className="ma-pdf-dl" disabled={!pdf.blob} onClick={() => saveBlob(pdf.blob, pdf.name)}>{FI.down} Download</button>
+              <button type="button" className="ma-pdf-x" aria-label="Close" title="Close" onClick={() => setPdf(null)}>×</button>
+            </div>
+            {pdf.url ? <iframe className="ma-pdf-frame" title={pdf.name} src={pdf.url} /> : <div className="ma-pdf-wait"><span className="ma-pdf-spin" />Opening…</div>}
+          </div>
+        </div>, document.body)}
     </article>
   )
 }
@@ -302,17 +322,21 @@ const FI = {
   move: sv(<><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path d="M10 13.5h6M13.5 11l2.5 2.5-2.5 2.5" /></>),
   read: sv(<><path d="M3.5 9.5 12 4l8.5 5.5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path d="m3.5 9.5 8.5 5.5 8.5-5.5" /></>),
   trash: sv(<><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12" /></>),
+  down: sv(<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />),
+  field: sv(<><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5M8 10.5h5" /></>),
+  exact: sv(<path d="M4 17 7.5 7l3.5 10M5.3 13.5h4.4M14 9.5h3.2a2 2 0 0 1 0 4H14V8h2.8a1.8 1.8 0 0 1 0 3.6M14 13.5h3.5a2 2 0 0 1 0 4H14z" />),
+  size: sv(<><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z" /><path d="M14 3.5V8h4M12 11v6M9.5 14.5 12 17l2.5-2.5" /></>),
+  promo: sv(<><path d="M4 10v4h3l6 4V6L7 10z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" /></>),
   open: sv(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></>),
   down: sv(<><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></>),
   reply: sv(<path d="M10 7 5 12l5 5M5.5 12H14a5 5 0 0 1 5 5v1" />),
   replyAll: sv(<><path d="M12 7 7 12l5 5M7.5 12H15a4.5 4.5 0 0 1 4.5 4.5V18" /><path d="M7.5 7l-5 5 5 5" /></>),
   fwd: sv(<path d="m14 7 5 5-5 5M18.5 12H10a5 5 0 0 0-5 5v1" />),
 }
+const FIELDS = [['all', 'Search everything'], ['subject', 'Subject only'], ['from', 'Sender only'], ['to', 'Recipients only']]
 const SORTS = [['date', 'Date'], ['sender', 'Sender'], ['subject', 'Subject'], ['size', 'Size']]
-function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
+function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn, openRow, onSender }) {
   const [menu, setMenu] = useState('')
-  const dayRef = useRef(null)
-  const n = (f.promos ? 1 : 0) + (f.field && f.field !== 'all' ? 1 : 0) + (f.exact ? 1 : 0) + (f.since || f.until ? 1 : 0) + (f.minSize ? 1 : 0)
   const btn = (key, icon, title, on, onClick, badge) => (
     <button key={key} type="button" className={`ma-fb-btn ${on ? 'on' : ''}`} title={title} aria-label={title} aria-pressed={!!on} onClick={onClick}>
       {icon}{badge ? <span className="ma-fb-badge">{badge}</span> : null}
@@ -325,43 +349,49 @@ function FilterBar({ f, set, pickOn, setPickOn, selOn, setSelOn }) {
       {btn('clip', FI.clip, 'With attachments only', f.files, () => set({ files: !f.files }))}
       {btn('threads', FI.threads, 'Conversations only (with replies)', f.threads, () => set({ threads: !f.threads }))}
       <span className="ma-fb-sep" />
-      {btn('funnel', FI.funnel, 'Filters', n > 0 || menu === 'funnel', () => setMenu(menu === 'funnel' ? '' : 'funnel'), n || 0)}
-      <span className="ma-fb-wrap">
-        {btn('day', FI.day, f.day ? `Mail from ${f.day}` : 'Mail from one day', !!f.day, () => { try { dayRef.current?.showPicker() } catch { dayRef.current?.focus() } })}
-        <input ref={dayRef} className="ma-fb-day" type="date" value={f.day || ''} onChange={(e) => set({ day: e.target.value })} aria-label="Mail from one day" />
-      </span>
+      {btn('field', FI.field, `Search in: ${FIELDS.find(([k]) => k === (f.field || 'all'))[1]}`, menu === 'field' || (f.field && f.field !== 'all'), () => setMenu(menu === 'field' ? '' : 'field'))}
+      {btn('exact', FI.exact, f.exact ? 'Exact spelling (on)' : 'Exact spelling (off: Greek, Greeklish and no accents all match)', f.exact, () => set({ exact: !f.exact }))}
+      {btn('day', FI.day, f.day ? `Mail from ${f.day}` : f.since || f.until ? `Mail ${f.since || '…'} to ${f.until || '…'}` : 'Dates', menu === 'day' || !!f.day || !!f.since || !!f.until, () => setMenu(menu === 'day' ? '' : 'day'))}
+      {btn('size', FI.size, f.minSize ? `Larger than ${f.minSize / 1e6} MB` : 'Size', menu === 'size' || !!f.minSize, () => setMenu(menu === 'size' ? '' : 'size'))}
+      {btn('promo', FI.promo, f.promos === 'only' ? 'Promotions only' : f.promos === 'hide' ? 'Promotions hidden' : 'Promotions', menu === 'promo' || !!f.promos, () => setMenu(menu === 'promo' ? '' : 'promo'))}
       {btn('sort', FI.sort, 'Sort', menu === 'sort' || (f.sort && f.sort !== 'date') || f.oldest, () => setMenu(menu === 'sort' ? '' : 'sort'))}
       <span className="ma-fb-sep" />
-      {btn('person', FI.person, f.from ? 'Back to the list' : 'Pick a message: shows all mail with its sender', pickOn || !!f.from, () => { if (f.from) { set({ from: '' }); setPickOn(false) } else setPickOn(!pickOn) })}
+      {/* with a mail open, its sender at once (Alex, 12 Dec 2026: "the filter does not work here"); else pick one */}
+      {btn('person', FI.person, f.from ? 'Back to the list' : openRow ? `All mail with ${openRow.from_name || openRow.from_addr}` : 'Pick a message: shows all mail with its sender', pickOn || !!f.from, () => { if (f.from) { set({ from: '' }); setPickOn(false) } else if (openRow?.from_addr && !pickOn) onSender(openRow); else setPickOn(!pickOn) })}
       {btn('select', FI.select, 'Select', selOn, () => setSelOn(!selOn))}
       {menu && <div className="ma-fb-veil" onClick={() => setMenu('')} />}
-      {menu === 'funnel' && (
-        /* more ways to find a mail (Alex, 12 Dec 2026): where the words are looked for, exact spelling, a span of
-           dates, a size, promotions; sent with the list call, roarmail-archive v12 does the rest */
-        <div className="ma-fb-menu ma-fp">
-          <div className="ma-fp-t">Search in</div>
-          <div className="ma-fp-seg">{[['all', 'All'], ['subject', 'Subject'], ['from', 'Sender'], ['to', 'Recipients']].map(([k, l]) => (
-            <button key={k} type="button" className={(f.field || 'all') === k ? 'on' : ''} onClick={() => set({ field: k })}>{l}</button>
-          ))}</div>
-          <label className="ma-fp-sw"><span><b>Exact spelling</b><small>Off: Greek, Greeklish and no accents all match</small></span><input type="checkbox" checked={!!f.exact} onChange={(e) => set({ exact: e.target.checked })} /><i /></label>
-          <div className="ma-fp-t">Dates</div>
-          <div className="ma-fp-dates">
-            <label><small>From</small><input type="date" value={f.since || ''} max={f.until || undefined} onChange={(e) => set({ since: e.target.value })} /></label>
-            <label><small>To</small><input type="date" value={f.until || ''} min={f.since || undefined} onChange={(e) => set({ until: e.target.value })} /></label>
+      {menu === 'field' && (
+        <div className="ma-fb-menu">
+          {FIELDS.map(([k, l]) => <button key={k} type="button" className={(f.field || 'all') === k ? 'on' : ''} onClick={() => { set({ field: k }); setMenu('') }}>{l}</button>)}
+        </div>
+      )}
+      {menu === 'day' && (
+        <div className="ma-fb-menu ma-fb-dates">
+          <label><small>One day</small><input type="date" value={f.day || ''} onChange={(e) => set({ day: e.target.value, since: '', until: '' })} /></label>
+          <hr />
+          <div className="ma-fb-two">
+            <label><small>From</small><input type="date" value={f.since || ''} max={f.until || undefined} onChange={(e) => set({ since: e.target.value, day: '' })} /></label>
+            <label><small>To</small><input type="date" value={f.until || ''} min={f.since || undefined} onChange={(e) => set({ until: e.target.value, day: '' })} /></label>
           </div>
-          <div className="ma-fp-seg">{[['7', 'Week'], ['30', 'Month'], ['365', 'Year']].map(([d, l]) => {
+          {[['7', 'Last week'], ['30', 'Last month'], ['365', 'Last year']].map(([d, l]) => {
             const since = new Date(Date.now() - Number(d) * 864e5).toISOString().slice(0, 10)
-            return <button key={d} type="button" className={f.since === since && !f.until ? 'on' : ''} onClick={() => set({ since, until: '' })}>Last {l.toLowerCase()}</button>
-          })}</div>
-          <div className="ma-fp-t">Size</div>
-          <div className="ma-fp-seg">{[[0, 'Any'], [1e6, '> 1 MB'], [5e6, '> 5 MB'], [10e6, '> 10 MB'], [25e6, '> 25 MB']].map(([v, l]) => (
-            <button key={v} type="button" className={(Number(f.minSize) || 0) === v ? 'on' : ''} onClick={() => set({ minSize: v })}>{l}</button>
-          ))}</div>
-          <div className="ma-fp-t">Promotions</div>
-          <div className="ma-fp-seg">{[['', 'Show'], ['only', 'Only'], ['hide', 'Hide']].map(([k, l]) => (
-            <button key={k} type="button" className={(f.promos || '') === k ? 'on' : ''} onClick={() => set({ promos: k })}>{l}</button>
-          ))}</div>
-          {n > 0 && <button type="button" className="ma-fp-clear" onClick={() => { set({ promos: '', field: 'all', exact: false, since: '', until: '', minSize: 0 }); setMenu('') }}>Clear filters</button>}
+            return <button key={d} type="button" className={f.since === since && !f.until ? 'on' : ''} onClick={() => { set({ since, until: '', day: '' }); setMenu('') }}>{l}</button>
+          })}
+          {(f.day || f.since || f.until) && <><hr /><button type="button" onClick={() => { set({ day: '', since: '', until: '' }); setMenu('') }}>Any date</button></>}
+        </div>
+      )}
+      {menu === 'size' && (
+        <div className="ma-fb-menu">
+          {[[0, 'Any size'], [1e6, 'Larger than 1 MB'], [5e6, 'Larger than 5 MB'], [10e6, 'Larger than 10 MB'], [25e6, 'Larger than 25 MB']].map(([v, l]) => (
+            <button key={v} type="button" className={(Number(f.minSize) || 0) === v ? 'on' : ''} onClick={() => { set({ minSize: v }); setMenu('') }}>{l}</button>
+          ))}
+        </div>
+      )}
+      {menu === 'promo' && (
+        <div className="ma-fb-menu">
+          {[['', 'Show promotions'], ['only', 'Promotions only (newsletters and no-reply)'], ['hide', 'Hide promotions']].map(([k, l]) => (
+            <button key={k} type="button" className={(f.promos || '') === k ? 'on' : ''} onClick={() => { set({ promos: k }); setMenu('') }}>{l}</button>
+          ))}
         </div>
       )}
       {menu === 'sort' && (
@@ -906,7 +936,7 @@ export default function MailArchive() {
           <span className="rem-search-ico" aria-hidden="true">⌕</span>
           <input className="rem-search" type="search" placeholder="Search every mail: subject, sender, recipient" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search the archive" />
         </div>
-        <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />
+        <FilterBar f={f} set={set} pickOn={pickOn} setPickOn={setPickOn} openRow={open} onSender={(r) => { setFromName(r.from_name || r.from_addr); set({ from: r.from_addr }); setPickOn(false) }} selOn={selOn} setSelOn={(v) => { setSelOn(v); setSel(new Set()); setSelSure(0) }} />
         {working.map((j) => <span key={j.id} className="ma-job" style={{ '--k1': kindOf(j.email).color }}><Sign email={j.email} /> {kindOf(j.email).name} · {j.state === 'count' ? 'waiting' : j.state === 'copy' ? 'copying' : 'emptying the server'}</span>)}
       </div>
       <div ref={appRef} className={`rem-app ma-app ${mobile ? 'm-one' : ''} ${open && !mobile ? 'reading' : ''}`} style={{ '--ma-w1': `${panes.w.w1}px`, '--ma-w2': `${panes.w.w2}px` }}>
