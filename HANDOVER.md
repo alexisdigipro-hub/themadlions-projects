@@ -37,6 +37,12 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (12 Dec 2026: RoarSet becomes a studio)
+- Alex: RoarSet as a studio of filmmaking tools. One glass bar with the tabs Script, Shot list, Storyboard, Light plan, Ordino; pages slide in from their tab's side; every tab opens on its projects home (roarlist repo, src/renderer/roarset/). He turned down an iPhone-style island first; don't bring it back.
+- RoarList's Script tab (next to Plan & lights) is removed everywhere, at his ask ("pointless"); Scene.script data stays.
+- Ordino = Roardino App (public/site/roardino/, the ordino maker) in a frame: /roardino/?embed=1&suite=1 takes RoarSet's token like it takes RoarMe's (SUITE, same-origin parent, no Send to chat, roardino:at / roardino:home). ("Arduino" in his first message was dictation for Roardino.) The hub's copy roardino/ is unchanged.
+- Nothing for Alex to run.
+
 ## Where we stopped (11 Dec 2026: RoarSet, RoarWriter and RoarList under one roof)
 - Alex: "join these two in one app, under one umbrella", name RoarSet. Live at https://themadlions.com/roarset/ (a redirect page, public/site/roarset/) which opens /roarlist/roarset/: a new web entry of the roarlist repo (src/renderer/roarset/, PR 19). One glass bar, Write (RoarWriter's web version in a frame, ?suite, roarwriter PR 23) and Shots (RoarList, ?suite); one account (RoarList's sign-in on this site; RoarWriter gets the session by postMessage, never stores or renews it). Shots from script makes the open script into a shot list or updates the one made from it (M.fromScript, Project.writer, Scene.src), keeping shots, plans, ticks.
 - Product plan and roadmap: the RoarProduction vision doc (claude.ai artifact PTZ2BdvnBT5KwGoKHJzKoU); the next steps there (shared stripboard, call sheets, AI) build on RoarSet.
