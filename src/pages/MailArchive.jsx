@@ -533,6 +533,9 @@ export default function MailArchive() {
   const [senders, setSenders] = useState(null) // everyone who wrote, with how many (Alex, 12 Dec 2026)
   const [sq, setSq] = useState('')
   const [sMore, setSMore] = useState(false)
+  const [sTick, setSTick] = useState(0) // asks the senders again after a delete or a move
+  const reloadSenders = () => setSTick((t) => t + 1)
+  const [allSure, setAllSure] = useState(0) // Delete all of one sender asks twice
   const [at, setAt] = useState('')
   const [unfold, setUnfold] = useState(new Set())
   const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 })
@@ -586,10 +589,10 @@ export default function MailArchive() {
   useEffect(() => {
     if (user?.role !== 'admin' || mobile) return undefined
     let live = true
-    setSenders(null)
-    call('senders', { email }).then((r) => live && setSenders(r.senders || [])).catch(() => live && setSenders([]))
+    call('senders', { email }).then((r) => live && setSenders(r.senders || [])).catch(() => live && setSenders((o) => o || []))
     return () => { live = false }
-  }, [email, user?.role, mobile])
+  }, [email, user?.role, mobile, sTick])
+  useEffect(() => { setAllSure(0) }, [f.from])
   const senderList = useMemo(() => {
     if (!senders) return []
     const w = sq.trim().toLowerCase()
@@ -653,7 +656,7 @@ export default function MailArchive() {
     if (folder && folder !== to) dropRows(moved)
     else patchRows(moved, { vfolder: to })
     setSel(new Set())
-    reloadYears()
+    reloadYears(); reloadSenders()
     toast(moved.length === go.length ? `Moved ${moved.length} to ${leafName(to)}.` : `Moved ${moved.length} of ${go.length}.`, moved.length === go.length ? 'ok' : 'error')
   }
   const removeIds = async (ids) => {
@@ -669,8 +672,25 @@ export default function MailArchive() {
       }
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
-    reloadYears()
+    reloadYears(); reloadSenders()
     toast(gone.length === ids.length ? `Deleted ${gone.length} from the archive.` : `Deleted ${gone.length} of ${ids.length}.`, gone.length === ids.length ? 'ok' : 'error')
+  }
+  /* Delete all of the sender shown (Alex, 12 Dec 2026: "delete the useless ones"): asks twice, then takes every mail of
+     the list as it is filtered, page by page, and deletes them as Select > Delete does */
+  const deleteAll = async () => {
+    if (allSure < 2) { setAllSure(allSure + 1); return }
+    setAllSure(0)
+    setBusy('Gathering…')
+    const ids = []
+    try {
+      for (let off = 0; off < 20000; off += 200) {
+        const out = await call('list', { ...f, email, folder, offset: off, limit: 200 })
+        ids.push(...(out.rows || []).map((r) => r.id))
+        if (!out.rows || out.rows.length < 200) break
+      }
+    } catch (e) { setBusy(''); toast(e.message, 'error'); return }
+    setOpen(null)
+    if (ids.length) await removeIds(ids); else setBusy('')
   }
   /* deleting asks twice more after the first press (Alex: the archive is for ever) */
   const askDelete = (ids) => {
@@ -794,7 +814,7 @@ export default function MailArchive() {
   const pick = (key) => { setAt(key); setF((o) => ({ ...o, year: '' })); setOpen(null) }
   const fold = (k) => setUnfold((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x })
   const working = jobs.filter((j) => j.state !== 'done')
-  const gone = (id) => dropRows([id])
+  const gone = (id) => { dropRows([id]); reloadYears(); reloadSenders() }
   const selIds = [...sel]
   const allSeen = picked.length > 0 && picked.every((r) => r.seen)
   const allFlagged = picked.length > 0 && picked.every((r) => r.flagged)
@@ -894,7 +914,8 @@ export default function MailArchive() {
       </div>
       {(pickOn || f.from) && (
         <div className="ma-chipline">
-          {f.from ? <span className="ma-fchip">All mail with <b>{fromName || f.from}</b><button type="button" aria-label="Back to the list" onClick={() => { set({ from: '' }); setPickOn(false) }}>×</button></span>
+          {f.from ? <><span className="ma-fchip">All mail with <b>{fromName || f.from}</b><button type="button" aria-label="Back to the list" onClick={() => { set({ from: '' }); setPickOn(false) }}>×</button></span>
+            {total > 0 && <button type="button" className={`ma-delall ${allSure ? 'sure' : ''}`} onClick={deleteAll} onBlur={() => setAllSure(0)}>{FI.trash}{allSure === 0 ? `Delete all ${total.toLocaleString('en-GB')}` : allSure === 1 ? `Delete ${total.toLocaleString('en-GB')} for ever?` : 'Yes, delete them'}</button>}</>
             : <span className="ma-hint">Pick a message: shows all mail with its sender</span>}
         </div>
       )}
