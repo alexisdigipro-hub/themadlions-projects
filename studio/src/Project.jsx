@@ -38,6 +38,29 @@ function MobileTabs({ id, onPick }) {
   )
 }
 
+/* What the project already holds for a tool that is still to come: a first look at the data it will work on */
+const eur = (v) => `€${Number(v || 0).toLocaleString('en-GB')}`
+function Peek({ tool, project }) {
+  const rows = {
+    script: (project.scenes || []).map((s) => [s.num, s.heading, s.summary]),
+    shots: (project.scenes || []).map((s) => [s.num, s.heading, 'Shots to plan']),
+    board: (project.scenes || []).map((s) => [s.num, s.heading, 'Frames to draw']),
+    lights: (project.locations || []).map((l, i) => [String(i + 1), l.name, 'Floor plan to draw']),
+    ordino: [...(project.shootDays || []).map((d, i) => [`D${i + 1}`, fmtDate(d.date), 'Shoot day']), ...(project.crew || []).map((c) => ['', c.name, c.role]), ...(project.cast || []).map((c) => ['', c.name, c.role])],
+    budget: (project.budget?.lines || []).map((l, i) => [String(i + 1), l.label, eur(l.amount)]),
+  }[tool] || []
+  if (!rows.length) return null
+  const total = tool === 'budget' ? (project.budget?.lines || []).reduce((a, l) => a + Number(l.amount || 0), 0) : null
+  return (
+    <div className="rs-peek">
+      {rows.map(([a, b, c], i) => (
+        <div key={i} className="rs-peek-row"><span className="rs-peek-n">{a}</span><b>{b}</b><span className="rs-peek-c">{c}</span></div>
+      ))}
+      {total != null && <div className="rs-peek-row rs-peek-total"><span className="rs-peek-n" /><b>Total</b><span className="rs-peek-c">{eur(total)}</span></div>}
+    </div>
+  )
+}
+
 export default function Project() {
   const { id, tab } = useParams()
   const { projects } = useStudio()
@@ -47,7 +70,9 @@ export default function Project() {
   if (!project) return <Navigate to="/" replace />
   if (!tab) return <Navigate to={`/p/${id}/${TOOLS[0].id}`} replace />
   const tool = TOOLS.find((t) => t.id === tab) || TOOLS[0]
-  const facts = [project.category, project.status === 'Delivered' && 'Delivered', project.client, project.startDate && `Shoot ${fmtDate(project.startDate)}`].filter(Boolean).join(' · ')
+  const n = (k) => (project[k] || []).length
+  const facts = [project.category, project.status === 'Delivered' && 'Delivered', project.client, project.startDate && `Shoot ${fmtDate(project.startDate)}`,
+    n('scenes') && `${n('scenes')} scenes`, n('shootDays') && `${n('shootDays')} shoot days`, n('crew') && `${n('crew')} crew`].filter(Boolean).join(' · ')
   return (
     <div className="project rs-project">
       {!mobile && (
@@ -87,6 +112,7 @@ export default function Project() {
             <span className="rs-soon-ico">{tool.icon}</span>
             <h2>{tool.label}</h2>
             <p>{tool.says}</p>
+            <Peek tool={tool.id} project={project} />
             <small>Comes into RoarSet in the next steps.</small>
           </section>
         </div>
