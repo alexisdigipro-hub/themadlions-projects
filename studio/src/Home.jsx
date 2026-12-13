@@ -10,6 +10,7 @@ import { useStudio } from './store.jsx'
 import { CATEGORIES, emptyProject, planOf, seatsOf, uid } from './data.js'
 import { PlanPicker, Wordmark } from './Login.jsx'
 import { sampleProjects } from './samples.js'
+import { CoverFramer, loadSource } from './Cover.jsx'
 
 const fmtDate = (iso) => { try { return new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) } catch { return iso } }
 export const initialsOf = (name) => (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()
@@ -92,21 +93,6 @@ function GlassPick({ value, options, onChange }) {
   )
 }
 
-// a picture made square (centre crop) and small, kept in the project itself
-const squareCover = (file) => new Promise((res, rej) => {
-  const img = new Image()
-  img.onload = () => {
-    const s = Math.min(img.naturalWidth, img.naturalHeight)
-    const c = document.createElement('canvas')
-    c.width = c.height = 640
-    c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 640, 640)
-    URL.revokeObjectURL(img.src)
-    res(c.toDataURL('image/jpeg', 0.84))
-  }
-  img.onerror = rej
-  img.src = URL.createObjectURL(file)
-})
-
 function ProjectForm({ value, onChange }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value })
   const parts = nameParts(value)
@@ -125,11 +111,16 @@ function ProjectForm({ value, onChange }) {
     return () => ro.disconnect()
   }, [])
   const delivered = value.status === 'Delivered'
+  const [framing, setFraming] = useState(null)
+  // a cover chosen before framing came in has no picture of its own kept: its square is reframed instead
+  const reframe = () => setFraming({ src: value.coverSrc || value.coverThumb, frame: value.coverSrc ? value.coverFrame : null })
   return (
     <div className="stack pform">
+      {framing && <CoverFramer src={framing.src} frame={framing.frame} onClose={() => setFraming(null)}
+        onDone={(thumb, frame) => { onChange({ ...value, coverThumb: thumb, coverSrc: framing.src, coverFrame: frame }); setFraming(null) }} />}
       <div className="pform-hero" style={ch ? { '--ch': `${ch}px` } : undefined}>
         <div className="pform-cover">
-          <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onChange({ ...value, coverThumb: await squareCover(f) }) }} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFraming({ src: await loadSource(f), frame: null }) }} />
           <button type="button" className="pform-cover-pick" onClick={() => file.current?.click()} title={value.coverThumb ? 'Change the cover' : 'Choose a cover image'}>
             {value.coverThumb ? <img src={value.coverThumb} alt="" /> : (
               <span className="pform-cover-empty">
@@ -140,7 +131,10 @@ function ProjectForm({ value, onChange }) {
           </button>
           {value.coverThumb && (
             <span className="pform-cover-acts">
-              <button type="button" className="pform-ico danger" onClick={() => onChange({ ...value, coverThumb: '' })} title="Remove the cover" aria-label="Remove the cover">
+              <button type="button" className="pform-ico" onClick={reframe} title="Move, scale, reframe" aria-label="Reframe the cover">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>
+              </button>
+              <button type="button" className="pform-ico danger" onClick={() => onChange({ ...value, coverThumb: '', coverSrc: '', coverFrame: null })} title="Remove the cover" aria-label="Remove the cover">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" /></svg>
               </button>
             </span>

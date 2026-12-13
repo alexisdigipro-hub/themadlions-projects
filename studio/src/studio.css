@@ -121,15 +121,26 @@ html.roarset[data-theme][data-theme][data-theme] {
   --mx-frame: rgba(30, 31, 34, .62);
 }
 html.roarset[data-theme][data-theme][data-theme]:not([data-public='1']), html.roarset[data-theme][data-theme][data-theme] body {
-  background:
-    radial-gradient(900px 600px at 15% 10%, rgba(255, 255, 255, .07) 0%, transparent 60%),
-    radial-gradient(800px 600px at 90% 90%, rgba(255, 255, 255, .04) 0%, transparent 60%),
-    linear-gradient(160deg, #141518 0%, #18191d 55%, #121315 100%);
-  background-attachment: fixed;
-  background-size: 100% calc(100% + var(--ios-gap, 0px));
-  background-repeat: no-repeat;
-  background-color: #131416;
+  /* one plain graphite: soft gradients this dark showed rings (banding) on Alex's Mac, 14 Dec */
+  background: #151619;
+  background-image: none;
 }
 html.roarset[data-theme][data-theme][data-theme] body .modal { background-color: rgba(26, 27, 30, .97); }
 html.roarset[data-theme][data-theme][data-theme] body .btn-primary { color: var(--accent-ink); }
 html.roarset .rs-mark b, html.roarset .rs-top-mark b { color: var(--accent); }
+
+/* Frame the cover: a square window over the picture, drag, pinch, scroll or slide to scale */
+.rs-framer { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.rs-framer-box { position: relative; width: min(420px, 100%); aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #0c0c0d; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 24px 60px -24px rgba(0, 0, 0, .8); }
+.rs-framer-box.on { cursor: grabbing; }
+.rs-framer-box img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; will-change: transform; }
+.rs-framer-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background:
+    linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255, 255, 255, .35) calc(33.33% - .5px), rgba(255, 255, 255, .35) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .35) calc(66.66% - .5px), rgba(255, 255, 255, .35) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+    linear-gradient(180deg, transparent calc(33.33% - .5px), rgba(255, 255, 255, .35) calc(33.33% - .5px), rgba(255, 255, 255, .35) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .35) calc(66.66% - .5px), rgba(255, 255, 255, .35) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.rs-framer-box:hover .rs-framer-grid, .rs-framer-box.on .rs-framer-grid { opacity: 1; }
+.rs-framer-zoom { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.rs-framer-zoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.rs-framer-zoom svg:last-child { width: 22px; height: 22px; }
+.rs-framer-zoom .ptile-zoom { width: 240px; }
+.rs-framer-hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
