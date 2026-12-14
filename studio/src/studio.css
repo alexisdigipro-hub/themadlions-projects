@@ -166,3 +166,28 @@ html.roarset .rs-mark b, html.roarset .rs-top-mark b { color: var(--accent); }
   .rs-side .rs-me-link { border: 0; cursor: pointer; font: inherit; }
   .rs-with-side > .rs-content { padding-left: 22px; }
 }
+
+/* Alex, 14 Dec: a bigger side menu, and every frame with the same rounding */
+html.roarset { --rs-r: 24px; }
+html.roarset[data-theme][data-theme] body :is(.rs-side, .rs-top, .proj-top, .rs-soon, .content .panel, .ptile, .pr-row, .modal) { border-radius: var(--rs-r) !important; }
+html.roarset[data-theme][data-theme] body .ptile :is(.ptile-cover, .ptile-cover img) { border-radius: calc(var(--rs-r) - 1px); }
+@media (min-width: 821px) {
+  html.roarset .shell.rs-shell.rs-with-side { grid-template-columns: 300px minmax(0, 1fr); }
+  .rs-side-logo { padding: 26px 24px 20px; }
+  .rs-side-logo small { font-size: 13.5px; }
+  .rs-side .sidenav { padding: 12px; gap: 4px; }
+  .rs-side .sidenav > :is(a, .rs-side-btn) { min-height: 48px; padding: 10px 14px; gap: 13px; font-size: 16px; }
+  .rs-side .nav-ico { width: 22px; }
+  .rs-side .nav-ico svg { width: 21px; height: 21px; }
+  .rs-side .nav-count { font-size: 12.5px; padding: 3px 10px; }
+  .rs-side-section { margin: 20px 14px 8px; font-size: 11.5px; }
+  .rs-side-cover { width: 28px; height: 28px; border-radius: 9px; }
+  html[data-theme][data-theme] body .sidebar.rs-side .me-card { margin: auto 12px 12px; padding: 8px; }
+  html[data-theme][data-theme] body .sidebar.rs-side .me-card .me-ava, html[data-theme][data-theme] body .sidebar.rs-side .me-card .me-out { width: 42px; height: 42px; }
+  html[data-theme][data-theme] body .sidebar.rs-side .me-card .me-text b { font-size: 15px; }
+  html[data-theme][data-theme] body .sidebar.rs-side .me-card .me-text small { font-size: 12.5px; }
+}
+@media (min-width: 821px) {
+  html.roarset body .rs-with-side .rs-top .toolbar-actions .input.search { flex: 0 0 104px !important; width: 104px !important; min-width: 0; }
+  .rs-with-side .rs-top .team-strip-row { gap: 10px; }
+}

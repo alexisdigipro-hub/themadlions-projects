@@ -9,7 +9,6 @@ import { slideOut, stillMotion } from '../../src/lib/glide.js'
 import { useStudio } from './store.jsx'
 import { CATEGORIES, emptyProject, planOf, seatsOf, uid } from './data.js'
 import { PlanPicker, Wordmark } from './Login.jsx'
-import { sampleProjects } from './samples.js'
 import { CoverFramer, loadSource } from './Cover.jsx'
 
 const fmtDate = (iso) => { try { return new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) } catch { return iso } }
@@ -227,7 +226,7 @@ export function StudioWindow({ open, onClose }) {
   )
 }
 
-function AccountMenu({ onStudio, onSamples }) {
+function AccountMenu({ onStudio }) {
   const { user, signOut } = useStudio()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
@@ -247,7 +246,6 @@ function AccountMenu({ onStudio, onSamples }) {
         <div className="pm-list rs-account-list" role="menu">
           <div className="rs-account-who"><b>{user?.name}</b><small>{user?.email}</small></div>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); onStudio() }}><span>Studio, plan and people</span></button>
-          <button type="button" role="menuitem" onClick={() => { setOpen(false); onSamples() }}><span>Add 5 sample projects</span></button>
           <button type="button" role="menuitem" onClick={async () => { await signOut(); nav('/login') }}><span>Sign out</span></button>
         </div>
       )}
@@ -334,13 +332,6 @@ export default function Home() {
 
   const fresh = () => ({ ...emptyProject(), isNew: true })
   // five full projects to look around with (Alex, 14 Dec): scenes, shoot days, crew, cast, places, budget
-  const addSamples = async () => {
-    try {
-      for (const p of sampleProjects()) await saveProject(p)
-      setMode('active'); setFilter('All'); setQ('')
-      toast('5 sample projects added', 'ok')
-    } catch (e) { toast(`Could not add them: ${e.message}`, 'error') }
-  }
   const save = async () => {
     if (!draft.title.trim()) return toast('Give the project a title.', 'error')
     const { isNew, ...p } = draft
@@ -454,7 +445,7 @@ export default function Home() {
       {mobile && (
         <header className="rs-mtop">
           <Wordmark small />
-          <AccountMenu onStudio={() => setStudioOpen(true)} onSamples={addSamples} />
+          <AccountMenu onStudio={() => setStudioOpen(true)} />
         </header>
       )}
       <section className={`panel team-strip-panel rs-top${mobile ? (teamOpen ? ' team-open' : ' team-dots') : ''}`}>
@@ -483,7 +474,7 @@ export default function Home() {
           {shown.length === 0 ? (
             <Empty
               title={searching ? 'Nothing matches' : showDelivered ? 'No delivered projects here' : all.length ? 'Nothing matches' : 'No projects yet'}
-              action={canEdit && !all.length && <span className="rs-empty-acts"><Button variant="primary" onClick={() => setDraft(fresh())}>Create the first project</Button><Button variant="ghost" onClick={addSamples}>Add 5 sample projects</Button></span>}
+              action={canEdit && !all.length && <span className="rs-empty-acts"><Button variant="primary" onClick={() => setDraft(fresh())}>Create the first project</Button></span>}
             >
               {searching ? 'No project, live or delivered, has that in its name, client or category.' : showDelivered ? 'A project moves here when its status is set to Delivered.' : all.length ? 'Try another category or search term.' : 'A project holds its script, shot list, storyboard, light plan, ordino and budget.'}
             </Empty>
