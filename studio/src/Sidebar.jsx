@@ -5,10 +5,8 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../src/components/icons.jsx'
 import { useStudio } from './store.jsx'
-import { useToast } from './ui.jsx'
 import { StudioWindow } from './Home.jsx'
 import { Wordmark } from './Login.jsx'
-import { sampleProjects } from './samples.js'
 import { planOf } from './data.js'
 
 const initialsOf = (s = '') => String(s).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || '?'
@@ -16,10 +14,9 @@ const RECENT = 'rs_recent'
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]') } catch { return [] } }
 
 export default function Sidebar() {
-  const { studio, members, projects, user, me, signOut, saveProject } = useStudio()
+  const { studio, members, projects, user, me, signOut } = useStudio()
   const { pathname } = useLocation()
   const nav = useNavigate()
-  const toast = useToast()
   const [studioOpen, setStudioOpen] = useState(false)
   const [recent, setRecent] = useState(readRecent)
 
@@ -35,13 +32,6 @@ export default function Sidebar() {
   }, [openId])
   const shown = recent.map((id) => projects.find((p) => p.id === id)).filter(Boolean).slice(0, 5)
 
-  const addSamples = async () => {
-    try {
-      for (const p of sampleProjects()) await saveProject(p)
-      toast('5 sample projects added', 'ok')
-      nav('/')
-    } catch (e) { toast(`Could not add them: ${e.message}`, 'error') }
-  }
   const people = members.filter((m) => m.status !== 'removed').length
 
   return (
@@ -74,12 +64,6 @@ export default function Sidebar() {
           <span className="nav-label">Plan</span>
           <span className="nav-count">{planOf(studio?.plan).name}</span>
         </button>
-        {(me?.role === 'owner' || me?.role === 'admin') && (
-          <button type="button" className="rs-side-btn" onClick={addSamples}>
-            <span className="nav-ico">{Icon.archive?.()}</span>
-            <span className="nav-label">Sample projects</span>
-          </button>
-        )}
       </nav>
       <div className="sidebar-foot me-card">
         <button type="button" className="user-chip me-link rs-me-link" title={user?.email || ''} onClick={() => setStudioOpen(true)}>
