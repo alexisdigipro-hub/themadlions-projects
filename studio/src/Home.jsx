@@ -169,7 +169,7 @@ function ProjectForm({ value, onChange }) {
 }
 
 /* The studio: its plan and seats, the people in it, invite by email (the payer, or an admin, only) */
-function StudioWindow({ open, onClose }) {
+export function StudioWindow({ open, onClose }) {
   const { studio, members, me, invite, removeMember, setPlan, renameStudio, backend } = useStudio()
   const toast = useToast()
   const [email, setEmail] = useState('')
@@ -426,7 +426,6 @@ export default function Home() {
       )}
       <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="input search" />
       {canEdit && <span className="home-new"><Act icon="plus" label="New project" main onClick={() => setDraft(fresh())} /></span>}
-      {!mobile && <AccountMenu onStudio={() => setStudioOpen(true)} onSamples={addSamples} />}
     </div>
   )
   const categoryChips = (
@@ -461,7 +460,6 @@ export default function Home() {
       <section className={`panel team-strip-panel rs-top${mobile ? (teamOpen ? ' team-open' : ' team-dots') : ''}`}>
         <div className="team-strip-head muted small" />
         <div className="team-strip-row">
-          {!mobile && <span className="rs-top-mark" title={studio?.name}><Wordmark small /><small>{studio?.name}</small></span>}
           <div className={`team-strip${mobile && teamOpen ? ' all' : ''}`} onClick={mobile && !teamOpen ? (e) => { e.preventDefault(); flipTeam() } : undefined}>
             {team.map((m) => (
               <button type="button" key={m.id} className="team-chip rs-chip" title={`${m.name || m.email}${m.userId === user?.id ? ' · you' : ''}`} onClick={() => (!mobile || teamOpen) && setStudioOpen(true)}>
