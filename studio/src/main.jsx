@@ -7,11 +7,12 @@ import '../../src/styles.css'
 import './studio.css'
 import { applyThemeChoice, DEFAULT_THEME } from '../../src/lib/skin.js'
 import { installGlassTabs } from '../../src/lib/glide.js'
-import { ToastProvider } from './ui.jsx'
+import { ToastProvider, useIsMobile } from './ui.jsx'
 import { StudioProvider, useStudio } from './store.jsx'
 import Login from './Login.jsx'
 import Home from './Home.jsx'
 import Project from './Project.jsx'
+import Sidebar from './Sidebar.jsx'
 
 try {
   applyThemeChoice(DEFAULT_THEME)
@@ -43,8 +44,10 @@ function Gate({ children }) {
 }
 
 function Shell({ children }) {
+  const mobile = useIsMobile()
   return (
-    <div className="shell rs-shell">
+    <div className={`shell rs-shell${mobile ? '' : ' rs-with-side'}`}>
+      {!mobile && <Sidebar />}
       <main className="content rs-content">{children}</main>
     </div>
   )
