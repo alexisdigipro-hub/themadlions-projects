@@ -191,3 +191,8 @@ html.roarset[data-theme][data-theme] body .ptile :is(.ptile-cover, .ptile-cover 
   html.roarset body .rs-with-side .rs-top .toolbar-actions .input.search { flex: 0 0 104px !important; width: 104px !important; min-width: 0; }
   .rs-with-side .rs-top .team-strip-row { gap: 10px; }
 }
+/* Alex, 14 Dec: on a computer you are already at the foot of the side menu, so no face in the top row */
+@media (min-width: 821px) {
+  html.roarset .rs-with-side .rs-top .team-strip { display: none; }
+  html.roarset body .rs-with-side .rs-top .toolbar-actions .input.search { flex: 0 0 180px !important; width: 180px !important; }
+}
