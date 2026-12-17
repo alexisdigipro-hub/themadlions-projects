@@ -34,7 +34,13 @@ export function useDragOrder(ids, onDrop) {
   const dropRef = useRef(onDrop)
   dropRef.current = onDrop
 
-  const base = ids
+  // after a drop the new order is held until the list given back has it, so the rows never jump back to the old
+  // order for a moment and then forward (Alex, 17 Dec 2026: "when I let go it kicks")
+  const [held, setHeld] = useState(null)
+  const base = held && held.join('|') !== ids.join('|') && held.length === ids.length && held.every((x) => ids.includes(x)) ? held : ids
+  if (held && base === ids) queueMicrotask(() => setHeld(null))
+  // never hold it for good: if the list does not come back with it (a save that failed), its own order wins
+  useLayoutEffect(() => { if (!held) return undefined; const t = setTimeout(() => setHeld(null), 2500); return () => clearTimeout(t) }, [held])
   const from = drag ? base.indexOf(drag.id) : -1
   const order = drag && from >= 0 ? move(base, from, drag.to) : base
   const orderRef = useRef(order)
@@ -67,9 +73,35 @@ export function useDragOrder(ids, onDrop) {
   const start = (id) => (e) => {
     if (e.button > 0) return // right click, or a mouse button that is not the first
     e.preventDefault()
+    begin(id, e.clientY)
+  }
+  /* the whole row can be picked up (Alex, 17 Dec 2026: he drags by the name, which made the browser drag the
+     selected text instead): a press on the row arms, 6px of movement starts the drag, a press that does not
+     move stays a click; buttons, fields and links in the row keep their own press */
+  const arm = (id) => (e) => {
+    if (e.button > 0 || live.current) return
+    if (e.target.closest?.('button, a, input, select, textarea, label, [contenteditable]')) return
+    if (e.pointerType === 'touch') return // on a phone a finger scrolls; the handle drags
+    const x0 = e.clientX, y0 = e.clientY
+    const mv = (ev) => {
+      if (Math.abs(ev.clientY - y0) + Math.abs(ev.clientX - x0) < 6) return
+      off()
+      window.getSelection?.()?.removeAllRanges()
+      // the click that ends this press must not open the line
+      const eat = (c) => { c.stopPropagation(); c.preventDefault() }
+      window.addEventListener('click', eat, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 600)
+      begin(id, y0)
+      window.dispatchEvent(new PointerEvent('pointermove', { clientX: ev.clientX, clientY: ev.clientY }))
+    }
+    const off = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', off) }
+    window.addEventListener('pointermove', mv)
+    window.addEventListener('pointerup', off)
+  }
+  const begin = (id, y) => {
     const el = rows.current[id]
     if (!el) return
-    live.current = { id, to: baseRef.current.indexOf(id), y0: e.clientY, top0: el.getBoundingClientRect().top, tx: 0, el, lastY: e.clientY }
+    live.current = { id, to: baseRef.current.indexOf(id), y0: y, top0: el.getBoundingClientRect().top, tx: 0, el, lastY: y }
     el.style.transition = 'none'
     document.documentElement.classList.add('row-dragging')
     setDrag({ id, to: live.current.to })
@@ -103,7 +135,7 @@ export function useDragOrder(ids, onDrop) {
       const d = live.current
       live.current = null
       if (d?.el) {
-        d.el.style.transition = 'transform .28s cubic-bezier(.25, 1.3, .45, 1)'
+        d.el.style.transition = 'transform .24s cubic-bezier(.2, .85, .25, 1)'
         d.el.style.transform = ''
         setTimeout(() => { if (d.el && !live.current) d.el.style.transition = '' }, 320)
       }
@@ -111,7 +143,7 @@ export function useDragOrder(ids, onDrop) {
       if (!ok || !d) return
       const b = baseRef.current
       const next = move(b, b.indexOf(d.id), d.to)
-      if (next.some((x, i) => x !== b[i])) dropRef.current(next)
+      if (next.some((x, i) => x !== b[i])) { setHeld(next); dropRef.current(next) }
     }
     const up = end(true)
     const cancel = end(false)
@@ -125,6 +157,8 @@ export function useDragOrder(ids, onDrop) {
     order,
     dragId: drag?.id || '',
     rowRef: (id) => (el) => { if (el) rows.current[id] = el; else delete rows.current[id] },
+    // the props for the row itself: picked up anywhere with a mouse, no native text or row dragging
+    rowBind: (id) => ({ onPointerDown: arm(id), onDragStart: (e) => e.preventDefault() }),
     bind: (id) => ({
       onPointerDown: start(id),
       // or the browser scrolls the page instead of letting the row be dragged on a phone
