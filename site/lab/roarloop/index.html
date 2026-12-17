@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https://naibamqexcqnqhbbqafa.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="description" content="RoarLoop: drop a picture and it becomes a seamless animated loop. Two hundred and thirty-three effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.">
+<link rel="canonical" href="https://themadlions.com/lab/roarloop/">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta property="og:title" content="RoarLoop · The Mad Lions Lab">
+<meta property="og:description" content="Drop a picture, get a seamless animated loop.">
+<title>RoarLoop</title>
+<link rel="stylesheet" href="app.css?v=9">
+<!--seo:app--><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RoarLoop","url":"https://themadlions.com/lab/roarloop/","description":"RoarLoop: drop a picture and it becomes a seamless animated loop. Two hundred and thirty-three effects that stack one on top of the other, a beat you set in BPM, a full colour grade, any format for Reels, TikTok, YouTube and Spotify Canvas, saved as an MP4 up to 4K. It runs in the browser and the picture never leaves your computer.","applicationCategory":"MultimediaApplication","operatingSystem":"Web","image":"https://themadlions.com/lab/roarloop.jpg","screenshot":"https://themadlions.com/lab/roarloop.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"inLanguage":["en","el"],"author":{"@id":"https://themadlions.com/#org"},"publisher":{"@type":"Organization","@id":"https://themadlions.com/#org","name":"The Mad Lions","url":"https://themadlions.com/"}}</script><!--/seo:app-->
+<!--seo:crumbs--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"The Mad Lions","item":"https://themadlions.com/"},{"@type":"ListItem","position":2,"name":"Lab","item":"https://themadlions.com/lab/"},{"@type":"ListItem","position":3,"name":"RoarLoop","item":"https://themadlions.com/lab/roarloop/"}]}]}</script><!--/seo:crumbs-->
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="../" aria-label="The Mad Lions Lab">ROAR<b>LOOP</b></a>
+    <span class="tag" data-t="tag">A picture in, a loop out.</span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="surprise" type="button" data-t="surprise">Surprise me</button>
+    <button class="btn ghost" id="reset" type="button" data-t="reset">Reset</button>
+    <button class="btn ghost" id="lang" type="button" aria-label="Language">EL</button>
+    <button class="btn" id="open" type="button" data-t="open">Choose a picture</button>
+    <input id="file" type="file" accept="image/*" hidden>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stage">
+      <div class="frame" id="frame">
+        <canvas id="view" width="16" height="16"></canvas>
+        <button class="hint" id="hint" type="button" data-t="hint">Drop a picture here, or choose one</button>
+      </div>
+      <div class="transport">
+        <button class="play" id="play" type="button" aria-label="Play or pause">
+          <svg id="icoPause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          <svg id="icoPlay" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 5l11 7-11 7z"/></svg>
+        </button>
+        <div class="track" id="track" role="slider" aria-label="Position in the loop" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="fill"></i></div>
+        <span class="time" id="time">0.0 / 6.0 s</span>
+      </div>
+      <div class="drop" id="drop" hidden><span data-t="drop">Drop the picture</span></div>
+    </section>
+
+    <aside class="panel">
+      <details class="sec" open>
+        <summary data-t="fx">Effect</summary>
+        <p class="lead" data-t="stack">Effects, one on top of the other</p>
+        <div class="stack" id="stack"></div>
+        <button class="btn ghost wide" id="layOff" type="button" data-t="off" hidden>Take this one off</button>
+        <input class="find" id="find" type="search" placeholder="Find an effect by name" autocomplete="off" spellcheck="false">
+        <div class="cats" id="cats"></div>
+        <div class="scenes" id="scenes"></div>
+      </details>
+
+      <details class="sec" open>
+        <summary data-t="fxset">This effect</summary>
+        <div id="g-fx"></div>
+        <div class="pair"><span class="lbl" data-t="speed">Speed</span><div id="speed"></div></div>
+        <div id="rev"></div>
+        <div class="pair"><span class="lbl" data-t="mod">Strength over the loop</span><div id="mod"></div></div>
+        <div class="pair"><span class="lbl" data-t="blend">Blend with what is under it</span><div id="blend"></div></div>
+        <div class="pair"><span class="lbl" data-t="mask">Where it shows</span><div id="mask"></div></div>
+        <div id="g-fxm"></div>
+      </details>
+
+      <details class="sec" open>
+        <summary data-t="col">Colour</summary>
+        <span class="lbl" data-t="grades">Ready grades</span>
+        <div class="cats grades" id="grades"></div>
+        <div id="g-col"></div>
+        <div class="pair"><span class="lbl" data-t="cyc">Hue turns per loop</span><div id="cyc"></div></div>
+        <div id="inv"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="tone">Tint</summary>
+        <div id="g-tone"></div>
+        <div id="czc"></div>
+        <div id="shc"></div>
+        <div id="hic"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="beat">Beat</summary>
+        <div class="pair"><span class="lbl" data-t="bn">Beats per loop</span><div id="bn"></div></div>
+        <div id="g-beat"></div>
+        <div id="bhue"></div>
+        <div id="binv"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="cam">Camera</summary>
+        <div id="g-cam"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="fin">Finish</summary>
+        <div id="g-fin"></div>
+        <div class="pair"><span class="lbl" data-t="sym">Symmetry</span><div id="sym"></div></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="pic">Picture</summary>
+        <div id="g-pic"></div>
+        <div id="flip"></div>
+        <div class="pair"><span class="lbl" data-t="edge">Past the edges</span><div id="edge"></div></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="cen">Centre</summary>
+        <div id="g-cen"></div>
+        <p class="lead" data-t="cenhint">Or drag on the picture to move the centre of the effect.</p>
+      </details>
+
+      <details class="sec" open>
+        <summary data-t="loop">Loop</summary>
+        <div id="len"></div>
+        <div class="nums">
+          <label><span data-t="secs">Seconds</span><input id="secs" type="number" min="0.5" max="30" step="0.1" value="6" inputmode="decimal"></label>
+          <label><span data-t="bpm">BPM</span><input id="bpm" type="number" min="40" max="240" step="1" placeholder="120" inputmode="numeric"></label>
+          <div><span class="lbl" data-t="beats">Beats</span><div id="beatsN"></div></div>
+        </div>
+        <p class="lead" data-t="bpmhint">With a BPM the loop lasts exactly that many beats of your track.</p>
+        <div id="bounce"></div>
+      </details>
+
+      <details class="sec" open>
+        <summary data-t="format">Format</summary>
+        <div id="fmt"></div>
+      </details>
+
+      <details class="sec">
+        <summary data-t="looks">Looks</summary>
+        <div class="looks" id="looks"></div>
+        <button class="btn ghost wide" id="keep" type="button" data-t="keep">Keep this look</button>
+      </details>
+
+      <details class="sec" open>
+        <summary data-t="save">Save</summary>
+        <div id="q"></div>
+        <div class="row">
+          <div id="fps"></div>
+          <div id="rep"></div>
+        </div>
+        <div id="hq"></div>
+        <p class="note" id="outNote"></p>
+        <button class="btn big" id="export" type="button" data-t="export">Save the loop as MP4</button>
+        <button class="btn ghost wide" id="still" type="button" data-t="still">Save this frame</button>
+        <div class="prog" id="prog" hidden><i id="progFill"></i></div>
+        <p class="status" id="status" role="status"></p>
+        <a class="btn ghost wide" id="again" hidden data-t="again">Download again</a>
+      </details>
+
+      <p class="foot" data-t="foot">Everything happens in this browser. The picture is never uploaded.</p>
+    </aside>
+  </main>
+</div>
+<script src="mp4-muxer.js"></script>
+<script src="scenes.js?v=9"></script>
+<script src="app.js?v=8"></script>
+<script src="../../stats.js" defer></script>
+</body></html>

@@ -1,0 +1,1 @@
+import{r as n}from"./client-HCJtgQYH.js";function s(t,e,o){const[r,u]=n.useState(()=>{try{const c=localStorage.getItem(t);if(c!=null&&(!o||o(c)))return c}catch{}return typeof e=="function"?e():e});return n.useEffect(()=>{try{localStorage.setItem(t,r)}catch{}},[t,r]),[r,u]}export{s as u};

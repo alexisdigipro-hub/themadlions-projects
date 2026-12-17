@@ -1,0 +1,1 @@
+function s(r){const t=String(r||"").trim();if(!t)return"#";const e=t.replace(/[\u0000- \u007f-\u009f]+/g,"").match(/^([a-z][a-z0-9+.-]*):/i);return e?/^(https?|mailto|tel)$/i.test(e[1])?t:"#":/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(t)?`https://${t}`:"#"}export{s};
