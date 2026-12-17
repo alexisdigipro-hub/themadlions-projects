@@ -11028,3 +11028,8 @@ html[data-theme][data-theme] body .budget-table tr.dragging .grip-btn { opacity:
 html[data-theme][data-theme] body .budget-table tr.dragging { scale: 1.018; transition-property: scale !important; }
 html[data-theme][data-theme] body .budget-table tr { transition: scale .22s cubic-bezier(.3, 1.4, .5, 1); }
 html[data-theme][data-theme] body .budget-table tr.dragging td { background: color-mix(in srgb, var(--accent) 14%, var(--bg, #15171c)) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* a budget line is picked up anywhere with a mouse: no text selection to drag away (Alex, 17 Dec 2026) */
+@media (pointer: fine) { html[data-theme][data-theme] body .budget-table tr.can-drag td { user-select: none; -webkit-user-select: none; } }
+/* the lifted line settles without a bounce (Alex, 17 Dec 2026: "it kicks when I let go") */
+html[data-theme][data-theme] body .budget-table tr { transition: scale .2s cubic-bezier(.2, .85, .25, 1); }

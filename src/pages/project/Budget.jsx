@@ -240,7 +240,7 @@ function BudgetPage({ slotOver }) {
   // fees stay with the administrators
   const shown = useMemo(() => (admin ? rows : rows.filter((l) => !isFee(l))), [admin, rows])
   const byId = useMemo(() => Object.fromEntries(shown.map((l) => [l.id, l])), [shown])
-  const { order, dragId, rowRef, bind } = useDragOrder(
+  const { order, dragId, rowRef, bind, rowBind } = useDragOrder(
     shown.map((l) => l.id),
     (next) => edit((p) => {
       p.budget = p.budget || { lines: [] }
@@ -418,7 +418,7 @@ function BudgetPage({ slotOver }) {
             </thead>
             <tbody>
               {order.map((id) => byId[id]).filter(Boolean).map((l) => (
-                <tr key={l.id} ref={rowRef(l.id)} className={`${picked.includes(l.id) && payable(l) ? 'picked' : ''}${dragId === l.id ? ' dragging' : ''}`}>
+                <tr key={l.id} ref={rowRef(l.id)} {...(editable ? rowBind(l.id) : {})} className={`${picked.includes(l.id) && payable(l) ? 'picked' : ''}${dragId === l.id ? ' dragging' : ''}${editable ? ' can-drag' : ''}`}>
                   {editable && (
                     <td className="grip no-print">
                       <button type="button" className="grip-btn" aria-label={`Move ${l.description || l.category}`} title="Drag to move this line" {...bind(l.id)}>⠿</button>
