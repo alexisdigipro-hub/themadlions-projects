@@ -264,7 +264,9 @@ function BudgetPage({ slotOver }) {
     const typedJob = (draft.category || '').trim()
     if (['crew', 'cast'].includes(draft.kind) && !draft.category) draft.category = draft.kind === 'cast' ? 'Cast' : CATEGORIES[0] || 'Misc'
     // Alex: crew lines rarely need a description beyond their category, props and gear do. Empty = the category.
-    const description = (draft.description || '').trim() || draft.category
+    // crew and cast have no description of their own: the job is what they do (Alex, 17 Dec 2026: a line showed
+    // "Film Director" left over from the person it was first made for, with no way to see it in Edit)
+    const description = (['crew', 'cast'].includes(draft.kind || kindOf(draft, project.contacts)) ? '' : (draft.description || '').trim()) || draft.category
     if (!description) return toast('Pick a category or describe the line.', 'error')
     if (draft.kind === 'props' && !(draftState.description || '').trim()) return toast('Write what the prop is.', 'error')
     if (draft.kind === 'expense' && !(draftState.description || '').trim()) return toast('Pick the kind of expense.', 'error')
@@ -429,7 +431,7 @@ function BudgetPage({ slotOver }) {
                       const who = payeeOf(l)
                       const what = String(l.description || '').split(' | ')[0].trim()
                       const cat = itemOf(l, project.contacts)
-                      const extra = what && what.toLowerCase() !== cat.trim().toLowerCase() ? what : ''
+                      const extra = what && what.toLowerCase() !== cat.trim().toLowerCase() && !['crew', 'cast'].includes(kindOf(l, project.contacts)) ? what : ''
                       return who
                         ? <>{who}{l.memberId ? ' (team)' : l.contactId ? ` (${contactKind(l.contactId) || 'crew'})` : l.locationId ? ' (location)' : ''}{extra && <div className="muted small">{extra}</div>}</>
                         : <span>{extra}</span>
