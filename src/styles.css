@@ -11015,3 +11015,16 @@ html[data-theme][data-theme] body .ma-side .ma-snd.on { background: color-mix(in
 .ma-delall:hover { background: color-mix(in srgb, #e5483f 22%, transparent); }
 .ma-delall:active { scale: .95; }
 .ma-delall.sure { background: #e5483f; color: #fff; animation: maf-pop .22s cubic-bezier(.3, 1.3, .5, 1); }
+
+/* dragging a budget line, 17 Dec 2026 (Alex: "make it 2026"): the line lifts and follows the pointer, the others slide */
+html.row-dragging, html.row-dragging * { cursor: grabbing !important; user-select: none; }
+html[data-theme][data-theme] body .budget-table tr { will-change: auto; }
+html[data-theme][data-theme] body .budget-table tr.dragging { position: relative; z-index: 5; }
+html[data-theme][data-theme] body .budget-table tr.dragging td { background: color-mix(in srgb, var(--accent) 16%, var(--raised, #1c1d22)); box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .55); }
+html[data-theme][data-theme] body .budget-table tr.dragging td:first-child { box-shadow: inset 3px 0 0 var(--accent), 0 14px 34px -10px rgba(0, 0, 0, .55); }
+html[data-theme][data-theme] body .budget-table .grip-btn { cursor: grab; opacity: .35; transition: opacity .2s, scale .2s cubic-bezier(.3, 1.4, .5, 1); }
+html[data-theme][data-theme] body .budget-table tr:hover .grip-btn { opacity: .9; }
+html[data-theme][data-theme] body .budget-table tr.dragging .grip-btn { opacity: 1; scale: 1.15; color: var(--accent); }
+html[data-theme][data-theme] body .budget-table tr.dragging { scale: 1.018; transition-property: scale !important; }
+html[data-theme][data-theme] body .budget-table tr { transition: scale .22s cubic-bezier(.3, 1.4, .5, 1); }
+html[data-theme][data-theme] body .budget-table tr.dragging td { background: color-mix(in srgb, var(--accent) 14%, var(--bg, #15171c)) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
