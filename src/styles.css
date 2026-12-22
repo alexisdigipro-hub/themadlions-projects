@@ -4427,23 +4427,9 @@ html[data-theme='dark'] [data-chat-theme='gray'] { --accent: #9aa1ab; --accent-i
 
 /* its picture in Settings > Chat */
 
-/* Chat colours: Coral (Alex, 8 Oct, from a light chat design). Always light: a white list with
-   folder tabs as a grey pill track (the picked one a white pill), coral counts; in a conversation
-   a graphite header, the messages on a white sheet with round top corners that rides over it,
-   your messages coral with white text, theirs light grey, round bubbles without tails, and a grey
-   pill to type in with a coral round button. */
-
 /* folder tabs: a grey track, the picked one a white pill */
 
-/* the list's foot: a graphite bar, the picked tab coral */
-
 /* a conversation: graphite header, the messages on a white sheet over it */
-
-/* the pinned message: a coral strip, like the design's "now playing" */
-
-/* bubbles: round, no tails; yours coral, theirs light grey */
-
-/* the box you type in: a grey pill, the paperclip a coral round button */
 
 /* its picture in Settings > Chat */
 
@@ -4459,18 +4445,6 @@ html[data-theme='dark'] [data-chat-theme='gray'] { --accent: #9aa1ab; --accent-i
 .nav-section { display: none; }
 
 /* ---------- colours (everywhere, phone included) ---------- */
-
-html[data-skin='coral'][data-theme][data-accent] {
-  --bg: #fbf1ec; --panel: #ffffff; --raised: #f3f3f5; --line: #ebe5e2; --line-soft: #f2edea;
-  --text: #2b2b30; --muted: #8e8e97; --accent: #f27a54; --accent-ink: #ffffff;
-  --sidebar-bg: #2f3034; --photo-bg: #f0ebe8; --hover-tint: rgba(242, 122, 84, .05);
-  --radius: 12px; --radius-lg: 22px;
-  --skin-grad: linear-gradient(135deg, #f58a64, #ef6a40);
-  --skin-card: #ffffff;
-  --shadow: 0 6px 24px rgba(242, 122, 84, .08), 0 1px 3px rgba(0, 0, 0, .04);
-  --shadow-lg: 0 24px 60px rgba(60, 30, 20, .18);
-}
-html[data-skin='coral'][data-theme] body { background: #fbf1ec; }
 
 /* shared by all four: cards, buttons, inputs, the chat's wallpaper */
 html[data-skin][data-theme] .panel,
@@ -4505,112 +4479,17 @@ html[data-skin][data-theme='dark'] .chat-box[data-bubbles='telegram'] { --wa-in:
   /* Teal slate: a flush graphite sidebar with roomy rows, a lime mark, coloured tiles on the cards */
 
   /* Ember: flush black sidebar, an orange card, underlined tabs, orange and violet tinted cards */
-
-  /* Coral: a floating graphite sidebar with coral pills, round white cards, pill tabs and buttons */
-  html[data-skin='coral'][data-theme] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border: 0; border-radius: 26px; background: #2f3034; color: #f4f4f5; box-shadow: 0 18px 40px rgba(47, 48, 52, .18); }
-  html[data-skin='coral'][data-theme] .logo-text em { color: rgba(255, 255, 255, .55); }
-  html[data-skin='coral'][data-theme] .logo-mark { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(242, 122, 84, .2); }
-  html[data-skin='coral'][data-theme] .sidenav a { color: rgba(255, 255, 255, .72); border-radius: 999px; padding: 10px 14px; }
-  html[data-skin='coral'][data-theme] .sidenav a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
-  html[data-skin='coral'][data-theme] .sidenav a.active { background: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(242, 122, 84, .35); }
-  html[data-skin='coral'][data-theme] .sidenav a .nav-ico { color: rgba(255, 255, 255, .6); }
-  html[data-skin='coral'][data-theme] .sidenav a.active .nav-ico { color: #fff; }
-  html[data-skin='coral'][data-theme] .nav-section { color: rgba(255, 255, 255, .45); }
-  html[data-skin='coral'][data-theme] .sidebar-foot { border-top-color: rgba(255, 255, 255, .08); }
-  html[data-skin='coral'][data-theme] .sidebar-foot .user-chip small { color: rgba(255, 255, 255, .55); }
-  html[data-skin='coral'][data-theme] .sidebar-foot .btn-ghost { background: transparent; border-color: rgba(255, 255, 255, .15); color: #fff; border-radius: 999px; }
-  html[data-skin='coral'][data-theme] .content { padding-top: 28px; }
-
-  html[data-skin='coral'][data-theme] .page-head h1 { font-size: 30px; font-weight: 700; }
-  html[data-skin='coral'][data-theme] .panel, html[data-skin='coral'][data-theme] .stat, html[data-skin='coral'][data-theme] .project-card { border-color: transparent; box-shadow: var(--shadow); }
-  html[data-skin='coral'][data-theme] .btn, html[data-skin='coral'][data-theme] .btn-primary { border-radius: 999px; }
-  html[data-skin='coral'][data-theme] .btn-primary { box-shadow: 0 6px 16px rgba(242, 122, 84, .3); }
-  html[data-skin='coral'][data-theme] .input { background: #f3f3f5; border-color: transparent; }
-  html[data-skin='coral'][data-theme] .tabs { display: inline-flex; max-width: 100%; gap: 2px; padding: 4px; border: 0; border-radius: 999px; background: #f0e9e5; }
-  html[data-skin='coral'][data-theme] .tabs a { border: 0; border-radius: 999px; padding: 7px 14px; margin: 0; }
-  html[data-skin='coral'][data-theme] .tabs a.active { background: #fff; color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
-  html[data-skin='coral'][data-theme] .segmented { border: 0; padding: 3px; border-radius: 999px; background: #f0e9e5; }
-  html[data-skin='coral'][data-theme] .segmented button { border-radius: 999px; }
-  html[data-skin='coral'][data-theme] .segmented button + button { border-left: 0; }
-  html[data-skin='coral'][data-theme] .segmented button.on { background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
-  html[data-skin='coral'][data-theme] .stat:first-child { background: var(--skin-grad); color: #fff; }
-  html[data-skin='coral'][data-theme] .stat:first-child * { color: inherit; }
 }
 
 /* the cards' small icon (Violet night, Teal slate): a rising line */
 html[data-skin] { --skin-stat-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 17 6-6 4 4 8-8'/%3E%3Cpath d='M15 7h6v6'/%3E%3C/svg%3E"); }
 
-/* ---------- the phone: the colours, and Coral's graphite bottom bar ---------- */
-@media (max-width: 820px) {
-  html[data-skin='coral'][data-theme] .tabbar { background: #2f3034; border-top: 0; border-radius: 22px 22px 0 0; }
-  html[data-skin='coral'][data-theme] .tabbar a, html[data-skin='coral'][data-theme] .tabbar button { color: rgba(255, 255, 255, .7); }
-  html[data-skin='coral'][data-theme] .tabbar a.active, html[data-skin='coral'][data-theme] .tabbar button.active { color: var(--accent); }
-  html[data-skin='coral'][data-theme] .sidebar { background: #2f3034; color: #f4f4f5; }
-  html[data-skin='coral'][data-theme] .sidenav a { color: rgba(255, 255, 255, .75); }
-  html[data-skin='coral'][data-theme] .sidenav a.active { background: var(--accent); color: #fff; }
-}
-
 /* Glass (Alex, 8 Oct, from a purple glass login and a silk-wave card): a vivid purple silk
    background, frosted glass for the sidebar, the cards and the top bar (see-through, blurred,
    a bright edge), white text, lavender buttons and inputs drawn as thin glowing outlines.
    Menus and pop-ups keep a solid purple so what sits behind them never shows through. */
-html[data-skin='glass'][data-theme][data-accent] {
-  --bg: #3a0aa0; --panel: #351487; --raised: #43209e; --line: #5f40b8; --line-soft: #4d2ea6;
-  --text: #ffffff; --muted: rgba(236, 228, 255, .72); --accent: #c3a6ff; --accent-ink: #26075f;
-  --sidebar-bg: rgba(53, 20, 135, .94); --photo-bg: #2c0b7c; --hover-tint: rgba(255, 255, 255, .06);
-  --radius: 10px; --radius-lg: 22px;
-  --skin-grad: linear-gradient(180deg, #bda2ff, #8e6af0);
-  --skin-card: rgba(255, 255, 255, .08);
-  --glass-edge: rgba(255, 255, 255, .2);
-  --glass-blur: blur(18px) saturate(140%);
-  --shadow-lg: 0 24px 70px rgba(20, 0, 60, .55);
-}
 /* the backdrop is painted on the page itself (html) as well as body, so the screen never shows black
    past the window's edge on an iPhone's home screen (Alex, 9 Oct); same for Glass dark and Glass light */
-html[data-skin='glass'][data-theme]:not([data-public='1']), html[data-skin='glass'][data-theme] body {
-  background:
-    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, .10) 46%, rgba(255, 255, 255, .02) 52%, transparent 60%),
-    radial-gradient(1100px 650px at 12% 18%, #9a24e0 0%, transparent 58%),
-    radial-gradient(900px 700px at 88% 78%, #6a4ae6 0%, transparent 60%),
-    radial-gradient(700px 500px at 70% 10%, #5b16c9 0%, transparent 60%),
-    linear-gradient(135deg, #6200d0, #4310b0 50%, #2e0a86);
-  background-attachment: fixed;
-}
-html[data-skin='glass'][data-theme] .panel,
-html[data-skin='glass'][data-theme] .stat,
-html[data-skin='glass'][data-theme] .project-card,
-html[data-skin='glass'][data-theme] .fin-card { background: rgba(255, 255, 255, .08); border: 1px solid var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 40px rgba(20, 0, 70, .3); }
-html[data-skin='glass'][data-theme] .input { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .38); color: #fff; }
-html[data-skin='glass'][data-theme] .input:focus { border-color: #d9c8ff; box-shadow: 0 0 0 3px rgba(195, 166, 255, .25); }
-html[data-skin='glass'][data-theme] .btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .25); color: #fff; }
-html[data-skin='glass'][data-theme] .btn-primary { background: var(--skin-grad); border-color: rgba(255, 255, 255, .35); color: #fff; box-shadow: 0 6px 22px rgba(140, 100, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .4); }
-html[data-skin='glass'][data-theme] .btn-ghost { background: transparent; border-color: transparent; }
-html[data-skin='glass'][data-theme] .table th { color: rgba(236, 228, 255, .8); border-bottom-color: rgba(255, 255, 255, .25); }
-html[data-skin='glass'][data-theme] .table td { border-bottom-color: rgba(255, 255, 255, .1); }
-
-html[data-skin='glass'][data-theme] .chat-box[data-bubbles='telegram'] { --wa-in: rgba(255, 255, 255, .14); --wa-out: #8e6af0; --wa-wall: transparent; }
-html[data-skin='glass'][data-theme] .tabbar { background: rgba(53, 20, 135, .82); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-top-color: var(--glass-edge); }
-html[data-skin='glass'][data-theme] .topbar { background: rgba(53, 20, 135, .82); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-
-@media (min-width: 821px) {
-  html[data-skin='glass'][data-theme] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border: 1px solid var(--glass-edge); border-radius: 26px; background: rgba(255, 255, 255, .07); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
-  html[data-skin='glass'][data-theme] .logo-mark { width: 30px; height: 30px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 10px; background: linear-gradient(145deg, rgba(255, 255, 255, .55), rgba(195, 166, 255, .2)); box-shadow: 0 4px 16px rgba(140, 100, 255, .5); }
-  html[data-skin='glass'][data-theme] .sidenav a { border-radius: 12px; padding: 10px 12px; color: rgba(255, 255, 255, .78); }
-  html[data-skin='glass'][data-theme] .sidenav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
-  html[data-skin='glass'][data-theme] .sidenav a.active { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); color: #fff; }
-  html[data-skin='glass'][data-theme] .nav-ico { color: rgba(255, 255, 255, .7); }
-  html[data-skin='glass'][data-theme] .sidenav a.active .nav-ico { color: #fff; }
-  html[data-skin='glass'][data-theme] .sidebar-logo, html[data-skin='glass'][data-theme] .sidebar-foot { border-color: rgba(255, 255, 255, .12); }
-  html[data-skin='glass'][data-theme] .content { padding-top: 28px; }
-
-  html[data-skin='glass'][data-theme] .page-head h1 { font-size: 28px; font-weight: 600; text-shadow: 0 2px 20px rgba(20, 0, 60, .4); }
-  html[data-skin='glass'][data-theme] .tabs { border-bottom: 0; gap: 6px; }
-  html[data-skin='glass'][data-theme] .tabs a { border: 1px solid transparent; border-radius: 12px; margin: 0; padding: 8px 14px; color: rgba(255, 255, 255, .75); }
-  html[data-skin='glass'][data-theme] .tabs a.active { background: rgba(255, 255, 255, .14); border-color: var(--glass-edge); color: #fff; }
-  html[data-skin='glass'][data-theme] .segmented { border-color: var(--glass-edge); border-radius: 12px; background: rgba(255, 255, 255, .05); }
-  html[data-skin='glass'][data-theme] .segmented button + button { border-left-color: var(--glass-edge); }
-  html[data-skin='glass'][data-theme] .segmented button.on { background: rgba(255, 255, 255, .18); color: #fff; }
-}
 
 /* Glass dark and Glass light (Alex, 9 Oct): the frosted-glass idea of Glass in two calmer
    versions for the whole app. Dark: a midnight backdrop with soft blue and teal glows. Light: a
@@ -4618,7 +4497,7 @@ html[data-skin='glass'][data-theme] .topbar { background: rgba(53, 20, 135, .82)
    (Notes, Tasks, the chat) are see-through, blurred glass with a bright edge; menus and pop-ups
    stay solid so nothing behind them shows through. One set of rules for both, driven by the
    --gl-* colours each sets. */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[data-theme][data-accent] {
+html:is([data-skin='glassdark'])[data-theme][data-accent] {
   --bg: #0b1018; --panel: #141b27; --raised: #1b2433; --line: #2b3648; --line-soft: #222c3c;
   --text: #eef3fa; --muted: rgba(214, 224, 238, .66); --accent: #7cc4ff; --accent-ink: #06243d;
   --sidebar-bg: rgba(14, 20, 31, .94); --photo-bg: #121a26; --hover-tint: rgba(255, 255, 255, .06);
@@ -4631,7 +4510,7 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
   --gl-active: rgba(255, 255, 255, .12); --gl-glow: rgba(90, 170, 255, .35);
   --shadow-lg: 0 24px 70px rgba(0, 0, 0, .55);
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[data-theme]:not([data-public='1']), html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[data-theme] body {
+html:is([data-skin='glassdark'])[data-theme]:not([data-public='1']), html:is([data-skin='glassdark'])[data-theme] body {
   background:
     radial-gradient(900px 600px at 10% 12%, rgba(52, 110, 190, .45) 0%, transparent 60%),
     radial-gradient(800px 640px at 92% 85%, rgba(20, 140, 150, .35) 0%, transparent 62%),
@@ -4644,101 +4523,42 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
   background-repeat: no-repeat;
   background-color: #0b1820;
 }
-html[data-skin='glasslight'][data-theme][data-accent] {
-  --bg: #eef1f8; --panel: #f9fafd; --raised: #eef1f7; --line: #d6dbe7; --line-soft: #e3e7f0;
-  --text: #121826; --muted: #5a6478; --accent: #5b5bd6; --accent-ink: #ffffff;
-  --sidebar-bg: rgba(248, 249, 253, .95); --photo-bg: #e7ebf3; --hover-tint: rgba(30, 40, 80, .05);
-  --radius: 10px; --radius-lg: 20px;
-  --skin-grad: linear-gradient(180deg, #7b7bf0, #5450d0);
-  --skin-card: rgba(255, 255, 255, .55);
-  --gl-fill: rgba(255, 255, 255, .55); --gl-fill-2: rgba(255, 255, 255, .72); --gl-edge: rgba(255, 255, 255, .85);
-  --gl-shine: rgba(255, 255, 255, .9); --gl-shadow: 0 12px 34px rgba(60, 70, 120, .12);
-  --gl-blur: blur(22px) saturate(160%); --gl-bar: rgba(248, 249, 253, .78); --gl-input: rgba(255, 255, 255, .7);
-  --gl-active: rgba(255, 255, 255, .9); --gl-glow: rgba(91, 91, 214, .28);
-  --shadow-lg: 0 24px 70px rgba(60, 70, 120, .22);
-}
 /* RoarList (Alex, 27 Oct: "a theme exactly like RoarList"): RoarList's Simba look on the whole hub, built on the
    Glass dark rules (every Glass dark rule also names roarlist). Graphite glass on a dark graphite gradient with a
    soft light from the top, one coral-red accent that glows, the chosen thing lit from inside with a red edge and
    halo, 12px corners, the system font, bold titles. Values from roarlist/renderer/styles.css (:root, body). */
-html[data-skin='roarlist'][data-theme][data-accent] {
-  --bg: #1b1e23; --panel: #2c3139; --raised: #333942; --line: #3a414b; --line-soft: #30363f;
-  --text: #eef0f3; --muted: rgba(214, 220, 228, .58); --accent: #ff6b57; --accent-ink: #ffffff;
-  --sidebar-bg: rgba(58, 64, 74, .55); --photo-bg: #22262c; --hover-tint: rgba(255, 255, 255, .055);
-  --radius: 12px; --radius-lg: 12px;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif;
-  --skin-grad: linear-gradient(180deg, #ff8a78, #ff5a45);
-  --skin-card: rgba(44, 49, 57, .62);
-  --gl-fill: rgba(44, 49, 57, .62); --gl-fill-2: rgba(255, 255, 255, .1); --gl-edge: rgba(255, 255, 255, .1);
-  --gl-shine: rgba(255, 255, 255, .08); --gl-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 30px 70px rgba(0, 0, 0, .45);
-  --gl-blur: blur(26px) saturate(140%); --gl-bar: rgba(40, 45, 53, .8); --gl-input: rgba(0, 0, 0, .2);
-  --gl-active: color-mix(in srgb, #ff6b57 18%, transparent); --gl-glow: color-mix(in srgb, #ff6b57 45%, transparent);
-  --rl-lit-edge: color-mix(in srgb, #ff6b57 60%, transparent); --rl-halo: 0 0 24px color-mix(in srgb, #ff6b57 24%, transparent);
-  --shadow-lg: 0 30px 70px rgba(0, 0, 0, .45);
-}
-html[data-skin='roarlist'][data-theme]:not([data-public='1']), html[data-skin='roarlist'][data-theme] body {
-  background:
-    radial-gradient(520px 420px at 82% 88%, rgba(255, 107, 87, .14) 0%, transparent 70%),
-    radial-gradient(420px 360px at 12% 10%, rgba(255, 255, 255, .05) 0%, transparent 70%),
-    radial-gradient(1200px 700px at 50% -12%, #4b525d 0%, transparent 62%),
-    linear-gradient(180deg, #2b3038 0%, #1c1f24 55%, #15171b 100%);
-  background-attachment: fixed;
-  background-size: 100% calc(100% + var(--ios-gap, 0px));
-  background-repeat: no-repeat;
-  background-color: #15171b;
-}
-html[data-skin='roarlist'][data-theme][data-accent] body { font-family: var(--font); }
 /* the chosen thing, lit from inside: a red tint, a red edge and a halo (RoarList's .project.on) */
-html[data-skin='roarlist'][data-theme][data-accent] :is(.sidenav a.active, .tabs a.active, .segmented button.on) { background: var(--gl-active); box-shadow: inset 0 0 0 1px var(--rl-lit-edge), var(--rl-halo); color: var(--text); }
-html[data-skin='roarlist'][data-theme][data-accent] .sidenav a.active .nav-ico { color: var(--accent); }
-html[data-skin='roarlist'][data-theme][data-accent] :is(h1, h2, .page-head h1) { font-weight: 700; }
-html[data-skin='roarlist'][data-theme][data-accent] .input:focus { border-color: var(--rl-lit-edge); box-shadow: 0 0 0 3px color-mix(in srgb, #ff6b57 22%, transparent); }
-html[data-skin='glasslight'][data-theme]:not([data-public='1']), html[data-skin='glasslight'][data-theme] body {
-  background:
-    radial-gradient(900px 620px at 8% 10%, rgba(196, 181, 253, .55) 0%, transparent 60%),
-    radial-gradient(820px 640px at 95% 90%, rgba(165, 243, 252, .55) 0%, transparent 62%),
-    radial-gradient(700px 520px at 80% 5%, rgba(251, 207, 232, .55) 0%, transparent 60%),
-    linear-gradient(160deg, #f3f4fb 0%, #eef2f8 55%, #f1f0f8 100%);
-  background-attachment: fixed;
-}
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .panel,
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .stat,
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .project-card,
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .fin-card,
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .notes-app,
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-app { background: var(--gl-fill); border: 1px solid var(--gl-edge); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .notes-folders, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-side { background: var(--gl-fill); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .notes-group-card, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-lists, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-smart, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-card { background: var(--gl-fill-2); border-color: var(--gl-edge); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .input { background: var(--gl-input); border-color: var(--gl-edge); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--gl-glow); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .btn { background: var(--gl-fill-2); border-color: var(--gl-edge); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .btn-primary { background: var(--skin-grad); border-color: transparent; color: #fff; box-shadow: 0 6px 20px var(--gl-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .btn-ghost { background: transparent; border-color: transparent; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .table th { color: var(--muted); border-bottom-color: var(--gl-edge); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .table td { border-bottom-color: var(--line-soft); }
+html:is([data-skin='glassdark'])[data-theme] .panel, html:is([data-skin='glassdark'])[data-theme] .stat, html:is([data-skin='glassdark'])[data-theme] .project-card, html:is([data-skin='glassdark'])[data-theme] .fin-card, html:is([data-skin='glassdark'])[data-theme] .notes-app, html:is([data-skin='glassdark'])[data-theme] .rem-app { background: var(--gl-fill); border: 1px solid var(--gl-edge); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
+html:is([data-skin='glassdark'])[data-theme] .notes-folders, html:is([data-skin='glassdark'])[data-theme] .rem-side { background: var(--gl-fill); }
+html:is([data-skin='glassdark'])[data-theme] .notes-group-card, html:is([data-skin='glassdark'])[data-theme] .rem-lists, html:is([data-skin='glassdark'])[data-theme] .rem-smart, html:is([data-skin='glassdark'])[data-theme] .rem-card { background: var(--gl-fill-2); border-color: var(--gl-edge); }
+html:is([data-skin='glassdark'])[data-theme] .input { background: var(--gl-input); border-color: var(--gl-edge); }
+html:is([data-skin='glassdark'])[data-theme] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--gl-glow); }
+html:is([data-skin='glassdark'])[data-theme] .btn { background: var(--gl-fill-2); border-color: var(--gl-edge); }
+html:is([data-skin='glassdark'])[data-theme] .btn-primary { background: var(--skin-grad); border-color: transparent; color: #fff; box-shadow: 0 6px 20px var(--gl-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
+html:is([data-skin='glassdark'])[data-theme] .btn-ghost { background: transparent; border-color: transparent; }
+html:is([data-skin='glassdark'])[data-theme] .table th { color: var(--muted); border-bottom-color: var(--gl-edge); }
+html:is([data-skin='glassdark'])[data-theme] .table td { border-bottom-color: var(--line-soft); }
 
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .tabbar, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .topbar { background: var(--gl-bar); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-color: var(--gl-edge); }
-html:is([data-skin='glasslight'], [data-skin='softlight'])[data-theme] .input, html:is([data-skin='glasslight'], [data-skin='softlight'])[data-theme] .btn:not(.btn-primary):not(.btn-ghost) { border-color: rgba(30, 40, 80, .13); }
-html:is([data-skin='glasslight'], [data-skin='softlight'])[data-theme] .chat-box[data-bubbles='telegram'] { --wa-in: rgba(255, 255, 255, .85); --wa-out: #dcdcff; --wa-wall: transparent; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[data-theme] .chat-box[data-bubbles='telegram'] { --wa-in: rgba(255, 255, 255, .09); --wa-out: #2c5d93; --wa-wall: transparent; }
+html:is([data-skin='glassdark'])[data-theme] .tabbar, html:is([data-skin='glassdark'])[data-theme] .topbar { background: var(--gl-bar); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-color: var(--gl-edge); }
+html:is([data-skin='glassdark'])[data-theme] .chat-box[data-bubbles='telegram'] { --wa-in: rgba(255, 255, 255, .09); --wa-out: #2c5d93; --wa-wall: transparent; }
 
 @media (min-width: 821px) {
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border: 1px solid var(--gl-edge); border-radius: 24px; background: var(--gl-fill); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .logo-mark { border-radius: 10px; box-shadow: 0 4px 16px var(--gl-glow); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a { border-radius: 12px; padding: 10px 12px; color: var(--muted); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a:hover { background: var(--hover-tint); color: var(--text); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a.active { background: var(--gl-active); box-shadow: inset 0 0 0 1px var(--gl-edge), 0 4px 14px rgba(0, 0, 0, .08); color: var(--text); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a.active .nav-ico { color: var(--accent); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidebar-logo, html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidebar-foot { border-color: var(--line-soft); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .content { padding-top: 28px; }
+  html:is([data-skin='glassdark'])[data-theme] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border: 1px solid var(--gl-edge); border-radius: 24px; background: var(--gl-fill); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
+  html:is([data-skin='glassdark'])[data-theme] .logo-mark { border-radius: 10px; box-shadow: 0 4px 16px var(--gl-glow); }
+  html:is([data-skin='glassdark'])[data-theme] .sidenav a { border-radius: 12px; padding: 10px 12px; color: var(--muted); }
+  html:is([data-skin='glassdark'])[data-theme] .sidenav a:hover { background: var(--hover-tint); color: var(--text); }
+  html:is([data-skin='glassdark'])[data-theme] .sidenav a.active { background: var(--gl-active); box-shadow: inset 0 0 0 1px var(--gl-edge), 0 4px 14px rgba(0, 0, 0, .08); color: var(--text); }
+  html:is([data-skin='glassdark'])[data-theme] .sidenav a.active .nav-ico { color: var(--accent); }
+  html:is([data-skin='glassdark'])[data-theme] .sidebar-logo, html:is([data-skin='glassdark'])[data-theme] .sidebar-foot { border-color: var(--line-soft); }
+  html:is([data-skin='glassdark'])[data-theme] .content { padding-top: 28px; }
 
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .page-head h1 { font-size: 28px; font-weight: 600; }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .tabs { border-bottom: 0; gap: 6px; }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .tabs a { border: 1px solid transparent; border-radius: 12px; margin: 0; padding: 8px 14px; color: var(--muted); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .tabs a.active { background: var(--gl-active); border-color: var(--gl-edge); color: var(--text); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .segmented { border-color: var(--gl-edge); border-radius: 12px; background: var(--gl-fill); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .segmented button + button { border-left-color: var(--gl-edge); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .segmented button.on { background: var(--gl-active); color: var(--text); }
+  html:is([data-skin='glassdark'])[data-theme] .page-head h1 { font-size: 28px; font-weight: 600; }
+  html:is([data-skin='glassdark'])[data-theme] .tabs { border-bottom: 0; gap: 6px; }
+  html:is([data-skin='glassdark'])[data-theme] .tabs a { border: 1px solid transparent; border-radius: 12px; margin: 0; padding: 8px 14px; color: var(--muted); }
+  html:is([data-skin='glassdark'])[data-theme] .tabs a.active { background: var(--gl-active); border-color: var(--gl-edge); color: var(--text); }
+  html:is([data-skin='glassdark'])[data-theme] .segmented { border-color: var(--gl-edge); border-radius: 12px; background: var(--gl-fill); }
+  html:is([data-skin='glassdark'])[data-theme] .segmented button + button { border-left-color: var(--gl-edge); }
+  html:is([data-skin='glassdark'])[data-theme] .segmented button.on { background: var(--gl-active); color: var(--text); }
 }
 
 /* Icon sets (Alex, 8 Oct): Thin and Bold are the Classic drawings with another line, Duotone
@@ -5067,7 +4887,7 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
    see-through like the computer's floating one, or the page shows through its words. Nearly solid
    (--sidebar-bg above) and blurred, so it still reads as frosted glass. */
 @media (max-width: 820px) {
-  html:is([data-skin='glass'], [data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .sidebar { background: var(--sidebar-bg); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: 12px 0 40px rgba(0, 0, 0, .35); }
+  html:is([data-skin='glassdark'])[data-theme] .sidebar { background: var(--sidebar-bg); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: 12px 0 40px rgba(0, 0, 0, .35); }
 }
 
 /* ---------- Tasks and Notes on a phone, tidied (Alex, 9 Oct) ----------
@@ -5075,8 +4895,7 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
    and its cards on the page's own width, "‹ Lists" / "‹ Folders" on a line of their own above the
    title, and room between the "+ New…" bar and the bottom menu. */
 @media (max-width: 820px) {
-  .rem-app,
-  html:is([data-skin='glass'], [data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .rem-app { background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .rem-app, html:is([data-skin='glassdark'])[data-theme] .rem-app { background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .rem-main { margin: 0; min-height: calc(100dvh - 200px); }
   .rem-head { flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; padding: 4px 0 12px; }
   .rem-head > .rem-back { flex: 0 0 100%; padding: 0 0 2px; text-align: left; }
@@ -5088,12 +4907,6 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
   .notes-sheet { margin: 0 0 24px; }
   .rem-task, .notes-card { padding: 10px 12px; gap: 12px; }
 }
-
-/* ---------- TML Chat on a phone, laid out like Telegram for iPhone (Alex, 9 Oct) ----------
-   Only the chat's own home-screen app (html.chat-window) on a phone, and only its list: Edit ·
-   Chats · (+ group, new message) in pills, a big round search, the folders as a pill track, rows
-   with a large name and a hairline under the text, and a floating frosted bar at the foot with the
-   unread count on Chats. Colours come from the chat theme, so Coral, Neo and the rest keep theirs. */
 
 /* the floating bar at the foot */
 
@@ -5140,10 +4953,6 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='soft'])[dat
 
 /* TML Chat on a phone: the folder tabs live at the foot, in one frosted dock right over Chats / Calls /
    Notices / Settings, where the thumb is (Alex, 9 Oct). The dock is what sticks to the bottom now. */
-
-/* The box to type in on a phone, like Telegram for iPhone (Alex, 9 Oct): a round glass paperclip, a
-   glass pill reading "Message" with the sticker mark inside on its right, a round glass mic or send.
-   Each piece is frosted, with a fine light edge and a highlight along its top. Coral and Neo keep theirs. */
 
 /* The app on a phone's home screen draws behind the clock and battery (index.html black-translucent,
    Alex, 9 Oct), so whatever sits at the very top keeps clear of them. In a browser tab the inset is 0
@@ -5239,7 +5048,7 @@ html.chat-window, html.chat-window body { height: var(--screen-h, 100%); }
 html[data-theme] body [data-lens='on'] > :is(.on, .active) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 html[data-theme] body .home-toolbar .chips[data-lens='cat'] .chip.on:not(.neg), html[data-theme] body .home-toolbar .chips[data-lens='neg'] .chip.neg.on { background: transparent; border-color: var(--line); color: var(--text); }
 .glass-lens { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 999px; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08)); border: 1px solid rgba(255, 255, 255, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(255, 255, 255, .12), 0 6px 18px rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(4px) saturate(180%); backdrop-filter: blur(4px) saturate(180%); will-change: transform, width; }
-html[data-theme='light'] .glass-lens, html[data-skin='coral'] .glass-lens { background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .35)); border-color: rgba(0, 0, 0, .08); box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(0, 0, 0, .12); }
+html[data-theme='light'] .glass-lens { background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .35)); border-color: rgba(0, 0, 0, .08); box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(0, 0, 0, .12); }
 /* slideOut copies the page under the row into .glide-ghost, which slides out while the new page slides in,
    left or right by where the new item sits in the row */
 .glide-box { position: relative; }
@@ -5710,7 +5519,7 @@ html.sorting, html.sorting * { cursor: grabbing !important; user-select: none !i
   /* the Office tab in the same frame as Tasks and Notes under the tabs (Alex, 10 Oct): the same edge,
      corners, background and height; what does not fit scrolls inside it */
   .office-hub .office.office-frame { height: calc(100dvh - 210px); min-height: 460px; box-sizing: border-box; overflow-y: auto; padding: 20px; border: 1px solid var(--line-soft); border-radius: var(--radius-lg); background: var(--panel); }
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glasslight'], [data-skin='soft'], [data-skin='softlight'])[data-theme] .office-hub .office.office-frame { background: var(--gl-fill); border: 1px solid var(--gl-edge); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
+  html:is([data-skin='glassdark'])[data-theme] .office-hub .office.office-frame { background: var(--gl-fill); border: 1px solid var(--gl-edge); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: inset 0 1px 0 var(--gl-shine), var(--gl-shadow); }
   .office-hub .db-slot .office-tools { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; }
   /* the same glass as the Database's line: ALL / DOCUMENTS / SPREADSHEETS a capsule like the tabs, the
      project picker and the search rounded, all 44px tall */
@@ -6462,18 +6271,7 @@ html[data-theme] body .modal.glass-form.glass-form .btn.btn-primary:hover:not(:d
   html[data-theme] body :is(.home-toolbar, .home-actions) .act.act-main svg { color: var(--accent); }
 }
 
-/* The chat in the Organizer's glass (Alex, 15 Oct: "the chat kicks against the rest", then "the same on the phone"): the
-   list a glass panel, the chosen conversation a soft glass tile instead of a solid colour, rows as rounded
-   tiles without rules, the search, Edit and + as the hub's 44px glass pills, the folders and the foot tabs
-   muted with the chosen one in glass, and in the conversation the head, its round buttons and the
-   message box in the same glass. Every chat colour but Coral, which keeps its own. */
-
 /* the list as a glass panel on a computer; on a phone it fills the screen edge to edge */
-
-/* The chat in the app on a phone laid out like the Organizer (Alex, 15 Oct: "see the differences"): the
-   page's own backdrop behind it, the folders as the full-width glass capsule at the top (like TASKS ·
-   NOTES · OFFICE), then one line with the search and the round Edit, bell and + (the app's top bar
-   already says THEMADLIONS), and every conversation a soft rounded tile with a gap, like a task. */
 
 /* ---------- motion on the phone (Alex, 16 Oct: "magnetic" swipes, more slides, transitions, pops) ----------
    The swipe itself lives in lib/swipeTabs.js; here: a page's entrance, its tiles one after another,
@@ -7482,29 +7280,7 @@ html[data-theme] body .bcat-row { grid-template-columns: 22px minmax(0, 1fr) min
    place and the main action are see-through glass tinted with the accent, an accent edge and a soft accent glow, instead of
    a solid fill or plain grey glass. Only on the RoarList theme (Alex: "only that theme, not all"); the rows of tabs and
    chips keep their sliding glass lens. */
-html[data-skin='roarlist'][data-theme][data-accent] {
-  --lit-ink: color-mix(in srgb, var(--accent) 38%, #fff); --lit-a1: 42%; --lit-a2: 22%; --lit-edge: 62%; --lit-glow: 24%; --lit-shine: rgba(255, 255, 255, .22);
-}
-html[data-skin='roarlist'][data-theme][data-accent] body :is(.sidenav a.active, .tabbar a.active, .tabbar button.active, .btn-primary:not(:disabled), .act.act-main:not(:disabled)) {
-  color: var(--lit-ink);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) var(--lit-a1), transparent), color-mix(in srgb, var(--accent) var(--lit-a2), transparent));
-  border-color: color-mix(in srgb, var(--accent) var(--lit-edge), transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) var(--lit-edge), transparent), inset 0 1px 0 var(--lit-shine), 0 6px 22px color-mix(in srgb, var(--accent) var(--lit-glow), transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5);
-}
-html[data-skin='roarlist'][data-theme][data-accent] body :is(.btn-primary:not(:disabled), .act.act-main:not(:disabled)):hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) calc(var(--lit-a1) + 12%), transparent), color-mix(in srgb, var(--accent) calc(var(--lit-a2) + 10%), transparent));
-  filter: none;
-}
-html[data-skin='roarlist'][data-theme][data-accent] body :is(.sidenav a.active, .tabbar a.active, .tabbar button.active, .act.act-main) :is(.nav-ico, svg) { color: var(--lit-ink); }
 /* Drives' "on one disk only" warning in the same red glass on RoarList (Alex, 27 Oct); "every film has a copy" stays green */
-html[data-skin='roarlist'][data-theme][data-accent] .drv-risk:not(.none) {
-  border-color: color-mix(in srgb, var(--accent) var(--lit-edge), transparent) !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)) !important;
-  box-shadow: inset 0 1px 0 var(--lit-shine), 0 6px 22px color-mix(in srgb, var(--accent) var(--lit-glow), transparent);
-}
-html[data-skin='roarlist'][data-theme][data-accent] .drv-risk.on:not(.none) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)) !important; }
-html[data-skin='roarlist'][data-theme][data-accent] .drv-risk:not(.none) b { color: var(--lit-ink); }
 
 /* The accent you pick wins over the theme's own (Alex, 27 Oct: "I picked another accent and the menu stays red");
    "Theme's own" keeps the theme's colour. --pick is the picked colour (top of this file). */
@@ -7514,14 +7290,6 @@ html[data-skin][data-skin][data-theme][data-accent]:not([data-accent='theme']) {
   --skin-grad: linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--pick) 78%, #fff) 80%, transparent), color-mix(in srgb, var(--pick) 80%, transparent));
   --gl-glow: color-mix(in srgb, var(--pick) 35%, transparent);
 }
-html[data-skin='roarlist'][data-skin][data-theme][data-accent]:not([data-accent='theme']) {
-  --gl-active: color-mix(in srgb, var(--pick) 18%, transparent);
-  --rl-lit-edge: color-mix(in srgb, var(--pick) 60%, transparent);
-  --rl-halo: 0 0 24px color-mix(in srgb, var(--pick) 24%, transparent);
-}
-html[data-skin='roarlist'][data-skin][data-theme][data-accent]:not([data-accent='theme']) .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pick) 22%, transparent); }
-html[data-skin='coral'][data-skin][data-theme][data-accent]:not([data-accent='theme']) { --hover-tint: color-mix(in srgb, var(--pick) 5%, transparent); }
-html[data-skin='coral'][data-skin][data-theme][data-accent]:not([data-accent='theme']) .sidenav a.active { box-shadow: 0 6px 16px color-mix(in srgb, var(--pick) 35%, transparent); }
 .accent-swatches .swatch.theme-own .dot { background: conic-gradient(#ff6b57, #e4c47c, #7fe8c2, #7cc4ff, #b8a7ff, #ff6b57) !important; }
 
 /* Settings and Usage laid out like a board (Alex, 27 Oct: "no alignment anywhere, gaps, chaos"): every tab has a set
@@ -7886,185 +7654,8 @@ html[data-theme] body .overview .progress-facts { column-gap: 22px; }
    at the top left and a shadow at the bottom right, so it rises out of the page; the chosen thing and every field
    pressed in instead (Home's projects stay square, one size: Alex did not want bento sizes there); the Island, a
    black pill at the top centre that grows into a card (components/Island.jsx), and the toasts drop out of it. */
-html[data-skin='soft'][data-theme][data-accent] {
-  --bg: #1c1e25; --panel: #23262e; --raised: #292c35; --line: #363a45; --line-soft: #2d3039;
-  --text: #f3eeec; --muted: rgba(232, 222, 218, .62); --accent: #ff5a3c; --accent-ink: #ffffff;
-  --sidebar-bg: rgba(35, 38, 46, .9); --photo-bg: #1e2027; --hover-tint: rgba(255, 255, 255, .045);
-  --radius: 14px; --radius-lg: 24px;
-  --skin-grad: linear-gradient(135deg, #ff9a3c 0%, #ff5a3c 50%, #e0335e 100%);
-  --skin-card: rgba(35, 38, 46, .76);
-  --neu: rgba(35, 38, 46, .76); --neu-solid: #23262e;
-  --neu-hi: rgba(255, 255, 255, .055); --neu-lo: rgba(0, 0, 0, .5);
-  --neu-up: -6px -6px 16px var(--neu-hi), 10px 12px 26px var(--neu-lo), inset 1px 1px 0 rgba(255, 255, 255, .06);
-  --neu-up-sm: -3px -3px 8px var(--neu-hi), 5px 6px 14px var(--neu-lo), inset 1px 1px 0 rgba(255, 255, 255, .06);
-  --neu-in: inset 4px 4px 10px rgba(0, 0, 0, .45), inset -3px -3px 8px rgba(255, 255, 255, .045);
-  --gl-fill: var(--neu); --gl-fill-2: rgba(44, 47, 56, .82); --gl-edge: rgba(255, 255, 255, .045);
-  --gl-shine: rgba(255, 255, 255, .06); --gl-shadow: -6px -6px 16px var(--neu-hi), 10px 12px 26px var(--neu-lo);
-  --gl-blur: blur(18px) saturate(140%); --gl-bar: rgba(31, 33, 40, .84); --gl-input: rgba(20, 22, 28, .55);
-  --gl-active: rgba(30, 32, 39, .9); --gl-glow: rgba(255, 90, 60, .32);
-  --aur-a: rgba(255, 120, 50, .22); --aur-b: rgba(230, 60, 60, .22); --aur-c: rgba(200, 50, 100, .18);
-  --island: #05060a; --island-ink: #f4f6ff;
-  --shadow-lg: 0 30px 80px rgba(0, 0, 0, .55);
-}
-html[data-skin='softlight'][data-theme][data-accent] {
-  /* a darker, greyer light (Alex, 29 Oct: "the light a darker colour, and all of it a little greyer") */
-  --bg: #cdd1d8; --panel: #d4d8de; --raised: #cbd0d7; --line: #b9bfc8; --line-soft: #c4c9d1;
-  --text: #221d1c; --muted: #66605e; --accent: #e8472a; --accent-ink: #ffffff;
-  --sidebar-bg: rgba(212, 216, 222, .92); --photo-bg: #c6cbd3; --hover-tint: rgba(30, 36, 50, .05);
-  --radius: 14px; --radius-lg: 24px;
-  --skin-grad: linear-gradient(135deg, #f08a3a 0%, #e8472a 50%, #c92f55 100%);
-  --skin-card: rgba(212, 216, 222, .8);
-  --neu: rgba(212, 216, 222, .82); --neu-solid: #d4d8de;
-  --neu-hi: rgba(240, 242, 246, .85); --neu-lo: rgba(120, 128, 142, .55);
-  --neu-up: -7px -7px 16px var(--neu-hi), 9px 11px 24px var(--neu-lo), inset 1px 1px 0 rgba(255, 255, 255, .55);
-  --neu-up-sm: -3px -3px 9px var(--neu-hi), 5px 6px 13px var(--neu-lo), inset 1px 1px 0 rgba(255, 255, 255, .55);
-  --neu-in: inset 4px 4px 10px rgba(120, 128, 142, .55), inset -4px -4px 10px rgba(240, 242, 246, .8);
-  --gl-fill: var(--neu); --gl-fill-2: rgba(216, 220, 226, .9); --gl-edge: rgba(240, 242, 246, .45);
-  --gl-shine: rgba(245, 246, 249, .6); --gl-shadow: -7px -7px 16px var(--neu-hi), 9px 11px 24px var(--neu-lo);
-  --gl-blur: blur(18px) saturate(120%); --gl-bar: rgba(208, 212, 219, .88); --gl-input: rgba(196, 201, 209, .75);
-  --gl-active: rgba(200, 205, 213, .95); --gl-glow: rgba(232, 71, 42, .24);
-  --aur-a: rgba(240, 140, 80, .26); --aur-b: rgba(225, 80, 70, .2); --aur-c: rgba(200, 80, 120, .18);
-  --island: #0b0c12; --island-ink: #f4f6ff;
-  --shadow-lg: 0 30px 70px rgba(60, 66, 80, .3);
-}
 
 /* the backdrop: a mesh of colour on the page, two aurora lights drifting over it */
-html[data-skin='soft'][data-theme]:not([data-public='1']) {
-  background:
-    radial-gradient(60% 55% at 12% 8%, rgba(170, 70, 45, .38) 0%, transparent 70%),
-    radial-gradient(50% 50% at 88% 14%, rgba(150, 45, 60, .32) 0%, transparent 70%),
-    radial-gradient(55% 60% at 80% 92%, rgba(185, 95, 40, .3) 0%, transparent 70%),
-    radial-gradient(45% 45% at 18% 88%, rgba(130, 40, 70, .24) 0%, transparent 70%),
-    linear-gradient(160deg, #181a20 0%, #1c1e25 50%, #191b21 100%);
-  background-attachment: fixed; background-color: #191b21;
-}
-html[data-skin='softlight'][data-theme]:not([data-public='1']) {
-  background:
-    radial-gradient(60% 55% at 10% 8%, rgba(225, 150, 115, .5) 0%, transparent 70%),
-    radial-gradient(50% 50% at 90% 12%, rgba(215, 125, 125, .42) 0%, transparent 70%),
-    radial-gradient(55% 60% at 82% 92%, rgba(230, 170, 110, .45) 0%, transparent 70%),
-    radial-gradient(45% 45% at 15% 90%, rgba(200, 120, 140, .34) 0%, transparent 70%),
-    linear-gradient(160deg, #cfd3da 0%, #cbcfd6 50%, #c8ccd4 100%);
-  background-attachment: fixed; background-color: #cbcfd6;
-}
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) body { background: transparent; }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) body::before,
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) body::after {
-  content: ''; position: fixed; z-index: -1; pointer-events: none; width: 70vmax; height: 70vmax; border-radius: 50%;
-  filter: blur(70px); opacity: .9; will-change: transform;
-}
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) body::before {
-  top: -30vmax; left: -15vmax;
-  background: conic-gradient(from 90deg, var(--aur-a), var(--aur-b), transparent 55%, var(--aur-a));
-  animation: aurora-a 38s ease-in-out infinite alternate;
-}
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) body::after {
-  bottom: -35vmax; right: -20vmax;
-  background: conic-gradient(from 200deg, var(--aur-c), transparent 40%, var(--aur-b), var(--aur-c));
-  animation: aurora-b 46s ease-in-out infinite alternate;
-}
-@keyframes aurora-a { 0% { transform: translate(0, 0) rotate(0deg) scale(1); } 50% { transform: translate(18vw, 10vh) rotate(40deg) scale(1.15); } 100% { transform: translate(34vw, -4vh) rotate(80deg) scale(.95); } }
-@keyframes aurora-b { 0% { transform: translate(0, 0) rotate(0deg) scale(1); } 50% { transform: translate(-22vw, -12vh) rotate(-35deg) scale(1.1); } 100% { transform: translate(-36vw, 6vh) rotate(-70deg) scale(1.2); } }
-@media (prefers-reduced-motion: reduce) {
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] body::before, html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] body::after { animation: none; }
-}
-
-/* Soft UI: surfaces rise out of the page, fields and the chosen thing are pressed in */
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.panel, .stat, .fin-card, .notes-app, .rem-app, .db-card) {
-  border-color: var(--gl-edge); box-shadow: var(--neu-up);
-}
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.btn:not(.btn-ghost), .act, .chip, .lchip, .skin-ico, .pcf-more-btn) {
-  border-color: transparent; box-shadow: var(--neu-up-sm); transition: box-shadow .18s ease, transform .18s ease, color .18s;
-}
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.btn:not(.btn-ghost), .act, .chip, .lchip):hover { transform: translateY(-1px); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.btn:not(.btn-ghost), .act, .chip, .lchip):active { box-shadow: var(--neu-in); transform: none; }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.chip.on, .lchip.on, .act.on, .act.act-sm.on) { background: var(--gl-active); border-color: transparent; box-shadow: var(--neu-in); color: var(--accent); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .btn-primary,
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .act.act-main { background: var(--skin-grad); color: #fff; box-shadow: var(--neu-up-sm), 0 8px 22px var(--gl-glow); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.input, select, textarea, .db-search input) { border-color: transparent; box-shadow: var(--neu-in); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .input:focus { box-shadow: var(--neu-in), 0 0 0 3px var(--gl-glow); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .segmented { border-color: transparent; background: var(--gl-input); box-shadow: var(--neu-in); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .segmented button.on { background: var(--neu-solid); box-shadow: var(--neu-up-sm); color: var(--text); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] :is(.modal, .sheet-card) { border-color: var(--gl-edge); box-shadow: var(--neu-up), var(--shadow-lg); }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .project-grid .project-card { border-color: transparent; box-shadow: var(--neu-up); }
-@media (min-width: 821px) {
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .sidebar { border-color: var(--gl-edge); box-shadow: var(--neu-up); }
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a.active { background: var(--gl-active); box-shadow: var(--neu-in); color: var(--text); }
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .sidenav a.active .nav-ico { color: var(--accent); }
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .logo-mark { background: var(--skin-grad); border: 0; box-shadow: var(--neu-up-sm), 0 0 18px var(--gl-glow); }
-
-  /* Home's projects keep the usual square cards, all one size (Alex, 29 Oct: no bento sizes on the projects) */
-  /* the team's tile, rounder */
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .team-strip-panel { border-radius: 28px; }
-}
-@media (max-width: 820px) {
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .tabbar { box-shadow: var(--neu-up); border-color: var(--gl-edge); }
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .project-grid .project-card { box-shadow: var(--neu-up-sm); }
-}
-
-/* the Island: a black pill at the top centre; it grows into a card on hover or a tap (components/Island.jsx) */
-.island { display: none; }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) .island {
-  display: block; position: fixed; z-index: 900; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
-  color: var(--island-ink); font-size: 13px; -webkit-user-select: none; user-select: none;
-}
-.island-pill {
-  display: flex; align-items: center; gap: 10px; min-width: 150px; max-width: min(92vw, 420px); height: 36px; padding: 0 16px 0 10px; margin: 0 auto;
-  border: 0; border-radius: 999px; background: var(--island); color: inherit; font: inherit; cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .06);
-  transition: width .45s cubic-bezier(.3, 1.3, .5, 1), height .45s cubic-bezier(.3, 1.3, .5, 1), border-radius .45s, transform .2s;
-}
-.island-pill:active { transform: scale(.97); }
-.island-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--skin-grad, var(--accent)); box-shadow: 0 0 12px var(--gl-glow, transparent); animation: island-breathe 3.2s ease-in-out infinite; }
-.island-dot.busy { animation: island-spin 1s linear infinite; background: conic-gradient(var(--accent), transparent 70%); }
-@keyframes island-breathe { 0%, 100% { transform: scale(.82); opacity: .85; } 50% { transform: scale(1); opacity: 1; } }
-@keyframes island-spin { to { transform: rotate(360deg); } }
-.island-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.island-txt small { font-weight: 500; opacity: .62; margin-left: 6px; }
-.island-time { flex: none; font-variant-numeric: tabular-nums; opacity: .8; font-weight: 600; }
-.island-card {
-  position: absolute; top: 0; left: 50%; width: min(92vw, 380px); padding: 16px 16px 14px; border-radius: 30px; background: var(--island);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .07);
-  transform: translateX(-50%) scale(.4, .2); transform-origin: 50% 0; opacity: 0; pointer-events: none;
-  transition: transform .45s cubic-bezier(.3, 1.25, .5, 1), opacity .2s;
-}
-.island.open .island-card { transform: translateX(-50%) scale(1); opacity: 1; pointer-events: auto; }
-.island.open .island-pill { opacity: 0; }
-.island-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.island-head b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.island-head span { opacity: .6; font-size: 12.5px; }
-.island-list { display: grid; gap: 6px; }
-.island-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 16px; background: rgba(255, 255, 255, .06); color: inherit; text-decoration: none; }
-.island-row:hover { background: rgba(255, 255, 255, .11); }
-.island-row i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); box-shadow: 0 0 10px var(--c, var(--accent)); }
-.island-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.island-row small { opacity: .6; font-variant-numeric: tabular-nums; }
-.island-empty { opacity: .6; font-size: 12.5px; padding: 4px 2px 2px; }
-.island-foot { display: flex; gap: 8px; margin-top: 10px; }
-.island-foot a { flex: 1; text-align: center; padding: 9px 0; border-radius: 999px; background: rgba(255, 255, 255, .1); color: inherit; text-decoration: none; font-weight: 600; font-size: 12.5px; }
-.island-foot a:hover { background: rgba(255, 255, 255, .18); }
-/* the toasts come out of the Island */
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .toasts { top: calc(54px + env(safe-area-inset-top, 0px)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); align-items: center; }
-html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .toast { background: var(--island); color: var(--island-ink); border: 0; border-radius: 999px; padding: 10px 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .07); animation: island-toast .5s cubic-bezier(.3, 1.35, .5, 1) both; transform-origin: 50% 0; }
-@keyframes island-toast { from { opacity: 0; transform: translateY(-34px) scale(.5, .3); } to { opacity: 1; transform: none; } }
-@media (min-width: 821px) {
-  /* clear of the Island */
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .content { padding-top: 58px; }
-}
-@media (max-width: 820px) {
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme]:not([data-public='1']) .island { top: calc(6px + env(safe-area-inset-top, 0px)); }
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .island-pill { height: 32px; min-width: 128px; font-size: 12.5px; }
-}
-@media (prefers-reduced-motion: reduce) { .island-dot { animation: none; } .island-card, .island-pill { transition: none; } }
-@media (max-width: 820px) {
-  /* a phone: the Island sits where the name was in the top bar */
-  html:is([data-skin='soft'], [data-skin='softlight'])[data-theme] .topbar-brand { visibility: hidden; }
-}
-/* the Island's dark mode switch (Alex, 29 Oct) */
-.island-mode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
-.island-mode button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; opacity: .62; cursor: pointer; transition: background .2s, opacity .2s; }
-.island-mode button:hover { opacity: 1; }
-.island-mode button.on { opacity: 1; background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
 
 /* ---------- Tablet held upright (Alex, 1 Nov: "on tablets only, the side menu a thin column of icons so the pages show
    whole; turned sideways it can be the normal one") ----------
@@ -8658,7 +8249,7 @@ html[data-theme][data-theme] body .segmented > :is(button, a) + :is(button, a) {
    - CONTROLS (pills, switches, rows of tabs, fields) are glossy: a sheen from the top and a bright top edge.
    - THE CHOSEN item is brighter, clearer glass that catches the light.
    - Text is drawn crisp (grayscale antialiasing), and on sharp screens the hairlines are half a pixel. */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme] {
+html:is([data-skin='glassdark'])[data-theme] {
   --mx-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .055 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --mx-frame: rgba(20, 26, 38, .52);
   --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .065) 0%, rgba(255, 255, 255, .018) 38%, rgba(255, 255, 255, 0) 70%);
@@ -8669,10 +8260,10 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[da
   --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .1) 100%);
   --mx-chosen-edge: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 2px 10px rgba(0, 0, 0, .32);
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme] body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+html:is([data-skin='glassdark'])[data-theme] body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 
 /* frames */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) {
   background-color: var(--mx-frame);
   background-image: var(--mx-grain), var(--mx-light);
   background-repeat: repeat, no-repeat;
@@ -8683,22 +8274,20 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[da
 }
 
 /* controls: pill buttons, switches, rows of tabs, fields */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .add-pill:not(.main), .act:not(.act-main), .row-ico:not(.btn-danger), .segmented, .db-tabs, .tabs.db-tabs, .cal-zoom-btn, input.input, select.input, .input.search),
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .sidebar .me-card {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .add-pill:not(.main), .act:not(.act-main), .row-ico:not(.btn-danger), .segmented, .db-tabs, .tabs.db-tabs, .cal-zoom-btn, input.input, select.input, .input.search), html:is([data-skin='glassdark'])[data-theme][data-theme] body .sidebar .me-card {
   background-image: var(--mx-gloss);
   box-shadow: var(--mx-gloss-edge);
 }
 
 /* the chosen item in a row: brighter glass that catches the light */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today),
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .sidenav a.active {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today), html:is([data-skin='glassdark'])[data-theme][data-theme] body .sidenav a.active {
   background-image: var(--mx-chosen);
   box-shadow: var(--mx-chosen-edge);
 }
 
 /* half-pixel hairlines on sharp screens */
 @media (min-resolution: 2dppx) {
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) { border-width: .5px; border-color: rgba(255, 255, 255, .14); }
+  html:is([data-skin='glassdark'])[data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) { border-width: .5px; border-color: rgba(255, 255, 255, .14); }
 }
 
 /* Smooth page slides (Alex, 26 Nov: "Active to Delivered stutters, and elsewhere"). A slide moves two copies of a page
@@ -8717,7 +8306,7 @@ html[data-theme][data-theme] body :is(.glide-ghost, .glide-in.in-next, .glide-in
    (grain, top light, hairlines, shadow) with no live backdrop blur. Project cards stand on their own cover, so their label
    and buttons lose the blur too and take a deeper fill to read the same. Small controls keep their blur. */
 html[data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme] { --mx-frame: rgba(19, 25, 37, .6); }
+html:is([data-skin='glassdark'])[data-theme] { --mx-frame: rgba(19, 25, 37, .6); }
 html[data-theme][data-theme] body .project-grid :is(.project-card, .project-card *) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html[data-theme][data-theme] body .project-grid :is(.project-body, .project-cat, .pt-btn) { background-color: rgba(12, 16, 24, .66); }
 
@@ -8752,7 +8341,7 @@ html[data-theme][data-theme] body :is(.act, .row-ico, .icon-btn, .cal-zoom-btn, 
    bright top hairline, a deep soft shadow), a head and a foot with no ruled lines, a calm bold title; fields as soft glass
    wells with a gentle glow on focus instead of a hard blue ring, no number spinners, small quiet labels and hints; the
    foot's main button filled with the accent's light, Cancel and the body's buttons glass pills. Layout untouched. */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal {
   background-color: rgba(18, 24, 36, .97);
   background-image: var(--mx-grain), var(--mx-light);
   background-repeat: repeat, no-repeat;
@@ -8760,42 +8349,42 @@ html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[da
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 40px 90px -30px rgba(0, 0, 0, .75), 0 2px 6px rgba(0, 0, 0, .35);
   -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%);
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(.modal-head, .modal-foot) { border: 0; background: transparent; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .modal-head :is(h2, h3, .modal-title) { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .field-label { font-size: 11px; font-weight: 600; letter-spacing: .09em; color: var(--muted); opacity: .9; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .field-hint { font-size: 12px; color: var(--muted); opacity: .75; }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(.modal-head, .modal-foot) { border: 0; background: transparent; }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .modal-head :is(h2, h3, .modal-title) { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .field-label { font-size: 11px; font-weight: 600; letter-spacing: .09em; color: var(--muted); opacity: .9; }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .field-hint { font-size: 12px; color: var(--muted); opacity: .75; }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) {
   border-radius: 14px; border: 1px solid rgba(255, 255, 255, .085);
   background-color: rgba(255, 255, 255, .045);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), inset 0 -1px 0 rgba(0, 0, 0, .15);
   transition: border-color .18s, box-shadow .18s, background-color .18s;
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea):hover { background-color: rgba(255, 255, 255, .06); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea):focus {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea):hover { background-color: rgba(255, 255, 255, .06); }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea):focus {
   outline: none; border-color: color-mix(in srgb, var(--accent, #7cc4ff) 55%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #7cc4ff) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06);
   background-color: rgba(255, 255, 255, .065);
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(input.input, textarea.input, .textarea)::placeholder { color: var(--muted); opacity: .55; }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(input.input, textarea.input, .textarea)::placeholder { color: var(--muted); opacity: .55; }
 /* no number spinners: the amount is typed */
 html[data-theme] body .modal input[type='number']::-webkit-inner-spin-button, html[data-theme] body .modal input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 html[data-theme] body .modal input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 /* buttons: the foot's main one filled with the accent's light, everything else glass */
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .modal-foot .btn-primary {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .modal-foot .btn-primary {
   color: #071423; border-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #7cc4ff) 88%, #fff) 0%, var(--accent, #7cc4ff) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 8px 24px -8px color-mix(in srgb, var(--accent, #7cc4ff) 70%, transparent);
   font-weight: 700;
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .modal-foot .btn-primary:hover { filter: brightness(1.06); }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal :is(.modal-foot .btn:not(.btn-primary, .btn-danger), .modal-body .btn:not(.btn-danger)) {
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .modal-foot .btn-primary:hover { filter: brightness(1.06); }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal :is(.modal-foot .btn:not(.btn-primary, .btn-danger), .modal-body .btn:not(.btn-danger)) {
   color: var(--text); border: 1px solid rgba(255, 255, 255, .1);
   background: var(--mx-gloss), rgba(255, 255, 255, .05);
   box-shadow: var(--mx-gloss-edge);
 }
-html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal .modal-body .btn-primary { color: color-mix(in srgb, var(--accent, #7cc4ff) 80%, #fff); }
+html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal .modal-body .btn-primary { color: color-mix(in srgb, var(--accent, #7cc4ff) 80%, #fff); }
 @media (min-width: 821px) {
-  html:is([data-skin='glassdark'], [data-skin='roarlist'], [data-skin='glass'])[data-theme][data-theme] body .modal { border-radius: 28px; }
+  html:is([data-skin='glassdark'])[data-theme][data-theme] body .modal { border-radius: 28px; }
 }
 
 /* ---------- Windows gathered (Alex, 26 Nov: "gather them in every window", as the email window): the field's name sits
@@ -9369,194 +8958,25 @@ html[data-theme] body .tx-acts .tx-status.s-invoiced, html[data-theme] body .tx-
    Glass dark's build (data-skin 'glassdark' stays on) with data-capsule on <html>: a graphite ground, frames of glass
    crossed by soft bands of light with a bright rim, every control a capsule, the chosen thing a clearer glass pill
    with a fine bright edge, the main action bright glass instead of blue. */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme][data-accent] {
-  --bg: #1b1c1e; --panel: #232527; --raised: #2b2d30; --line: #3a3d41; --line-soft: #2f3235;
-  --text: #f0f2f3; --muted: rgba(226, 230, 232, .66); --accent: #cfe6e8; --accent-ink: #16201f;
-  --sidebar-bg: rgba(30, 32, 34, .92); --photo-bg: #202224; --hover-tint: rgba(255, 255, 255, .07);
-  --radius: 18px; --radius-lg: 26px;
-  --skin-grad: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14));
-  --gl-edge: rgba(255, 255, 255, .22); --gl-active: rgba(255, 255, 255, .14); --gl-glow: rgba(190, 225, 228, .3);
-  --gl-bar: rgba(30, 32, 34, .74);
-  --mx-frame: rgba(38, 40, 43, .62);
-  --mx-light: linear-gradient(100deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .02) 18%, rgba(170, 200, 205, .16) 38%, rgba(255, 255, 255, .025) 55%, rgba(170, 200, 205, .19) 76%, rgba(255, 255, 255, .05) 100%);
-  --mx-edge: rgba(255, 255, 255, .26);
-  --mx-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .07), inset 0 0 18px rgba(255, 255, 255, .035), 0 22px 50px -22px rgba(0, 0, 0, .75);
-  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .02) 100%);
-  --mx-gloss-edge: inset 0 1px 0 rgba(255, 255, 255, .13), 0 1px 2px rgba(0, 0, 0, .22);
-  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .08) 100%);
-  --mx-chosen-edge: inset 0 0 0 1px rgba(255, 255, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -6px 10px -8px rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .3);
-}
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    radial-gradient(900px 620px at 12% 10%, rgba(150, 175, 180, .16) 0%, transparent 62%),
-    radial-gradient(820px 640px at 92% 88%, rgba(140, 170, 175, .14) 0%, transparent 62%),
-    linear-gradient(160deg, #1a1b1d 0%, #1f2022 55%, #18191b 100%);
-  background-attachment: fixed; background-repeat: no-repeat; background-color: #1b1c1e;
-}
 /* every control a capsule */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; border-color: rgba(255, 255, 255, .22); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, input.input, select.input, .input.search) { border-color: rgba(255, 255, 255, .2); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, .input.search, textarea.input, .textarea) { background-color: rgba(0, 0, 0, .2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); background-image: none; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(input.input, .input.search, textarea.input, .textarea):focus { border-color: rgba(255, 255, 255, .55); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .35); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 20px; }
 /* the main action: bright clear glass, white words */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .act.main, .add-pill.main) { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .12)); border: 1px solid rgba(255, 255, 255, .45); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 14px rgba(0, 0, 0, .3); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .act.main, .add-pill.main) svg { color: #fff; }
 /* frames: a little rounder */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel) { border-radius: 28px; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active .nav-ico { color: #fff; }
 
 /* ---------- Black glass (Alex, 7 Dec, from two pictures: a smoked glass card on black waves, and a glass capsule of
    round buttons; "dark only, and a dynamic island") ----------
    Glass dark's build (data-skin 'glassdark' stays on) with data-mono on <html>: black ground with slow grey waves and
    grain, frames of smoked grey glass with a fine pale rim, controls as capsules, the chosen thing white with black ink
    (as the lit round button of the second picture), and the Island at the top centre in the same glass. */
-html[data-mono][data-skin='glassdark'][data-theme][data-theme][data-accent] {
-  --bg: #0c0c0d; --panel: #18181a; --raised: #212123; --line: #333336; --line-soft: #262628;
-  --text: #f2f2f3; --muted: rgba(235, 235, 238, .62); --accent: #f2f2f3; --accent-ink: #0c0c0d;
-  --sidebar-bg: rgba(20, 20, 22, .9); --photo-bg: #161617; --hover-tint: rgba(255, 255, 255, .07);
-  --radius: 18px; --radius-lg: 24px;
-  --skin-grad: linear-gradient(180deg, #ffffff, #d9d9dc);
-  --gl-edge: rgba(255, 255, 255, .16); --gl-active: rgba(255, 255, 255, .14); --gl-glow: rgba(255, 255, 255, .18);
-  --gl-bar: rgba(20, 20, 22, .74);
-  --mx-frame: rgba(44, 44, 47, .5);
-  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .09) 0%, rgba(255, 255, 255, .025) 34%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .03) 100%);
-  --mx-edge: rgba(255, 255, 255, .2);
-  --mx-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 26px 60px -24px rgba(0, 0, 0, .85);
-  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .025) 100%);
-  --mx-gloss-edge: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 2px rgba(0, 0, 0, .3);
-  --mx-chosen: linear-gradient(180deg, #ffffff, #dedee1);
-  --mx-chosen-edge: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, .45);
-  --island: rgba(60, 60, 64, .55); --island-ink: #f2f2f3;
-}
-html[data-mono][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-mono][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    radial-gradient(120% 34% at 30% 22%, rgba(120, 120, 126, .3) 0%, transparent 62%),
-    radial-gradient(110% 30% at 78% 52%, rgba(96, 96, 102, .26) 0%, transparent 60%),
-    radial-gradient(120% 34% at 22% 84%, rgba(84, 84, 90, .24) 0%, transparent 62%),
-    linear-gradient(170deg, #111112 0%, #0b0b0c 55%, #070708 100%);
-  background-attachment: fixed; background-repeat: no-repeat; background-color: #0c0c0d;
-}
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 20px; }
 /* the chosen thing: white, black ink */
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today), html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { color: #0c0c0d; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs, .chips, .tabs) > :is(.on, .active):not(.cal-today) small, html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active :is(.nav-ico, svg, span) { color: #0c0c0d; opacity: .8; }
 /* the main action: white too */
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, #ffffff, #dedee1); border: 1px solid #fff; color: #0c0c0d; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, .45); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: #0c0c0d; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel) { border-radius: 26px; }
-/* the Island, in smoked glass; the Soft looks' Light / Dark / Auto row has no place here */
-html[data-mono][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']) .island { display: block; position: fixed; z-index: 900; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); color: var(--island-ink); font-size: 13px; -webkit-user-select: none; user-select: none; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island :is(.island-pill, .island-card) { -webkit-backdrop-filter: blur(26px) saturate(120%); backdrop-filter: blur(26px) saturate(120%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 36px rgba(0, 0, 0, .55); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-card { background: rgba(40, 40, 43, .86); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-mode { display: none; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] .island .island-dot { background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .6); }
-@media (min-width: 821px) { html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .shell > .content { padding-top: 62px; } }
 
 /* ---------- Liquid glass (Alex, 7 Dec: "a copy of iOS and macOS liquid glass, dark") ----------
    Glass dark's build with data-liquid on <html>: a deep blue and violet wallpaper, frames of clear glass that let it
    through (little tint, a strong blur with the colours kept), a bright specular rim brighter along the top, controls
    as capsules of the same clear glass, the chosen thing a brighter lens, the system's blue for the main action and
    the system's own typeface. */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
-  --bg: #0a0d1c; --panel: #1c1c1e; --raised: #2c2c2e; --line: rgba(255, 255, 255, .16); --line-soft: rgba(255, 255, 255, .1);
-  --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #0a84ff; --accent-ink: #ffffff;
-  --sidebar-bg: rgba(40, 40, 46, .3); --photo-bg: #1c1c1e; --hover-tint: rgba(255, 255, 255, .08);
-  --radius: 18px; --radius-lg: 26px;
-  --skin-grad: linear-gradient(180deg, #3d9bff, #0a84ff);
-  --gl-fill: rgba(255, 255, 255, .07); --gl-fill-2: rgba(255, 255, 255, .1); --gl-edge: rgba(255, 255, 255, .2);
-  --gl-active: rgba(255, 255, 255, .2); --gl-glow: rgba(10, 132, 255, .45); --gl-bar: rgba(40, 40, 46, .5); --gl-input: rgba(255, 255, 255, .07);
-  --mx-grain: none;
-  --mx-frame: rgba(120, 120, 135, .16);
-  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .03) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .04) 100%);
-  --mx-edge: rgba(255, 255, 255, .24);
-  --mx-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .12), inset -1px 0 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(255, 255, 255, .16), inset 0 0 22px rgba(255, 255, 255, .05), 0 18px 44px -14px rgba(0, 0, 0, .55);
-  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .05) 100%);
-  --mx-gloss-edge: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 -1px 0 rgba(255, 255, 255, .1), 0 2px 8px rgba(0, 0, 0, .22);
-  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .18) 100%);
-  --mx-chosen-edge: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -1px 0 rgba(255, 255, 255, .2), inset 0 0 10px rgba(255, 255, 255, .1), 0 3px 12px rgba(0, 0, 0, .3);
-}
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    radial-gradient(70% 60% at 14% 8%, rgba(64, 120, 255, .75) 0%, transparent 62%),
-    radial-gradient(60% 55% at 88% 20%, rgba(150, 80, 255, .6) 0%, transparent 62%),
-    radial-gradient(70% 60% at 78% 96%, rgba(20, 170, 220, .55) 0%, transparent 62%),
-    radial-gradient(60% 50% at 18% 92%, rgba(255, 80, 150, .3) 0%, transparent 62%),
-    linear-gradient(160deg, #0b1030 0%, #0a0d1c 55%, #060814 100%);
-  background-attachment: fixed; background-repeat: no-repeat; background-color: #0a0d1c;
-}
 /* (the typeface is Settings > Display > Font's, as in every theme: Alex, 7 Dec) */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.shell > .sidebar, .content .panel, .content .rem-app, .content .office-frame) { -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%); border-radius: 28px; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn, .act, .add-pill, .segmented, .segmented > :is(button, a), .db-tabs, .db-tabs > *, .chip, input.input, select.input, select.select, .input.search, .pm-btn, .cal-zoom-btn, .sidenav a, .me-card) { border-radius: 999px; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.segmented, .db-tabs) { padding: 3px; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(textarea.input, .textarea) { border-radius: 20px; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { border-color: rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
 /* the main action: the system's blue, glassy */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, #3d9bff, #0a84ff); border: 1px solid rgba(255, 255, 255, .3); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 18px rgba(10, 132, 255, .45); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: #fff; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active .nav-ico { color: #fff; }
-
-/* Liquid glass on a dark grey ground (Alex, 7 Dec: "make the background dark grey"), with soft grey light for the glass to catch */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    radial-gradient(70% 60% at 14% 8%, rgba(150, 152, 160, .34) 0%, transparent 62%),
-    radial-gradient(60% 55% at 88% 20%, rgba(120, 122, 130, .26) 0%, transparent 62%),
-    radial-gradient(70% 60% at 78% 96%, rgba(135, 137, 145, .28) 0%, transparent 62%),
-    linear-gradient(160deg, #2a2b2e 0%, #222326 55%, #1b1c1e 100%);
-  background-attachment: fixed; background-repeat: no-repeat; background-color: #222326;
-}
-
-/* Liquid glass, darker still (Alex, 7 Dec: "even darker") */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    radial-gradient(70% 60% at 14% 8%, rgba(120, 122, 130, .2) 0%, transparent 62%),
-    radial-gradient(60% 55% at 88% 20%, rgba(100, 102, 110, .15) 0%, transparent 62%),
-    radial-gradient(70% 60% at 78% 96%, rgba(110, 112, 120, .16) 0%, transparent 62%),
-    linear-gradient(160deg, #19191b 0%, #131315 55%, #0e0e10 100%);
-  background-attachment: fixed; background-repeat: no-repeat; background-color: #131315;
-}
-
-/* Liquid glass: every glass frame and control a little darker (Alex, 7 Dec) */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
-  --mx-frame: rgba(10, 10, 12, .42);
-  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .02) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .025) 100%);
-  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .025) 100%);
-  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .12) 100%);
-  --gl-fill: rgba(0, 0, 0, .22); --gl-fill-2: rgba(0, 0, 0, .28); --gl-input: rgba(0, 0, 0, .25);
-  --gl-bar: rgba(14, 14, 16, .6); --sidebar-bg: rgba(14, 14, 16, .45);
-  --panel: #161618; --raised: #1f1f22;
-}
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { background-color: rgba(0, 0, 0, .22); }
-
-/* Liquid glass: the glass a little lighter again, halfway back (Alex, 7 Dec) */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] {
-  --mx-frame: rgba(60, 60, 66, .3);
-  --mx-light: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .025) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .03) 100%);
-  --mx-gloss: linear-gradient(180deg, rgba(255, 255, 255, .11) 0%, rgba(255, 255, 255, .04) 100%);
-  --mx-chosen: linear-gradient(180deg, rgba(255, 255, 255, .29) 0%, rgba(255, 255, 255, .15) 100%);
-  --gl-fill: rgba(255, 255, 255, .03); --gl-fill-2: rgba(255, 255, 255, .05); --gl-input: rgba(0, 0, 0, .12);
-  --gl-bar: rgba(28, 28, 32, .55); --sidebar-bg: rgba(28, 28, 32, .38);
-  --panel: #1a1a1d; --raised: #252528;
-}
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .content :is(.btn:not(.btn-primary, .btn-danger, .main), .act:not(.act-main), .add-pill:not(.main), .pm-btn, .segmented, .db-tabs, input.input, select.input, .input.search) { background-color: rgba(255, 255, 255, .02); }
-
-/* Liquid glass: the ground no longer breaks into bands (Alex, 7 Dec). A dark gradient spread over a whole screen has
-   only a few shades to step through, so 8-bit screens show steps; a fine grain on top dithers them away, and the
-   glass frames carry the same grain so their blurred copy of the ground is dithered too. */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --mx-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    radial-gradient(75% 65% at 14% 8%, rgba(120, 122, 130, .18) 0%, rgba(120, 122, 130, .09) 35%, transparent 75%),
-    radial-gradient(70% 65% at 82% 92%, rgba(110, 112, 120, .15) 0%, rgba(110, 112, 120, .07) 35%, transparent 75%),
-    linear-gradient(160deg, #18181a 0%, #131315 55%, #0f0f11 100%);
-  background-size: 200px 200px, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
-  background-attachment: fixed; background-color: #131315;
-}
 
 /* A project with no cover (Alex, 7 Dec: "no colour; something dark, and a faint Mad Lions mark, not the letters"):
    a plain dark graphite square, a soft light from the top, and the THEMADLIONS symbol faint in the middle. */
@@ -9565,39 +8985,10 @@ html[data-theme] body .ptile-cover.none { background: radial-gradient(120% 90% a
   -webkit-mask: url('/deck/tml-symbol.png') center / contain no-repeat; mask: url('/deck/tml-symbol.png') center / contain no-repeat; transition: opacity .3s; }
 .ptile:hover .ptile-mark { opacity: .11; }
 
-/* Liquid glass, the ground made smooth for good (Alex, 7 Dec, a screenshot: still bands and blotches). The corner lights
-   were wide round gradients with only a few shades to step through, so they showed rings and patches; they are gone.
-   What is left is one gentle fall from top to bottom with a fine grey grain over it, light and dark specks alike, which
-   dithers the few shades into a smooth tone. The frames carry the same grain. */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --mx-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 .06'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme]:not([data-public='1']), html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body {
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 .06'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), linear-gradient(180deg, #111113 0%, #0c0c0e 100%);
-  background-size: 256px 256px, 100% 100%;
-  background-repeat: repeat, no-repeat;
-  background-attachment: fixed; background-color: #0e0e10;
-}
-
 /* One accent in the three new themes (Alex, 7 Dec: "red when something is chosen and blue at the right; make it one
    thing, the accent we set in Settings"). Each takes the colour picked in Settings > Display > Accent (--pick, set by
    html[data-accent]; its own colour only with Theme's own), for the main buttons, the lit icons and every project's own
    colour too (progress, hover rim, category tint), so nothing else colours the page. */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #cfe6e8); --accent-ink: var(--pick-ink, #16201f); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #f2f2f3); --accent-ink: var(--pick-ink, #0c0c0d); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme][data-accent] { --accent: var(--pick, #0a84ff); --accent-ink: var(--pick-ink, #ffffff); --skin-grad: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); --gl-glow: color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.btn-primary, .act.act-main, .add-pill.main) svg { color: var(--accent-ink); }
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body :is(.project-row, .project-card, .ptile, .pcard) { --pc: var(--accent) !important; }
-
-/* The chosen page in the side menu, flatter (Alex, 7 Dec: "not so swollen"): an even soft fill and a hairline rim,
-   no fall of light and no drop shadow; in Liquid glass and Glass capsule */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .12) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important; }
 
 /* the empty tile's dark fall no longer bands (Alex, 7 Dec): the same fine grey grain over it, and a straight fall
    instead of a round light */
@@ -9605,8 +8996,6 @@ html[data-theme] body .ptile-cover.none { background: url("data:image/svg+xml;ut
 
 /* The side menu's chosen page a little less flat (Alex, 7 Dec): a soft fall of light from the top, a brighter top edge
    and a small shadow, in between the swollen glass and the flat fill */
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .13) !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 6px rgba(0, 0, 0, .22) !important; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .sidenav a.active { background: rgba(255, 255, 255, .13) !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 6px rgba(0, 0, 0, .22) !important; }
 
 /* Home's cards / list switch never squeezed shut (Alex, 7 Dec: its list icon spilled out; the row shrank it to 8px) */
 .toolbar-actions > .segmented, .toolbar-actions > .sort-by, .view-pick { flex: none; }
@@ -9699,25 +9088,13 @@ html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .tw-bar .pa
 
 /* Fields inside a window keep the window's own rounded box, never a capsule, and the focus ring stays inside the box's
    edge (Alex, 7 Dec: the blue line spilled out of Edit project's fields) */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) { border-radius: 14px !important; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus,
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus { box-shadow: inset 0 0 0 1px var(--accent) !important; border-color: var(--accent) !important; }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date):focus { box-shadow: inset 0 0 0 1px #2e7def !important; border-color: #2e7def !important; }
 
 /* A window's field is one box: the label's box (.field) carries the edge, the field inside it is bare, and the box shows
    focus with its own edge in the accent, nothing drawn outside it (Alex, 7 Dec: a second rounded line inside, a ring outside) */
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date),
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field :is(input.input, select.input, select.select, textarea.input, .textarea, .date-input, .input-date) { border: 0 !important; background: transparent !important; background-image: none !important; box-shadow: none !important; }
-html[data-capsule][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
-html[data-mono][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
-html[data-liquid][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within,
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: var(--accent) !important; box-shadow: none !important; }
 html[data-cairn][data-skin='glassdark'][data-theme][data-theme] body .modal .field:focus-within { border-color: #2e7def !important; }
 
@@ -10782,9 +10159,6 @@ html[data-theme][data-theme] body .fin-wait .ma-skel i { height: 64px; border-ra
    that float over moving content keep it (the foot menu, the top bar, sticky heads, windows' veils); panels, cards
    and tiles keep their glass colour without the blur behind. Long lists draw only what is near the screen. */
 @media (max-width: 820px) {
-  html body *:not(.tabbar):not(.topbar):not(.ma-full-bar):not(.modal-backdrop):not(.fin-head.stuck):not(.proj-sticky):not(.island-pill):not(.island-card):not(.modal):not(.sheet-card):not(.pm-list):not(.ov-menu):not(.menu):not(.pv-over) {
-    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  }
   html body :is(.ptile-grid > .ptile, .project-list > .project-row, .ma-phone .ma-row) {
     content-visibility: auto; contain-intrinsic-size: auto 96px;
   }

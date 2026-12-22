@@ -4,7 +4,7 @@ import Guard from './components/Guard.jsx'
 import App from './App.jsx'
 import './styles.css'
 import { applyFont, currentFont } from './lib/fonts.js'
-import { DEFAULT_THEME, SKIN_ICONS, applyThemeChoice } from './lib/skin.js'
+import { DEFAULT_THEME, applyThemeChoice } from './lib/skin.js'
 import { applyIconSet } from './components/icons.jsx'
 import { installGlassTabs } from './lib/glide.js'
 import { installPullToRefresh } from './lib/pullRefresh.js'
@@ -38,13 +38,13 @@ try {
   // starts on it too.
   if (localStorage.getItem('tml_theme_default') !== DEFAULT_THEME) {
     localStorage.setItem('tml_theme', DEFAULT_THEME)
-    localStorage.setItem('tml_icons', SKIN_ICONS[DEFAULT_THEME] || 'lucide')
+    localStorage.setItem('tml_icons', 'lucide')
     localStorage.setItem('tml_theme_default', DEFAULT_THEME)
   }
   applyThemeChoice(localStorage.getItem('tml_theme') || DEFAULT_THEME)
   document.documentElement.dataset.accent = localStorage.getItem('tml_accent') || 'amber'
   applyFont(currentFont())
-  applyIconSet(localStorage.getItem('tml_icons') || SKIN_ICONS[DEFAULT_THEME] || 'lucide')
+  applyIconSet(localStorage.getItem('tml_icons') || 'lucide')
 } catch {}
 
 // An iPhone home-screen app drawn under the clock (black-translucent) is laid out shorter than the
