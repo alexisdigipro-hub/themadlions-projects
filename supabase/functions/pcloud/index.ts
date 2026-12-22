@@ -157,6 +157,14 @@ async function uploadPlace(db: any, uid: string, body: any): Promise<string | nu
 /* What the caller may do, asked of the database with the caller's own token, so the answer is
    exactly what Row Level Security would say. With a fileid the file must also be recorded in
    that project or that room, so a member cannot fetch another project's file by guessing ids. */
+// a project as this caller may read it: through project_docs (supabase/budget_privacy.sql), which leaves the amounts out
+// for someone without Budget; before that file has run the function is missing and the table answers
+async function projectOf(db: any, id: string): Promise<any[] | null> {
+  const r = await db.rpc('project_docs', { p_ids: [id] })
+  if (!r.error) return r.data
+  return (await db.from('projects').select('data').eq('id', id)).data
+}
+
 async function allowed(db: any, uid: string, scope: Scope, fileid?: number, forDelete = false, forUpload = false) {
   if (!scope || !scope.id) return false
   // an ID sheet's picture only ever through its own scope, whatever a project or the library says (security review, 25 Oct)
@@ -175,7 +183,7 @@ async function allowed(db: any, uid: string, scope: Scope, fileid?: number, forD
     if (fileid) {
       // recorded anywhere in this project, or in the library when it is a person's or a
       // location's photo shown inside the project
-      const { data } = await db.from('projects').select('data').eq('id', scope.id)
+      const data = await projectOf(db, scope.id)
       if (!data?.length) return false
       if (!mentions(data[0].data, fileid) && !(await inLibrary(db, fileid))) return false
     }
@@ -460,7 +468,7 @@ Deno.serve(async (req) => {
       if (!(await allowed(db, uid, scope))) return json({ error: 'You cannot open these files.' }, 403)
       let lib: any = null
       let proj: any = null
-      if (scope?.kind === 'project') proj = (await db.from('projects').select('data').eq('id', scope.id)).data?.[0]?.data
+      if (scope?.kind === 'project') proj = (await projectOf(db, scope.id))?.[0]?.data
       const ids_ = scope?.kind === 'ids' ? new Set(((await db.from('id_sheets').select('fileid').in('fileid', ids)).data || []).map((r: any) => Number(r.fileid)))
         : scope?.kind === 'logos' ? new Set(((await db.from('logos').select('fileid').in('fileid', ids)).data || []).map((r: any) => Number(r.fileid))) : null
       const known = async (id: number) => {

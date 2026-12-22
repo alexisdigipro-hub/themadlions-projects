@@ -1,4 +1,5 @@
 import { readCache, writeCache, clearCache } from './cache.js'
+import { noBudget, projectDocs, projectSave, projectVersions } from './projectRows.js'
 import { findInline, swapInline, uploadInline } from './thumbs.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { remote, supabase } from './supabase.js'
@@ -471,12 +472,12 @@ export function StoreProvider({ children }) {
       if (!r.data || r.data.length < 1000) return { data: out, error: null }
     }
   }
-  const loadAll = useCallback(async (ws) => {
+  const loadAll = useCallback(async (ws, who) => {
     const [w, m, p, e, inv, lib, fin, ntc, wl] = await Promise.all([
       supabase.from('workspaces').select('*').eq('id', ws).single(),
       // the team through team_members(): a colleague's phone and birthday only when they let you see them (member_privacy.sql)
       supabase.rpc('team_members'),
-      allRows('projects', COLS.projects, ws),
+      (noBudget(who) ? projectDocs() : Promise.resolve(null)).then((r) => r || allRows('projects', COLS.projects, ws)),
       allRows('events', COLS.events, ws),
       supabase.from('invites').select('*').eq('workspace_id', ws),
       allRows('library', COLS.library, ws),
@@ -577,10 +578,18 @@ export function StoreProvider({ children }) {
         ...(table === 'library' || table === 'finance' ? { kind: e.kind } : {}),
       })
       const admin = () => memberRef.current?.role === 'admin'
+      const lite = () => table === 'projects' && noBudget(memberRef.current) // through the functions, see projectRows.js
       return {
-        read: async (id, e) => { const { data, error } = await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle(); no(error, e.kind); return data && { doc: docOf(table, data), ver: data.updated_at } },
-        update: async (id, doc, v, e) => { const { data, error } = await supabase.from(table).update({ data: doc, ...extra(id, doc, e) }).eq('id', id).eq('updated_at', v).select('updated_at'); no(error, e.kind); return data?.[0]?.updated_at || null },
+        read: async (id, e) => {
+          if (lite()) { const r = await projectDocs([id]); if (r) { no(r.error); return r.data[0] ? { doc: docOf(table, r.data[0]), ver: r.data[0].updated_at } : null } }
+          const { data, error } = await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle(); no(error, e.kind); return data && { doc: docOf(table, data), ver: data.updated_at }
+        },
+        update: async (id, doc, v, e) => {
+          if (lite()) { const r = await projectSave(id, doc, v); if (r !== undefined) return r }
+          const { data, error } = await supabase.from(table).update({ data: doc, ...extra(id, doc, e) }).eq('id', id).eq('updated_at', v).select('updated_at'); no(error, e.kind); return data?.[0]?.updated_at || null
+        },
         insert: async (id, doc, e) => {
+          if (lite()) { const r = await projectSave(id, doc); if (r !== undefined) return r }
           const { data, error } = await supabase.from(table).insert({ id, workspace_id: wsId(), data: doc, ...extra(id, doc, e) }).select('updated_at')
           if (error?.code === '23505') return null // it is there already
           no(error, e.kind)
@@ -676,7 +685,7 @@ export function StoreProvider({ children }) {
           return
         }
         setMembership(data)
-        const fresh = await loadAll(data.workspace_id)
+        const fresh = await loadAll(data.workspace_id, data)
         setSessionId(uid)
         setReady(true)
         if (!cancelled) writeCache(uid, data, fresh)
@@ -738,13 +747,14 @@ export function StoreProvider({ children }) {
       await Promise.all(Object.keys(COLS).map(async (table) => {
         if (table === 'finance' && !admin) return
         const before = new Set(sy.known(table))
-        const r = await allRows(table, 'id, updated_at', ws)
+        const lite = table === 'projects' && noBudget(memberRef.current)
+        const r = (lite && await projectVersions(ws)) || await allRows(table, 'id, updated_at', ws)
         if (r.error) return
         const moved = r.data.filter((x) => sy.version(table, x.id) !== x.updated_at).map((x) => x.id)
         const there = new Set(r.data.map((x) => x.id))
         for (const id of before) if (!there.has(id)) found.push([table, '', id, null])
         for (let i = 0; i < moved.length; i += 80) {
-          const { data } = await supabase.from(table).select(COLS[table]).in('id', moved.slice(i, i + 80))
+          const { data } = (lite && await projectDocs(moved.slice(i, i + 80))) || await supabase.from(table).select(COLS[table]).in('id', moved.slice(i, i + 80))
           for (const x of data || []) found.push([table, x.kind || '', x.id, docOf(table, x), x.updated_at])
         }
       }))
@@ -803,7 +813,8 @@ export function StoreProvider({ children }) {
         let r = payload.new
         // Realtime leaves a large document out of its message: ask for the row rather than take it for empty
         if (!r.data || payload.errors?.length) {
-          const got = await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle()
+          const few = table === 'projects' && noBudget(membership) ? await projectDocs([id]) : null
+          const got = few ? { data: few.data?.[0] } : await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle()
           if (!got.data) return
           r = got.data
         }
@@ -837,8 +848,12 @@ export function StoreProvider({ children }) {
       .subscribe((st) => {
         if (st === 'SUBSCRIBED') { if (dropped) { dropped = false; catchRef.current(5000) } } else dropped = true
       })
+    // without Budget the projects' own line stays silent: this one says which project moved, and it is asked for. A line
+    // of its own, so that while its table is not there yet (budget_privacy.sql) the rest stays live
+    const pulse = noBudget(membership) ? supabase.channel('tml-pulse').on('postgres_changes', { event: '*', schema: 'public', table: 'project_pulse', filter: `workspace_id=eq.${ws}` }, row('projects')).subscribe() : null
     return () => {
       supabase.removeChannel(ch)
+      if (pulse) supabase.removeChannel(pulse)
     }
   }, [membership, authKey]) // eslint-disable-line react-hooks/exhaustive-deps
 

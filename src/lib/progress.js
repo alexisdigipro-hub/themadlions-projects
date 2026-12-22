@@ -14,7 +14,7 @@ export function projectProgress(p, settings) {
   // Post (cuts and deliverables) was taken out with its stages (Alex, 10 Oct). An Editing job's
   // first cut, approval and delivery are now boxes ticked by hand on the Overview.
   const tick = (k, label, weight) => ({ key: 'custom:' + k, label, weight, done: p.customStages?.[k] ? 1 : 0, manual: true, to: '' })
-  const budgetDone = (p.budget?.lines || []).some((l) => lineEstimate(l) > 0) ? 1 : 0
+  const budgetDone = (p.budget?.lines || []).some((l) => l.priced || lineEstimate(l) > 0) ? 1 : 0
   const isMv = p.category === 'Music Video'
   const hasDoc = !!(p.script?.text || (p.concept && scenes.length) || (isMv && (p.music?.sections || []).length))
 

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Confirm, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from './ui.jsx'
 import MiniCalendar from './MiniCalendar.jsx'
 import { can, canSeeCalendar, canSeeEvent, eventTypesOf, today, uid, useCurrentUser, useStore, visibleProjects } from '../lib/store.jsx'
@@ -275,6 +276,26 @@ export default function CalendarView({ projectId = null, title }) {
     return () => window.removeEventListener('resize', fit)
   }, [mobile, ym, yearView, weekView, wk])
   const dragging = useRef(null) // { ev, from }
+  /* the whole of an event while the mouse rests on it (Alex, 22 Dec 2026: "13", the tiles cut their titles): title, type,
+     project, day, hours, place and the start of its notes. A mouse only; it takes no clicks and goes with the first press. */
+  const [tip, setTip] = useState(null) // { e, r }
+  const tipT = useRef(0)
+  const tipOff = () => { clearTimeout(tipT.current); setTip(null) }
+  const tipOn = (e) => ({
+    'aria-label': [e.type === 'unavailable' ? `${personLabel(e)} not available` : e.title, e.start].filter(Boolean).join(' · '),
+    onPointerEnter: (x) => {
+      if (x.pointerType !== 'mouse' || x.buttons) return
+      const el = x.currentTarget
+      clearTimeout(tipT.current)
+      tipT.current = setTimeout(() => { if (el.isConnected) setTip({ e, r: el.getBoundingClientRect() }) }, 260)
+    },
+    onPointerLeave: tipOff,
+    onPointerDown: tipOff,
+  })
+  useEffect(() => {
+    window.addEventListener('scroll', tipOff, true)
+    return () => { window.removeEventListener('scroll', tipOff, true); clearTimeout(tipT.current) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [dropDay, setDropDay] = useState('')
   const dayGap = (a, b) => Math.round((Date.UTC(...b.split('-').map((x, i) => (i === 1 ? x - 1 : +x))) - Date.UTC(...a.split('-').map((x, i) => (i === 1 ? x - 1 : +x)))) / 86400000)
   const moveEvent = (ev, from, to) => {
@@ -623,7 +644,7 @@ export default function CalendarView({ projectId = null, title }) {
                   </div>
                   <div className="cal-wd-events">
                     {evs.map((e) => (
-                      <button key={e.id} type="button" className="cal-wev" style={{ '--ev': colorOf(e) }} {...dragFrom(e, iso)} onClick={(ev) => { ev.stopPropagation(); setDraft({ ...e }) }}>
+                      <button key={e.id} type="button" className="cal-wev" style={{ '--ev': colorOf(e) }} {...tipOn(e)} {...dragFrom(e, iso)} onClick={(ev) => { ev.stopPropagation(); setDraft({ ...e }) }}>
                         <small>{e.start || e.end ? `${e.start}${e.end ? ` – ${e.end}` : ''}` : 'All day'}</small>
                         <strong>{e.type === 'unavailable' ? `${personLabel(e)} not available` : e.title}</strong>
                         {e.type !== 'unavailable' && <em>{[!projectId && e.projectId ? projName(e.projectId) : '', labelOf(e)].filter(Boolean).join(' · ')}</em>}
@@ -670,7 +691,7 @@ export default function CalendarView({ projectId = null, title }) {
                         ev.stopPropagation()
                         setDraft({ ...e })
                       }}
-                      title={`${e.title}${e.start ? ` · ${e.start}` : ''}`}
+                      {...tipOn(e)}
                     >
                       {e.start && <small>{e.start}</small>}
                       {e.type === 'unavailable' ? <><small>✕</small>{personLabel(e)}</> : e.title}
@@ -685,6 +706,8 @@ export default function CalendarView({ projectId = null, title }) {
         )}
 
       </div>
+
+      {tip && !draft && createPortal(<EventTip tip={tip} color={colorOf(tip.e)} kind={labelOf(tip.e)} project={!projectId && tip.e.projectId ? projName(tip.e.projectId) : ''} name={tip.e.type === 'unavailable' ? `${personLabel(tip.e)} not available` : tip.e.title} />, document.body)}
 
       {/* on a phone the same popping card as a task's or a note's, filling the room there is (Alex, 15 Oct) */}
       <Modal
@@ -804,6 +827,32 @@ export default function CalendarView({ projectId = null, title }) {
           </div>
         )}
       </Modal>
+    </div>
+  )
+}
+
+/* the card beside an event the mouse rests on: at its right, else at its left, always whole on the screen */
+function EventTip({ tip, color, kind, project, name }) {
+  const { e, r } = tip
+  const ref = useRef(null)
+  const [at, setAt] = useState(null)
+  useLayoutEffect(() => {
+    const b = ref.current.getBoundingClientRect(), gap = 12
+    const right = r.right + gap + b.width < window.innerWidth - 8
+    const left = right ? r.right + gap : Math.max(8, r.left - gap - b.width)
+    setAt({ left, top: Math.min(Math.max(8, r.top - 10), window.innerHeight - b.height - 8) })
+  }, [tip]) // eslint-disable-line react-hooks/exhaustive-deps
+  const days = e.endDate && e.endDate > e.date ? `${fmtDate(e.date)} to ${fmtDate(e.endDate)}` : fmtDate(e.date)
+  const hours = e.start ? `${e.start}${e.end ? ` to ${e.end}` : ''}` : 'All day'
+  const place = String(e.locationText || '').trim()
+  const notes = String(e.notes || '').trim()
+  return (
+    <div ref={ref} className="cal-tip" role="tooltip" style={{ '--ev': color, left: at?.left ?? 0, top: at?.top ?? 0, visibility: at ? 'visible' : 'hidden' }}>
+      <small className="cal-tip-kind"><i />{kind}{project ? ` · ${project}` : ''}</small>
+      <strong>{name}</strong>
+      <span>{days} · {hours}</span>
+      {place && <span className="cal-tip-place">{/^https?:/i.test(place) ? 'On the map' : place}</span>}
+      {notes && <p>{notes.length > 180 ? `${notes.slice(0, 180).trim()}…` : notes}</p>}
     </div>
   )
 }

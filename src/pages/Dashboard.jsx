@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { trashProject } from '../lib/projectRows.js'
+import { remote } from '../lib/supabase.js'
 import { Link } from 'react-router-dom'
 import { Act, Badge, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
 import { CATEGORIES, can, emptyProject, today, unavailableOn, useCurrentUser, useLive, useStore, visibleProjects } from '../lib/store.jsx'
@@ -350,6 +352,24 @@ export default function Dashboard() {
   const deliveredYears = [...new Set(state.projects.filter((p) => (showAll || p.status === 'Delivered') && (current === 'All' || p.category === current)).map(yearOf).filter(Boolean))].sort().reverse()
 
   const [duping, setDuping] = useState('')
+  /* A deleted project goes to the trash for 30 days (Alex, 22 Dec 2026: "4"; Settings > Data > Deleted projects), with its
+     calendar entries, its payments and its jobs. Where supabase/project_trash.sql has not run it is deleted as before. */
+  const binProject = async (p) => {
+    const left = { finance: { transactions: state.finance?.transactions || [] }, worklog: state.worklog || [] }
+    dropProjectMoney(left, p)
+    const gone = (was, now) => { const keep = new Set(now.map((x) => x.id)); return (was || []).filter((x) => !keep.has(x.id)).map((x) => x.id) }
+    let kept = false
+    try {
+      if (remote) kept = await trashProject(p.id, { events: (state.events || []).filter((e) => e.projectId === p.id).map((e) => e.id), finance: gone(state.finance?.transactions, left.finance.transactions), worklog: gone(state.worklog, left.worklog) })
+    } catch (e) { return toast(`Not deleted: ${e.message}`, 'error') }
+    update((s) => {
+      dropProjectMoney(s, s.projects.find((x) => x.id === p.id))
+      s.projects = s.projects.filter((x) => x.id !== p.id)
+      s.events = s.events.filter((e) => e.projectId !== p.id)
+      return s
+    })
+    toast(kept ? 'Project deleted. It waits 30 days in Settings > Data > Deleted projects.' : 'Project deleted')
+  }
   const duplicate = async (p) => {
     setDuping(p.id)
     try {
@@ -418,15 +438,7 @@ export default function Dashboard() {
             className="pt-btn pt-del"
             title="Delete"
             aria-label="Delete"
-            onConfirm={() => {
-              update((s) => {
-                dropProjectMoney(s, s.projects.find((x) => x.id === p.id))
-            s.projects = s.projects.filter((x) => x.id !== p.id)
-                s.events = s.events.filter((e) => e.projectId !== p.id)
-                return s
-              })
-              toast('Project deleted')
-            }}
+            onConfirm={() => binProject(p)}
           >
             {TOOL_ICONS.trash}
           </Confirm>
@@ -445,15 +457,7 @@ export default function Dashboard() {
         className="pt-btn pt-del"
         title="Delete"
         aria-label="Delete"
-        onConfirm={() => {
-          update((s) => {
-            dropProjectMoney(s, s.projects.find((x) => x.id === p.id))
-            s.projects = s.projects.filter((x) => x.id !== p.id)
-            s.events = s.events.filter((e) => e.projectId !== p.id)
-            return s
-          })
-          toast('Project deleted')
-        }}
+        onConfirm={() => binProject(p)}
       >
         {TOOL_ICONS.trash}
       </Confirm>
