@@ -38,14 +38,14 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
 ## Where we stopped (22 Dec 2026, evening: seven from the list of proposals)
-Alex picked "14, 15, 13, 9, 4, 1, 2". Live in the app: 14, 13, 9, 2 and the dead part of 15. Waiting for the database: 4 and 1.
+Alex picked "14, 15, 13, 9, 4, 1, 2". Live in the app: 14, 13, 9, 2 and the dead part of 15. 4 is on since 22 Dec, late; 1 is on but for its last lock (below).
 - **14** Tasks and Contacts draw rows as they are scrolled (src/lib/grow.js useGrow): Tasks from 14,400 elements to about 2,300 with the same data.
 - **9** Tasks still open on a Delivered project fold at the foot, "From delivered projects N", and are not counted; a search still finds them.
 - **13** A mouse resting on an event shows it whole (CalendarView EventTip: type, project, day, hours, place, notes).
 - **2** The budget on a phone is a card a line (styles.css, last block): name and amount, role and Pay, paid and left. Desktop untouched.
 - **15** Rules of Violet night, Teal slate and Ember (retired 27 Oct) are out of styles.css. OPEN: which of the ten looks in Settings > Display to keep; the rest go then.
-- **4** Trash: supabase/project_trash.sql, NOT RUN YET. Dashboard binProject -> project_trash_put; Settings > Data > Deleted projects (Restore, Delete). Until the file runs, Delete deletes for good as before.
-- **1** Budget amounts only to those with Budget: supabase/budget_privacy.sql, NOT RUN YET. Order: (a) deploy the Edge Function pcloud from the repo (it reads through project_docs), (b) only when every member's app has the version of 22 Dec evening (an older one left open would show no projects), run the file. The app works before and after (src/lib/projectRows.js). Never re-run schema.sql after it: it would put the old projects_select back.
+- **4** Trash: supabase/project_trash.sql, applied 22 Dec. Dashboard binProject -> project_trash_put; Settings > Data > Deleted projects (Restore, Delete).
+- **1** Budget amounts only to those with Budget: supabase/budget_privacy.sql applied 22 Dec EXCEPT its last step (the new projects_select policy), which waits for 23 Dec so that no member still has an older version open (it would show no projects). Until then the app sends the 7 members without Budget no amounts, but the table can still be read directly. Never re-run schema.sql after it: it would put the old projects_select back. The Edge Function pcloud is v29 (projectOf through project_docs, and writePiece at last): what is deployed is a two-line index.ts that imports this repo's file at a fixed commit, so to change it merge first, then deploy with the new commit. Checked on the live database in a rolled-back transaction, nine checks.
 - Both files were tested on a local Postgres 16 with four kinds of people, and scripts/smoke.mjs has the app's side (no Budget with and without the file, the trash, the phone's budget).
 
 ## Where we stopped (22 Dec 2026: saving that loses nothing)
@@ -121,7 +121,7 @@ Alex: "check our app, tell me what is wrong", then "fix them all". No database c
 ## Where we stopped (2 Dec 2026: a pCloud upload that stood at 0%)
 - Alex: "it does not upload again" (2.3 GB, 0%). The logs showed it: pCloud left the first piece (upload_write at offset 0) hanging for two minutes, then the function got "connection closed before message completed", the page tried again and the rest went up at about a piece a second. He had stopped two earlier tries before the two minutes were up.
 - src/lib/pcloud.js sendPiece: every piece with a file goes by XMLHttpRequest; no byte leaving for 25 s, or no answer 40 s after the last byte left, ends the piece with an error and the existing retries send it again. A slow line is not cut, only silence. The bar reads "Starting…" before the first piece and one decimal under 10% (8 MB of 2.3 GB is 0.3%, which used to read 0%).
-- supabase/functions/pcloud/index.ts has writePiece (a 25 s limit and three tries inside the function too) in the repo but it is NOT deployed: deploy it with the function's next deploy. The page's own watch above does the job meanwhile.
+- supabase/functions/pcloud/index.ts has writePiece (a 25 s limit and three tries inside the function too) deployed 22 Dec (v29). The page's own watch above does the job meanwhile.
 
 ## Where we stopped (2 Dec 2026: find a project by typing, in Outbox)
 - Outbox > New delivery and New cost estimation: Project is src/components/ProjectPicker.jsx (type part of the name, Greek accents and capitals ignored, arrows and Enter, the list A to Z) in place of the plain select, whose list of every project was too long to find one in. Use it wherever a project is picked from all projects.
