@@ -3,7 +3,6 @@ import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { can, seesDatabase, useCurrentUser, useLive, useStore, viewAsReturnPath, whenMs } from '../lib/store.jsx'
 import { Icon } from './icons.jsx'
 import { NoticePopup } from './Notices.jsx'
-import Island from './Island.jsx'
 import MiniPlayer from './MiniPlayer.jsx'
 import { useToast } from './ui.jsx'
 import { backupDue, pcloudBackup } from '../lib/pcloud.js'
@@ -307,8 +306,6 @@ export default function Layout() {
       </main>
       {remote && <SaveStatus />}
       <NoticePopup />
-      {/* the Soft aurora looks' Island at the top centre (only they show it); not over a page that is another app */}
-      {!framePage && <Island />}
       <MiniPlayer />
 
       <nav className="tabbar" aria-label="Main" ref={tabsRef}>
