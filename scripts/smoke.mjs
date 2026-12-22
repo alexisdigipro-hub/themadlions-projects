@@ -57,6 +57,8 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
   put('projects', { id: 'p1', data: project() })
   put('events', { id: 'e1', data: { type: 'shoot', title: 'Shoot', date: '2026-12-26', projectId: 'p1' } })
   put('library', { id: 'c1', kind: 'contact', data: { kind: 'crew', name: 'Leo Martin', role: 'Gaffer', dept: 'Lighting' } })
+  // the team is in the library already: the app adds whoever is missing by itself, a write the saving tests must not meet
+  put('library', { id: 'c0', kind: 'contact', data: { kind: 'crew', name: 'Nina Rossi', email: 'nina@example.com', phone: '', dept: 'Production', role: '', memberId: ME, tags: [] } })
   put('finance', { id: 'f1', kind: 'tx', data: { type: 'income', amount: 1200, date: '2026-12-02', category: 'Other' } })
   const db = { t, put, net: true, deny: false, writes: 0, race: null, errors: [], p: () => t.projects.get('p1').data }
   const fns = sql ? dbFunctions(db) : {}
