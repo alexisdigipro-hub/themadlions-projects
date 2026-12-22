@@ -40,7 +40,18 @@ const browser = await pw.chromium.launch()
 // a small Postgres that knows only what the hub asks for
 let clock = Date.parse('2026-12-20T10:00:00Z')
 const stamp = () => new Date((clock += 1000)).toISOString().replace('Z', '000+00:00')
-async function world({ phone = false } = {}) {
+// what supabase/budget_privacy.sql and project_trash.sql do, as far as the app can tell
+const bare = (d) => ({ ...d, budget: { currency: 'EUR', lines: (d.budget?.lines || []).map(({ id, vendor, kind, description, category }) => ({ id, vendor, kind, description, category, priced: true })) } })
+function dbFunctions(db) {
+  const { t, put } = db, bin = db.bin = []
+  return {
+    project_docs: (b) => [...t.projects.values()].filter((r) => !b.p_ids || b.p_ids.includes(r.id)).map((r) => ({ ...r, data: bare(r.data) })),
+    project_save: (b) => { const old = t.projects.get(b.p_id); if (old && old.updated_at !== b.p_ver) return null; put('projects', { id: b.p_id, data: { ...b.p_data, budget: old?.data.budget } }); db.writes++; return t.projects.get(b.p_id).updated_at },
+    project_trash_put: (b) => { const r = t.projects.get(b.p_id); bin.push({ id: 'b1', title: r.data.title, deleted_at: new Date().toISOString(), deleted_name: 'Nina Rossi', r, ev: b.p_events.map((id) => t.events.get(id)) }); t.projects.delete(r.id); b.p_events.forEach((id) => t.events.delete(id)); return 'b1' },
+    project_trash_back: () => { const x = bin.pop(); put('projects', x.r); x.ev.forEach((e) => put('events', e)); return x.r.id },
+  }
+}
+async function world({ phone = false, who = {}, sql = false } = {}) {
   const t = { projects: new Map(), events: new Map(), library: new Map(), finance: new Map(), notices: new Map(), worklog: new Map(), workspaces: new Map([[WS, { id: WS, name: 'THEMADLIONS', subtitle: 'Projects', settings: { look: {} }, created_at: '2026-01-01' }]]) }
   const put = (table, r) => t[table].set(r.id, { workspace_id: WS, ...r, updated_at: stamp() })
   put('projects', { id: 'p1', data: project() })
@@ -48,6 +59,7 @@ async function world({ phone = false } = {}) {
   put('library', { id: 'c1', kind: 'contact', data: { kind: 'crew', name: 'Leo Martin', role: 'Gaffer', dept: 'Lighting' } })
   put('finance', { id: 'f1', kind: 'tx', data: { type: 'income', amount: 1200, date: '2026-12-02', category: 'Other' } })
   const db = { t, put, net: true, deny: false, writes: 0, race: null, errors: [], p: () => t.projects.get('p1').data }
+  const fns = sql ? dbFunctions(db) : {}
   const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: 'dark' })
   await ctx.addInitScript((s) => { try { localStorage.setItem('sb-naibamqexcqnqhbbqafa-auth-token', s) } catch { /* the blank page */ } }, JSON.stringify(session))
   await ctx.route((u) => !u.href.startsWith(BASE), async (route) => {
@@ -58,8 +70,15 @@ async function world({ phone = false } = {}) {
     if (m === 'OPTIONS') return json({})
     if (u.pathname.startsWith('/auth/v1/user')) return json(user)
     if (u.pathname.startsWith('/auth/')) return json(session)
-    if (u.pathname.endsWith('/rpc/bootstrap')) return json(member)
-    if (u.pathname.endsWith('/rpc/team_members')) return json([member])
+    if (u.pathname.endsWith('/rpc/bootstrap')) return json({ ...member, ...who })
+    if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }])
+    const fn = u.pathname.split('/rpc/')[1]
+    if (fns[fn]) return json(Number(u.searchParams.get('offset') || 0) > 0 ? [] : fns[fn](q.postDataJSON() || {}))
+    if (fn?.startsWith('project_')) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404)
+    if (sql && u.pathname.endsWith('/project_trash')) return json(db.bin.map(({ r, ev, ...x }) => x)) // eslint-disable-line no-unused-vars
+    if (sql && u.pathname.endsWith('/project_pulse')) return json([...t.projects.values()].map((r) => ({ id: r.id, updated_at: r.updated_at })))
+    // with the file run, the table is shut to someone without Budget
+    if (sql && who.role === 'member' && u.pathname.endsWith('/projects')) return json([])
     if (u.pathname.includes('/rpc/') || u.pathname.includes('/functions/')) return json(null)
     const name = u.pathname.split('/').pop(), table = t[name]
     if (!table) { if (name === 'activity' && m === 'POST' && q.postDataJSON()?.action === 'error') db.errors.push(q.postDataJSON()); return json([]) }
@@ -157,6 +176,51 @@ async function saving() {
   await Promise.all(Object.entries(tests).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
+/* the budget's amounts for someone without Budget, and the trash; each with its database file run and without it */
+async function guarded() {
+  const who = { role: 'member', permissions: { projects: 'edit', tasks: 'edit', budget: 'none' } }
+  const open = async (o, hash = '#/p/p1') => { const w = await world(o); await w.pg.goto(BASE + hash); await w.pg.waitForSelector('.content', { timeout: 20000 }); await w.pg.waitForTimeout(1500); return w }
+  const tick = async (w) => { // a change of the project by its own page: a task ticked
+    await w.pg.evaluate(() => { window.location.hash = '#/tasks' }); await w.pg.waitForTimeout(900)
+    await w.pg.locator('.rem-check').first().click()
+  }
+  const task = { id: 'k1', title: 'Call the venue', status: 'todo', assigneeId: ME, assignee: 'Nina Rossi' }
+  const tests = {
+    async 'no Budget, file run'() {
+      const w = await world({ who, sql: true }); const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, tasks: [task] } })
+      const sent = []; w.pg.on('response', async (r) => { if (r.url().includes('project')) sent.push(await r.text().catch(() => '')) })
+      await w.pg.goto(BASE + '#/p/p1'); await w.pg.waitForSelector('.content', { timeout: 20000 }); await w.pg.waitForTimeout(1500)
+      ok('no Budget: the project opens', (await w.pg.innerText('.content')).includes('Night Drive'))
+      const had = JSON.stringify(w.db.p().budget)
+      await tick(w)
+      ok('no Budget: a change is saved', await until(() => w.db.p().tasks[0].status === 'done'), JSON.stringify(w.db.p().tasks))
+      ok('no Budget: the budget stays as it was', JSON.stringify(w.db.p().budget) === had)
+      ok('no Budget: no amount was sent', sent.length > 0 && !/"estimate"|"cap"/.test(sent.join('')))
+      return w },
+    async 'no Budget, file not run'() {
+      const w = await world({ who }); const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, tasks: [task] } })
+      await w.pg.goto(BASE + '#/p/p1'); await w.pg.waitForSelector('.content', { timeout: 20000 }); await w.pg.waitForTimeout(1500)
+      await tick(w)
+      ok('no Budget, before the file: opens and saves as before', await until(() => w.db.p().tasks[0].status === 'done')); return w },
+    async 'trash'() {
+      const w = await open({ sql: true }, '#/')
+      const del = async () => { await w.pg.locator('.ptile').first().hover(); const b = w.pg.locator('.ptile .pt-del').first(); await b.click(); await b.click() }
+      await del()
+      ok('a deleted project is in the trash', await until(() => w.db.bin.length === 1 && !w.db.t.projects.size && !w.db.t.events.has('e1')))
+      await w.pg.evaluate(() => { window.location.hash = '#/settings' }); await w.pg.waitForTimeout(500)
+      await w.pg.getByRole('button', { name: 'Data', exact: true }).first().click()
+      await w.pg.getByRole('button', { name: 'Restore', exact: true }).click({ timeout: 8000 })
+      ok('and comes back with its day in the calendar', await until(() => w.db.t.projects.has('p1') && w.db.t.events.has('e1')))
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/trash.png` })
+      return w },
+    async 'budget on a phone'() {
+      const w = await open({ phone: true }, '#/p/p1/budget')
+      const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
+      ok('phone: every amount of the budget is on the screen', out === 0 && await w.pg.locator('.b-amt').first().isVisible(), `${out} cells outside`); return w },
+  }
+  await Promise.all(Object.entries(tests).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+}
+
 async function pages(phone) {
   const { db, pg, ctx } = await world({ phone })
   const on = phone ? 'phone' : 'computer'
@@ -183,7 +247,7 @@ async function pages(phone) {
   await ctx.close()
 }
 
-await Promise.all([saving(), pages(true), pages(false)])
+await Promise.all([saving(), guarded(), pages(true), pages(false)])
 await browser.close()
 server.close()
 if (fails.length) { console.error(`\n${fails.length} failed`); process.exit(1) }

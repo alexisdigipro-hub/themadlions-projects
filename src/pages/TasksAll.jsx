@@ -5,6 +5,7 @@ import { can, today, uid, useCurrentUser, useStore, visibleProjects } from '../l
 import { TaskModal, binTask, emptyTask, statusColor, subCount, taskStatuses, tasksFor, visibleTasks } from './project/Tasks.jsx'
 import { sendAutoNotice, userByName } from '../components/Notices.jsx'
 import { fmtDate } from '../lib/dates.js'
+import { useGrow } from '../lib/grow.js'
 
 /*
   Tasks, laid out like Microsoft To Do (Alex, 9 Oct; before that like Reminders). On the left:
@@ -243,7 +244,10 @@ export default function TasksAll({ slot = null }) {
     mine: (t) => t.status !== 'done' && isMine(t),
     done: (t) => t.status === 'done',
   }
-  const countOf = (k) => (k === 'deleted' ? binned.length : all.filter(smartFilter[k]).length)
+  /* What is still open on a project already delivered stands apart, folded at the foot of the list, and is not counted
+     (Alex, 22 Dec 2026: "9"): it used to fill All tasks with old Overdue ones. A search still finds it in its place. */
+  const isOld = (t) => !!t.projectId && projectsById[t.projectId]?.status === 'Delivered' && t.status !== 'done'
+  const countOf = (k) => (k === 'deleted' ? binned.length : all.filter((t) => smartFilter[k](t) && !isOld(t)).length)
   const inBin = sel === 'deleted' && !q.trim()
   const smartLists = SMART.filter(([, , , , adminOnly]) => !adminOnly || admin).sort((a, b) => (admin ? (b[0] === 'all') - (a[0] === 'all') : 0))
   const smart = smartLists.find(([k]) => k === sel)
@@ -268,11 +272,18 @@ export default function TasksAll({ slot = null }) {
     priority: (a, b) => (RANK[a.priority] ?? 2) - (RANK[b.priority] ?? 2) || byOrder(a, b),
   }
   const sorted = !mobile && !inBin && current.key !== 'done' ? SORTS[sortBy] : null
-  const pending = inBin ? base : base.filter((t) => t.status !== 'done' || current.key === 'done').sort(current.key === 'done' ? byDue : sorted || byOrder)
+  const openNow = inBin ? base : base.filter((t) => t.status !== 'done' || current.key === 'done').sort(current.key === 'done' ? byDue : sorted || byOrder)
+  const pending = inBin || searching ? openNow : openNow.filter((t) => !isOld(t))
+  const old = inBin || searching ? [] : openNow.filter(isOld).sort((a, b) => (b.due || '').localeCompare(a.due || ''))
   const completed = current.smart || searching ? [] : base.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''))
   // One run of tasks in every view, each with its list and project as tags: smart lists used to group
   // them by list, and a task alone in its group could not be dragged anywhere (Alex, 9 Oct)
   const sections = useMemo(() => [{ key: current.key, list: pending }], [pending, current.key])
+  // only the rows near the screen are drawn (lib/grow.js): 290 tasks held a computer up for about a second
+  const [drawn, foot] = useGrow(pending.length, `${sel}|${q}|${sortBy}`)
+  const [showOld, setShowOld] = useState(false)
+  const [oldDrawn, oldFoot] = useGrow(showOld ? old.length : 0, `${sel}|${showOld}`)
+  const [doneDrawn, doneFoot] = useGrow(showDone ? completed.length : 0, `${sel}|${showDone}`)
 
   /* ---------- writes (the same as before: project tasks in the project, general ones in todos) ---------- */
   // a task carries a copy of its list's look, for the teammates' side column (above)
@@ -449,7 +460,7 @@ export default function TasksAll({ slot = null }) {
       <span className="rem-row-emoji">{l.icon}</span>
       <span className="grow">{l.name}</span>
       {shared(l.key) && <span className="rem-shared" title="Others have tasks on this list">👥</span>}
-      <span className="rem-count">{inList(l.key, open).length || ''}</span>
+      <span className="rem-count">{inList(l.key, open).filter((t) => !isOld(t)).length || ''}</span>
     </button>
   )
   const search = (
@@ -718,17 +729,26 @@ export default function TasksAll({ slot = null }) {
       <div className="rem-scroll">
         {sections.map((s) => (
           <div key={s.key} className="rem-section">
-            <ul className="rem-tasks">{s.list.map((t) => row(t, s.list))}</ul>
+            <ul className="rem-tasks">{s.list.slice(0, drawn).map((t) => row(t, s.list))}</ul>
+            <div ref={foot} className="grow-foot" aria-hidden="true" />
           </div>
         ))}
         {!pending.length && <p className="rem-empty">{searching ? 'No task matches.' : current.key === 'done' ? 'Nothing completed yet.' : inBin ? 'Nothing deleted.' : 'No tasks here yet.'}</p>}
+        {old.length > 0 && (
+          <>
+            <div className="rem-done-bar rem-old-bar">
+              <button type="button" className="rem-done-toggle" aria-expanded={showOld} onClick={() => setShowOld((v) => !v)}>{showOld ? '⌄' : '›'} From delivered projects <span>{old.length}</span></button>
+            </div>
+            {showOld && <><ul className="rem-tasks rem-old">{old.slice(0, oldDrawn).map((t) => row(t))}</ul><div ref={oldFoot} className="grow-foot" aria-hidden="true" /></>}
+          </>
+        )}
         {completed.length > 0 && (
           <>
             <div className="rem-done-bar">
               <button type="button" className="rem-done-toggle" onClick={() => setShowDone((v) => !v)}>{showDone ? '⌄' : '›'} Completed <span>{completed.length}</span></button>
               {editable && showDone && <button type="button" className="rem-done-clear" onClick={clearDone}>Clear</button>}
             </div>
-            {showDone && <ul className="rem-tasks rem-completed">{completed.map((t) => row(t))}</ul>}
+            {showDone && <><ul className="rem-tasks rem-completed">{completed.slice(0, doneDrawn).map((t) => row(t))}</ul><div ref={doneFoot} className="grow-foot" aria-hidden="true" /></>}
           </>
         )}
       </div>

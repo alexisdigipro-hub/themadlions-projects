@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { trashBack, trashDrop, trashList } from '../lib/projectRows.js'
 import { useKept } from '../lib/kept.js'
 import ScreenInfo from '../components/ScreenInfo.jsx'
 import { Button, Confirm, Field, Input, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
@@ -519,6 +520,13 @@ export default function Settings() {
           </section>
         )}
         {isAdmin && remote && (
+          <section className="panel" data-tab="data" data-k="trash">
+            <h2>Deleted projects</h2>
+            <p className="small muted">A deleted project waits here for 30 days with its calendar entries, payments and jobs. Restore puts it all back.</p>
+            {tab === 'data' && <DeletedProjects toast={toast} />}
+          </section>
+        )}
+        {isAdmin && remote && (
           <section className="panel" data-tab="data" data-k="backups">
             <h2>Weekly backups</h2>
             <p className="muted small">The database takes a snapshot of the whole workspace every Monday at 06:00 and keeps the last twelve. Download one to keep a copy on your own disk; the Restore button below reads it. Needs <code>supabase/backups.sql</code> run once.</p>
@@ -960,6 +968,30 @@ function ProgressSettings({ state, setSetting }) {
   )
 }
 
+
+/* Settings > Data > Deleted projects (supabase/project_trash.sql) */
+function DeletedProjects({ toast }) {
+  const [rows, setRows] = useState(undefined) // null: not set up
+  const [busy, setBusy] = useState('')
+  const load = () => trashList().then(setRows, (e) => { setRows([]); toast(e.message, 'error') })
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (rows === undefined) return <p className="muted small">Loading…</p>
+  if (rows === null) return <p className="muted small">Not on yet: supabase/project_trash.sql has to run once.</p>
+  if (!rows.length) return <p className="muted small">Nothing deleted.</p>
+  const run = async (r, fn, done) => { setBusy(r.id); try { await fn(r.id); toast(done, 'ok') } catch (e) { toast(e.message, 'error') } setBusy(''); load() }
+  const left = (r) => Math.max(0, 30 - Math.floor((Date.now() - Date.parse(r.deleted_at)) / 86400000))
+  return (
+    <ul className="plain trash-list">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <span className="grow"><strong>{r.title || 'Untitled'}</strong><small className="muted">{[r.deleted_name, `${left(r)} days left`].filter(Boolean).join(' · ')}</small></span>
+          <Button size="sm" disabled={!!busy} onClick={() => run(r, trashBack, 'Project restored')}>{busy === r.id ? '…' : 'Restore'}</Button>
+          <Confirm label="Delete for good" disabled={!!busy} onConfirm={() => run(r, trashDrop, 'Deleted for good')}>Delete</Confirm>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /* Settings > Data > App errors: what went wrong on people's screens (lib/errlog.js), the same error once, with how many
    times and for how many people. */

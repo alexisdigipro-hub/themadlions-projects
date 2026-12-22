@@ -37,6 +37,17 @@ Projects (6 categories in this order: Music Video, Event, Editing, Ad, Visuals, 
 
 - Activity log: store.jsx logActivity() writes to the activity table from syncDiff (project created/updated with the changed sections merged per 4s, deleted, locked/unlocked; events; member removal). Settings > Data > Activity lists the latest 200 with a filter.
 
+## Where we stopped (22 Dec 2026, evening: seven from the list of proposals)
+Alex picked "14, 15, 13, 9, 4, 1, 2". Live in the app: 14, 13, 9, 2 and the dead part of 15. Waiting for the database: 4 and 1.
+- **14** Tasks and Contacts draw rows as they are scrolled (src/lib/grow.js useGrow): Tasks from 14,400 elements to about 2,300 with the same data.
+- **9** Tasks still open on a Delivered project fold at the foot, "From delivered projects N", and are not counted; a search still finds them.
+- **13** A mouse resting on an event shows it whole (CalendarView EventTip: type, project, day, hours, place, notes).
+- **2** The budget on a phone is a card a line (styles.css, last block): name and amount, role and Pay, paid and left. Desktop untouched.
+- **15** Rules of Violet night, Teal slate and Ember (retired 27 Oct) are out of styles.css. OPEN: which of the ten looks in Settings > Display to keep; the rest go then.
+- **4** Trash: supabase/project_trash.sql, NOT RUN YET. Dashboard binProject -> project_trash_put; Settings > Data > Deleted projects (Restore, Delete). Until the file runs, Delete deletes for good as before.
+- **1** Budget amounts only to those with Budget: supabase/budget_privacy.sql, NOT RUN YET. Order: (a) deploy the Edge Function pcloud from the repo (it reads through project_docs), (b) only when every member's app has the version of 22 Dec evening (an older one left open would show no projects), run the file. The app works before and after (src/lib/projectRows.js). Never re-run schema.sql after it: it would put the old projects_select back.
+- Both files were tested on a local Postgres 16 with four kinds of people, and scripts/smoke.mjs has the app's side (no Budget with and without the file, the trash, the phone's budget).
+
 ## Where we stopped (22 Dec 2026: saving that loses nothing)
 Alex: "check our app, tell me what is wrong", then "fix them all". No database change was needed.
 - **Saving rebuilt** (src/lib/sync.js, merge.js, outbox.js; store.jsx LISTS / withRow / openSync / catchUp). Before, a save put the whole project in place of the server's: a laptop that woke from sleep covered a colleague's changes, a save with no signal was never tried again, and a refresh within 0.7 s of a change lost it. Now every change is kept on the device (IndexedDB tml-outbox, a row per changed thing, taken over by the next tab), joined field by field and line by line with what the server holds (merge3), written only on the version just read (updated_at), and tried again until it goes. The same field changed by two people: the last one saving. A refused change goes back as it was, with a notice. Coming back to the hub (focus, signal, the live line dropped, every 5 minutes) asks which rows moved and fetches only those. Never write a projects / events / library / finance / worklog / notices / workspaces row from the store any other way.

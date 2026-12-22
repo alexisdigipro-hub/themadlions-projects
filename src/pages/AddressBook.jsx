@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useGrow } from '../lib/grow.js'
 import { Button, Confirm, Empty, Field, Input, Modal, Textarea, useToast } from '../components/ui.jsx'
 import { DbAdd, DbBar, DbStats, ListRow, useFitScroll } from '../components/DbTools.jsx'
 import { uid, useStore } from '../lib/store.jsx'
@@ -17,7 +18,7 @@ import { centred } from '../lib/coverCrop.js'
 
 // the first letters of the name (a number or an emoji makes none: then a phone glyph)
 const initials = (n) => (n || '').split(/\s+/).map((x) => (x.match(/\p{L}/u) || [])[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '☏'
-const PAGE = 200
+const PAGE = 60 // drawn at first; the rest as the list is scrolled (lib/grow.js)
 // one Greek collator for every sort: localeCompare with a locale made a new one on each of ~20,000 comparisons
 const EL = new Intl.Collator('el', { sensitivity: 'base' })
 const foldName = (n) => String(n || '').trim().toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')
@@ -100,8 +101,7 @@ export default function AddressBook({ slot }) {
   // the order (Alex, 27 Oct: "add sorting"): by name, newest first, or grouped by specialty; kept per device.
   // Specialty is the contact's company field (a vCard's ORG), where Alex writes what each person is: Gaffer, Artist…
   const [sort, setSort] = useState(() => { try { return localStorage.getItem('tml_ab_sort') || 'name' } catch { return 'name' } })
-  const pickSort = (v) => { setSort(v); setShown(PAGE); try { localStorage.setItem('tml_ab_sort', v) } catch { /* private */ } }
-  const [shown, setShown] = useState(PAGE)
+  const pickSort = (v) => { setSort(v); try { localStorage.setItem('tml_ab_sort', v) } catch { /* private */ } }
   const [draft, setDraft] = useState(null)
   // a tap on a contact opens their card (Alex, 27 Oct: "a beautiful card; Edit edits it, with a profile photo, size
   // and scale"); Edit opens the form over it and the card comes back after Save or Cancel
@@ -245,6 +245,7 @@ export default function AddressBook({ slot }) {
 
 
   // ordered by specialty, the contacts come in groups with a heading each; by name or newest, one list
+  const [shown, foot] = useGrow(found.length, `${q}|${spec}|${sort}`, PAGE)
   const groups = useMemo(() => {
     const page = found.slice(0, shown)
     if (sort !== 'company') return [['all', '', page]]
@@ -444,8 +445,8 @@ export default function AddressBook({ slot }) {
         <div className="toolbar-actions">
           {/* × empties the search, as does Escape (Alex, 27 Oct) */}
           <span className="ab-search">
-            <Input className="input search" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE) }} onKeyDown={(e) => { if (e.key === 'Escape' && q) { setQ(''); setShown(PAGE) } }} aria-label="Search the contacts" placeholder="Search" />
-            {q && <button type="button" className="ab-search-x" aria-label="Clear the search" title="Clear" onClick={() => { setQ(''); setShown(PAGE) }}>×</button>}
+            <Input className="input search" value={q} onChange={(e) => { setQ(e.target.value) }} onKeyDown={(e) => { if (e.key === 'Escape' && q) { setQ('') } }} aria-label="Search the contacts" placeholder="Search" />
+            {q && <button type="button" className="ab-search-x" aria-label="Clear the search" title="Clear" onClick={() => { setQ('') }}>×</button>}
           </span>
           <input ref={fileRef} type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" hidden onChange={(e) => importFile(e.target.files?.[0])} />
           {/* one ⋯ menu for Import, Export, Duplicates and Specialties, so the whole bar fits on the tabs' line */}
@@ -496,9 +497,9 @@ export default function AddressBook({ slot }) {
         <div className="ab-under">
           {chips.length > 0 && (
           <nav className="chips ab-chips">
-            <button type="button" className={`chip${!spec ? ' on' : ''}`} onClick={() => { setSpec(''); setShown(PAGE) }}>All</button>
-            {favCount > 0 && <button type="button" className={`chip${spec === '*' ? ' on' : ''}`} onClick={() => { setSpec(spec === '*' ? '' : '*'); setShown(PAGE) }}>★ Favourites <small>{favCount}</small></button>}
-            {chips.slice(0, 24).map((x) => <button key={x.k} type="button" className={`chip${spec === x.k ? ' on' : ''}`} onClick={() => { setSpec(spec === x.k ? '' : x.k); setShown(PAGE) }}>{x.label} <small>{x.n}</small></button>)}
+            <button type="button" className={`chip${!spec ? ' on' : ''}`} onClick={() => { setSpec('') }}>All</button>
+            {favCount > 0 && <button type="button" className={`chip${spec === '*' ? ' on' : ''}`} onClick={() => { setSpec(spec === '*' ? '' : '*') }}>★ Favourites <small>{favCount}</small></button>}
+            {chips.slice(0, 24).map((x) => <button key={x.k} type="button" className={`chip${spec === x.k ? ' on' : ''}`} onClick={() => { setSpec(spec === x.k ? '' : x.k) }}>{x.label} <small>{x.n}</small></button>)}
           </nav>
           )}
           <span className="segmented small" role="tablist" aria-label="Sort">
@@ -553,7 +554,7 @@ export default function AddressBook({ slot }) {
           </div>
         ))
       )}
-      {found.length > shown && <div style={{ textAlign: 'center', marginTop: 12 }}><Button onClick={() => setShown((n) => n + PAGE)}>Show more ({found.length - shown})</Button></div>}
+      <div ref={foot} className="grow-foot" aria-hidden="true" />
       </div>
 
       <Modal open={!!dups} wide title={dups ? `Duplicates · ${dups.groups.length}` : ''} onClose={() => setDups(null)}
