@@ -28,6 +28,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # the built hub opened on a phone and a computer over a made-up database, and saving tried where it once lost work;
+      # anything wrong stops the change before it goes live (scripts/smoke.mjs, 22 Dec 2026)
+      - run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: node scripts/smoke.mjs dist
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

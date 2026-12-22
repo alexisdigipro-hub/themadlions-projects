@@ -2,6 +2,9 @@ import { readCache, writeCache, clearCache } from './cache.js'
 import { findInline, swapInline, uploadInline } from './thumbs.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { remote, supabase } from './supabase.js'
+import { createSync } from './sync.js'
+import { same } from './merge.js'
+import { installErrors } from './errlog.js'
 import { toISODate } from './dates.js'
 import { AI_MODEL, freshModel } from './aiModel.js'
 
@@ -312,6 +315,59 @@ const withProject = (s, id, fn) => {
   return { ...s, projects }
 }
 
+/* the rows of the workspace, one kind after another: where each lives in the state, in which table, and how the row the
+   database hands back becomes the document the pages use. One table for saving, loading and live changes alike. */
+const at = (path) => (s) => path.reduce((o, k) => o?.[k], s) || []
+const LISTS = [
+  { table: 'projects', kind: '', path: ['projects'], first: true },
+  { table: 'events', kind: '', path: ['events'] },
+  { table: 'library', kind: 'contact', path: ['library', 'contacts'] },
+  { table: 'library', kind: 'location', path: ['library', 'locations'] },
+  { table: 'library', kind: 'drive', path: ['library', 'drives'] },
+  { table: 'library', kind: 'gear', path: ['library', 'gear'] },
+  { table: 'library', kind: 'task', path: ['todos'] },
+  { table: 'worklog', kind: '', path: ['worklog'] },
+  { table: 'notices', kind: '', path: ['notices'] },
+  { table: 'finance', kind: 'tx', path: ['finance', 'transactions'] },
+  { table: 'finance', kind: 'recurring', path: ['finance', 'recurring'] },
+  { table: 'finance', kind: 'invoice', path: ['finance', 'invoices'] },
+  { table: 'finance', kind: 'receipt', path: ['finance', 'receipts'] },
+].map((l) => ({ ...l, get: at(l.path) }))
+const listOf = (table, kind) => LISTS.find((l) => l.table === table && l.kind === (kind || '')) || null
+const COLS = { projects: 'id, data, updated_at', events: 'id, data, updated_at', library: 'id, kind, data, updated_at', worklog: 'id, user_id, data, updated_at', notices: 'id, data, updated_at', finance: 'id, kind, data, updated_at' }
+const docOf = (table, r) => {
+  if (table === 'projects') return migrateProject({ ...r.data, id: r.id })
+  if (table === 'worklog') return { ...r.data, id: r.id, userId: r.user_id }
+  if (table === 'finance' && r.kind === 'settings') return { ...emptyState().finance.settings, ...r.data }
+  return { ...r.data, id: r.id }
+}
+const wsDoc = (w) => { const { aiKey, openaiKey, ...settings } = w.settings || {}; return { name: w.name, subtitle: w.subtitle, settings: { ...emptyWs(), ...settings, aiModel: freshModel(settings.aiModel) } } } // eslint-disable-line no-unused-vars
+const emptyWs = () => { const { aiKey, openaiKey, ...rest } = emptyState().settings; return rest } // eslint-disable-line no-unused-vars
+const setIn = (o, [k, ...rest], v) => ({ ...o, [k]: rest.length ? setIn(o?.[k] || {}, rest, v) : v })
+// one row of the state put in (doc) or taken out (null); the very same state back when there is nothing to change
+function withRow(s, table, kind, id, doc) {
+  if (table === 'workspaces') return doc ? { ...s, workspace: { ...s.workspace, name: doc.name, subtitle: doc.subtitle }, settings: { ...doc.settings, aiKey: s.settings.aiKey, openaiKey: s.settings.openaiKey } } : s
+  if (table === 'finance' && kind === 'settings') return doc ? { ...s, finance: { ...s.finance, settings: doc } } : s
+  // a deleted row comes back without its kind: it is looked for in every list of its table
+  const lists = kind || table !== 'library' && table !== 'finance' ? [listOf(table, kind)] : LISTS.filter((l) => l.table === table)
+  let out = s
+  for (const l of lists) {
+    if (!l) continue
+    const list = l.get(out)
+    const i = list.findIndex((x) => x.id === id)
+    if (!doc) { if (i >= 0) out = setIn(out, l.path, list.filter((x) => x.id !== id)); continue }
+    if (i >= 0) { if (list[i] !== doc) { const c = list.slice(); c[i] = doc; out = setIn(out, l.path, c) } } else out = setIn(out, l.path, l.first ? [doc, ...list] : [...list, doc])
+  }
+  return out
+}
+// a save that did not go through, in words that help
+function saveError(error, table, kind) {
+  const file = { library: 'library', finance: 'finance', worklog: 'worklog', notices: 'notices' }[table]
+  if (error.code === '42P01' && file) return new Error(`Run supabase/${file}.sql in the SQL editor.`)
+  if (error.code === '23514') return new Error(`Run supabase/${{ drive: 'drives', gear: 'equipment', task: 'todos', receipt: 'receipts' }[kind] || file || 'schema'}.sql in the SQL editor.`)
+  return Object.assign(new Error(error.message || 'Could not save'), { code: error.code })
+}
+
 export function StoreProvider({ children }) {
   const [state, setState] = useState(() => (remote ? emptyState() : adapter.load() || emptyState()))
   const [sessionId, setSessionId] = useState(() => (remote ? '' : localStorage.getItem(SESSION_KEY) || ''))
@@ -336,12 +392,13 @@ export function StoreProvider({ children }) {
   const [replies, setReplies] = useState([])
   const prevRef = useRef(state)
   const timers = useRef({})
-  const myWrites = useRef(new Set())
-  /* Opened from this device's copy (lib/cache.js) and not yet refreshed from the server: edits are shown
-     at once but kept here, and sent only on top of the fresh state, so an old copy never overwrites
-     what a teammate saved since. */
+  const sync = useRef(null) // what is not on the server yet, see sync.js
+  const [saving, setSaving] = useState({ count: 0 }) // { count, since, stuck, error, offline }
+  const [refusal, setRefusal] = useState(null) // { text, at }: a change the server did not allow
+  /* Opened from this device's copy (lib/cache.js) and not yet refreshed from the server. Changes made meanwhile are
+     kept and sent like any other: sync.js joins them with what the server holds, so an old copy never covers what a
+     teammate saved since. */
   const stale = useRef(false)
-  const queued = useRef([]) // [id or null, fn]
   const syncRef = useRef(null)
   const quiet = useRef(false) // a write the app makes by itself (pictures moved to storage): not in the activity log
   // a conversation being written to the server: its first message waits for it (Alex, 11 Oct: the first
@@ -419,15 +476,18 @@ export function StoreProvider({ children }) {
       supabase.from('workspaces').select('*').eq('id', ws).single(),
       // the team through team_members(): a colleague's phone and birthday only when they let you see them (member_privacy.sql)
       supabase.rpc('team_members'),
-      allRows('projects', 'id, data', ws),
-      allRows('events', 'id, data', ws),
+      allRows('projects', COLS.projects, ws),
+      allRows('events', COLS.events, ws),
       supabase.from('invites').select('*').eq('workspace_id', ws),
-      allRows('library', 'id, kind, data', ws),
-      allRows('finance', 'id, kind, data', ws),
-      allRows('notices', 'id, data', ws),
-      allRows('worklog', 'id, user_id, data', ws),
+      allRows('library', COLS.library, ws),
+      allRows('finance', COLS.finance, ws),
+      allRows('notices', COLS.notices, ws),
+      allRows('worklog', COLS.worklog, ws),
     ])
     if (w.error) throw w.error
+    // projects or events that did not come must not look as if there were none
+    if (p.error) throw p.error
+    if (e.error) throw e.error
     const libRows = lib.error ? [] : lib.data || [] // library table may not exist yet (library.sql not run)
     if (lib.error) console.warn('library not available yet:', lib.error.message)
     const finRows = fin.error ? [] : fin.data || [] // admins only; members get nothing (RLS) or the table is missing
@@ -466,11 +526,28 @@ export function StoreProvider({ children }) {
     setInvites(inv.data || [])
     // only administrators read these; before join_requests.sql has run the table is missing, which is fine
     supabase.from('join_requests').select('*').eq('workspace_id', ws).order('created_at').then(({ data, error }) => { if (!error) setJoinRequests(data || []) })
-    let shown = next
-    for (const [id, fn] of queued.current.splice(0)) shown = id ? withProject(shown, id, fn) : fn(structuredClone(shown))
     stale.current = false
-    prevRef.current = next
-    if (shown !== next) { syncRef.current?.(next, shown); prevRef.current = shown }
+    // what this device has not sent yet is laid on top of the fresh copy
+    const sy = sync.current
+    let shown = next
+    if (sy) {
+      const rows = { projects: p.data, events: e.data, library: libRows, finance: finRows, notices: ntcRows, worklog: wlRows }
+      const here = new Set()
+      for (const table of Object.keys(rows)) {
+        for (const r of rows[table] || []) {
+          here.add(`${table}:${r.id}`)
+          const doc = docOf(table, r)
+          const show = sy.take(table, r.id, doc, r.updated_at)
+          // unlike a live change, "nothing new" is still something to place here: the row was just loaded without it
+          if (show && show !== doc) shown = withRow(shown, table, r.kind, r.id, show)
+        }
+      }
+      const wd = wsDoc(w.data)
+      const ws1 = sy.take('workspaces', ws, wd)
+      if (ws1 && ws1 !== wd) shown = withRow(shown, 'workspaces', '', ws, ws1)
+      for (const x of sy.waiting()) if (x.table !== 'workspaces' && (x.mine === null || !here.has(x.key))) shown = withRow(shown, x.table, x.kind, x.id, x.mine)
+    }
+    prevRef.current = shown
     setState(shown)
     return shown
   }, [])
@@ -479,10 +556,81 @@ export function StoreProvider({ children }) {
      the login (each hour, and whenever the window comes back into view); keyed on the object, the
      whole workspace (projects, library, chat, about 3.5 MB) was downloaded again each time, on every
      open device, which used up the free plan's monthly traffic (16 Oct). Keyed on who it is instead. */
+  /* the saver of the signed-in person, with what an earlier visit left unsent on this device */
+  const memberRef = useRef(null)
+  memberRef.current = membership
+  const openSync = async (uid) => {
+    if (sync.current?.user === uid) return
+    sync.current?.stop()
+    const wsId = () => memberRef.current?.workspace_id
+    const adapter = (table) => {
+      const no = (error, kind) => { if (error) throw saveError(error, table, kind) }
+      if (table === 'workspaces') return {
+        read: async (id) => { const { data, error } = await supabase.from('workspaces').select('*').eq('id', id).maybeSingle(); no(error); return data && { doc: wsDoc(data) } },
+        update: async (id, doc) => { const { data, error } = await supabase.from('workspaces').update({ name: doc.name, subtitle: doc.subtitle, settings: doc.settings }).eq('id', id).select('id'); no(error); return data?.length ? 'saved' : null },
+      }
+      // what goes beside the document in the row
+      const extra = (id, doc, e) => ({
+        ...(table === 'events' ? { project_id: doc.projectId || null } : {}),
+        ...(table === 'worklog' ? { user_id: doc.userId } : {}),
+        ...(table === 'notices' ? { from_id: doc.fromId || null, recipients: doc.to === 'all' ? ['all'] : doc.to } : {}),
+        ...(table === 'library' || table === 'finance' ? { kind: e.kind } : {}),
+      })
+      const admin = () => memberRef.current?.role === 'admin'
+      return {
+        read: async (id, e) => { const { data, error } = await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle(); no(error, e.kind); return data && { doc: docOf(table, data), ver: data.updated_at } },
+        update: async (id, doc, v, e) => { const { data, error } = await supabase.from(table).update({ data: doc, ...extra(id, doc, e) }).eq('id', id).eq('updated_at', v).select('updated_at'); no(error, e.kind); return data?.[0]?.updated_at || null },
+        insert: async (id, doc, e) => {
+          const { data, error } = await supabase.from(table).insert({ id, workspace_id: wsId(), data: doc, ...extra(id, doc, e) }).select('updated_at')
+          if (error?.code === '23505') return null // it is there already
+          no(error, e.kind)
+          return data?.[0]?.updated_at || null
+        },
+        remove: async (id) => { const { error } = await supabase.from(table).delete().eq('id', id); no(error) },
+        special: (e) => {
+          // A budget line paid to a colleague writes a job into THEIR My work. RLS only lets a person write their own
+          // rows (or an administrator anyone's), so a non-admin with Budget edit goes through assign_worklog(), which
+          // accepts nothing but a budget-linked job.
+          if (table === 'worklog') {
+            const d = e.mine || e.base
+            if (!d?.budgetLineId || d.userId === uid || admin()) return null
+            return async () => {
+              const { error } = e.mine ? await supabase.rpc('assign_worklog', { p_id: e.id, p_user: d.userId, p_data: d }) : await supabase.rpc('unassign_worklog', { p_id: e.id })
+              if (error?.code === 'PGRST202' || error?.code === '42883') throw new Error('Run supabase/worklog_assign.sql so a budget line can reach a colleague\'s My Finance.')
+              no(error)
+            }
+          }
+          // A recipient may only say "Got it", and that goes through ack_notice(), which can write nothing but their
+          // own acknowledgement. Only the sender and administrators write the row.
+          if (table === 'notices' && e.mine && e.mine.fromId !== uid && !admin()) return async () => {
+            const { error } = await supabase.rpc('ack_notice', { p_id: e.id })
+            if (error?.code === 'PGRST202' || error?.code === '42883') throw new Error('Run supabase/notices_ack.sql in the SQL editor.')
+            no(error)
+          }
+          return null
+        },
+      }
+    }
+    const sy = createSync({
+      user: uid,
+      adapter,
+      signedIn: async () => { const { data } = await supabase.auth.getSession(); return data?.session?.user?.id === uid },
+      show: (key, table, kind, id, doc) => setState((s) => { const next = withRow(s, table, kind, id, doc); prevRef.current = next; return next }),
+      onStatus: (st) => { if (st.refused) setRefusal({ text: st.refused, at: Date.now() }); else setSaving((o) => (o.count === st.count && o.stuck === st.stuck && o.error === st.error && o.offline === st.offline ? o : st)) },
+    })
+    sy.user = uid
+    sync.current = sy
+    setSaving({ count: 0 })
+    await sy.adopt()
+  }
+
   const authKey = authUser === undefined ? '' : authUser === null ? 'out' : authUser.id
   useEffect(() => {
     if (!remote) return
     if (authUser === null) {
+      sync.current?.stop()
+      sync.current = null
+      setSaving({ count: 0 })
       setSessionId('')
       setMembership(undefined)
       setReady(true)
@@ -496,11 +644,12 @@ export function StoreProvider({ children }) {
     ;(async () => {
       // this device's last copy first, so the screens are there before the server answers
       if (!prevRef.current.workspace?.id) {
-        const c = await readCache(uid)
+        const [c] = await Promise.all([readCache(uid), openSync(uid)])
         if (cancelled) return
         if (c && !prevRef.current.workspace?.id) {
           const base = emptyState()
-          const cached = { ...base, ...c.state, finance: { ...base.finance, pending: true }, settings: { ...base.settings, ...c.state.settings, aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' } }
+          let cached = { ...base, ...c.state, finance: { ...base.finance, pending: true }, settings: { ...base.settings, ...c.state.settings, aiKey: localStorage.getItem(AI_KEY) || '', openaiKey: localStorage.getItem(OAI_KEY) || '' } }
+          for (const x of sync.current?.waiting() || []) cached = withRow(cached, x.table, x.kind, x.id, x.mine)
           stale.current = true
           prevRef.current = cached
           setState(cached)
@@ -510,6 +659,7 @@ export function StoreProvider({ children }) {
         }
       }
       try {
+        await openSync(uid)
         const { data, error } = await supabase.rpc('bootstrap', { p_name: authUser.user_metadata?.name || null })
         if (error) throw error
         if (cancelled) return
@@ -517,7 +667,6 @@ export function StoreProvider({ children }) {
         if (!data || data.requested) {
           clearCache(uid)
           stale.current = false
-          queued.current = []
           prevRef.current = emptyState()
           setState(emptyState())
           setSessionId('')
@@ -535,8 +684,8 @@ export function StoreProvider({ children }) {
         console.error(e)
         setSyncError(e.message || String(e))
         setReady(true)
-        // shown from the device's copy: ask again shortly, the edits made meanwhile are waiting for it
-        if (stale.current && !cancelled) retry = setTimeout(() => setBootTick((n) => n + 1), 8000)
+        // ask again shortly; what was changed meanwhile waits on this device
+        if (!cancelled) retry = setTimeout(() => setBootTick((n) => n + 1), 8000)
       }
     })()
     return () => {
@@ -572,137 +721,107 @@ export function StoreProvider({ children }) {
     }
   }, [membership?.workspace_id, authUser?.id])
 
+  /* what teammates changed while this device was not listening (asleep, in the background, no signal): the versions of
+     every row are asked for, and only the rows that moved are fetched. Without it a laptop woke up with yesterday's
+     copy (Alex, 22 Dec 2026). */
+  const lastCheck = useRef(0)
+  const catching = useRef(false)
+  const catchUp = async (gap = 15000) => {
+    const sy = sync.current
+    const ws = memberRef.current?.workspace_id
+    if (!remote || !sy || !ws || stale.current || catching.current || Date.now() - lastCheck.current < gap) return
+    catching.current = true
+    lastCheck.current = Date.now()
+    try {
+      const admin = memberRef.current.role === 'admin'
+      const found = [] // [table, kind, id, doc or null]
+      await Promise.all(Object.keys(COLS).map(async (table) => {
+        if (table === 'finance' && !admin) return
+        const before = new Set(sy.known(table))
+        const r = await allRows(table, 'id, updated_at', ws)
+        if (r.error) return
+        const moved = r.data.filter((x) => sy.version(table, x.id) !== x.updated_at).map((x) => x.id)
+        const there = new Set(r.data.map((x) => x.id))
+        for (const id of before) if (!there.has(id)) found.push([table, '', id, null])
+        for (let i = 0; i < moved.length; i += 80) {
+          const { data } = await supabase.from(table).select(COLS[table]).in('id', moved.slice(i, i + 80))
+          for (const x of data || []) found.push([table, x.kind || '', x.id, docOf(table, x), x.updated_at])
+        }
+      }))
+      const w = await supabase.from('workspaces').select('*').eq('id', ws).maybeSingle()
+      if (w.data) found.push(['workspaces', '', ws, wsDoc(w.data)])
+      if (sync.current !== sy || !found.length) return
+      setState((s) => {
+        let next = s
+        for (const [table, kind, id, doc, v] of found) {
+          const show = sy.take(table, id, doc, v)
+          if (show === null) next = withRow(next, table, kind, id, null)
+          else if (show && !(table === 'workspaces' && same(show, { name: s.workspace.name, subtitle: s.workspace.subtitle, settings: wsDoc({ settings: s.settings }).settings }))) next = withRow(next, table, kind, id, show)
+        }
+        prevRef.current = next
+        return next
+      })
+    } catch (e) { console.warn('could not ask for what changed:', e?.message || e) } finally { catching.current = false }
+  }
+  const catchRef = useRef(catchUp)
+  catchRef.current = catchUp
+  useEffect(() => {
+    if (!remote) return undefined
+    const back = () => {
+      if (document.visibilityState === 'hidden') { sync.current?.flush(); return }
+      sync.current?.flush()
+      catchRef.current()
+    }
+    const on = () => { sync.current?.flush(); catchRef.current(0) }
+    const leave = () => sync.current?.flush()
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    window.addEventListener('online', on)
+    window.addEventListener('pagehide', leave)
+    // a computer left open on one page: its live line may have dropped without a word
+    const t = setInterval(() => { if (document.visibilityState === 'visible') catchRef.current(240000) }, 300000)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('focus', back)
+      window.removeEventListener('online', on)
+      window.removeEventListener('pagehide', leave)
+      clearInterval(t)
+    }
+  }, [])
+
   /* remote mode: live updates from teammates */
   useEffect(() => {
     if (!remote || !membership) return
     const ws = membership.workspace_id
-    const ch = supabase
-      .channel('tml-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        if (payload.eventType === 'DELETE') {
-          setState((s) => ({ ...s, projects: s.projects.filter((p) => p.id !== payload.old.id) }))
-          return
+    let dropped = false
+    const row = (table) => async (payload) => {
+      const sy = sync.current
+      if (!sy) return
+      let kind = payload.new?.kind || payload.old?.kind || ''
+      let doc = null, v, id = payload.new?.id || payload.old?.id
+      if (payload.eventType !== 'DELETE') {
+        let r = payload.new
+        // Realtime leaves a large document out of its message: ask for the row rather than take it for empty
+        if (!r.data || payload.errors?.length) {
+          const got = await supabase.from(table).select(COLS[table]).eq('id', id).maybeSingle()
+          if (!got.data) return
+          r = got.data
         }
-        const row = payload.new
-        if (row.updated_by === authUser?.id && myWrites.current.has(row.id)) return
-        const proj = migrateProject({ ...row.data, id: row.id })
-        setState((s) => {
-          const i = s.projects.findIndex((p) => p.id === row.id)
-          const projects = i >= 0 ? s.projects.map((p) => (p.id === row.id ? proj : p)) : [proj, ...s.projects]
-          const next = { ...s, projects }
-          prevRef.current = next
-          return next
-        })
+        kind = r.kind || kind
+        doc = docOf(table, r)
+        v = r.updated_at
+      }
+      setState((s) => {
+        const show = sy.take(table, id, doc, v)
+        if (show === undefined) return s
+        const next = withRow(s, table, kind, id, show)
+        prevRef.current = next
+        return next
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        setState((s) => {
-          let events
-          if (payload.eventType === 'DELETE') events = s.events.filter((e) => e.id !== payload.old.id)
-          else {
-            if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-            const ev = { ...payload.new.data, id: payload.new.id }
-            events = s.events.some((e) => e.id === ev.id) ? s.events.map((e) => (e.id === ev.id ? ev : e)) : [...s.events, ev]
-          }
-          const next = { ...s, events }
-          prevRef.current = next
-          return next
-        })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'library', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        setState((s) => {
-          const kind = payload.new?.kind || payload.old?.kind
-          if (kind === 'task') {
-            let todos
-            if (payload.eventType === 'DELETE') todos = s.todos.filter((t) => t.id !== payload.old.id)
-            else {
-              if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-              const t = { ...payload.new.data, id: payload.new.id }
-              todos = s.todos.some((x) => x.id === t.id) ? s.todos.map((x) => (x.id === t.id ? t : x)) : [...s.todos, t]
-            }
-            const next = { ...s, todos }
-            prevRef.current = next
-            return next
-          }
-          const key = kind === 'location' ? 'locations' : kind === 'drive' ? 'drives' : kind === 'gear' ? 'gear' : 'contacts'
-          const lib = { ...s.library }
-          lib[key] = lib[key] || []
-          if (payload.eventType === 'DELETE') lib[key] = lib[key].filter((x) => x.id !== payload.old.id)
-          else {
-            if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-            const item = { ...payload.new.data, id: payload.new.id }
-            lib[key] = lib[key].some((x) => x.id === item.id) ? lib[key].map((x) => (x.id === item.id ? item : x)) : [...lib[key], item]
-          }
-          const next = { ...s, library: lib }
-          prevRef.current = next
-          return next
-        })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'worklog', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        setState((s) => {
-          let worklog
-          if (payload.eventType === 'DELETE') worklog = (s.worklog || []).filter((n) => n.id !== payload.old.id)
-          else {
-            if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-            const n = { ...payload.new.data, id: payload.new.id, userId: payload.new.user_id }
-            worklog = (s.worklog || []).some((x) => x.id === n.id) ? s.worklog.map((x) => (x.id === n.id ? n : x)) : [...(s.worklog || []), n]
-          }
-          const next = { ...s, worklog }
-          prevRef.current = next
-          return next
-        })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notices', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        setState((s) => {
-          let notices
-          if (payload.eventType === 'DELETE') notices = (s.notices || []).filter((n) => n.id !== payload.old.id)
-          else {
-            if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-            const n = { ...payload.new.data, id: payload.new.id }
-            notices = (s.notices || []).some((x) => x.id === n.id) ? s.notices.map((x) => (x.id === n.id ? n : x)) : [...(s.notices || []), n]
-          }
-          const next = { ...s, notices }
-          prevRef.current = next
-          return next
-        })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance', filter: `workspace_id=eq.${ws}` }, (payload) => {
-        setState((s) => {
-          const fin = { ...s.finance }
-          const kind = payload.new?.kind || payload.old?.kind
-          if (kind === 'settings') {
-            if (payload.eventType !== 'DELETE') fin.settings = { ...fin.settings, ...payload.new.data }
-          } else if (kind === 'recurring') {
-            if (payload.eventType === 'DELETE') fin.recurring = (fin.recurring || []).filter((t) => t.id !== payload.old.id)
-            else {
-              if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-              const r = { ...payload.new.data, id: payload.new.id }
-              fin.recurring = (fin.recurring || []).some((t) => t.id === r.id) ? fin.recurring.map((t) => (t.id === r.id ? r : t)) : [...(fin.recurring || []), r]
-            }
-          } else if (kind === 'receipt') {
-            if (payload.eventType === 'DELETE') fin.receipts = (fin.receipts || []).filter((t) => t.id !== payload.old.id)
-            else {
-              if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-              const v = { ...payload.new.data, id: payload.new.id }
-              fin.receipts = (fin.receipts || []).some((t) => t.id === v.id) ? fin.receipts.map((t) => (t.id === v.id ? v : t)) : [...(fin.receipts || []), v]
-            }
-          } else if (kind === 'invoice') {
-            if (payload.eventType === 'DELETE') fin.invoices = (fin.invoices || []).filter((t) => t.id !== payload.old.id)
-            else {
-              if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-              const v = { ...payload.new.data, id: payload.new.id }
-              fin.invoices = (fin.invoices || []).some((t) => t.id === v.id) ? fin.invoices.map((t) => (t.id === v.id ? v : t)) : [...(fin.invoices || []), v]
-            }
-          } else if (payload.eventType === 'DELETE') fin.transactions = fin.transactions.filter((t) => t.id !== payload.old.id)
-          else {
-            if (payload.new.updated_by === authUser?.id && myWrites.current.has(payload.new.id)) return s
-            const tx = { ...payload.new.data, id: payload.new.id }
-            fin.transactions = fin.transactions.some((t) => t.id === tx.id) ? fin.transactions.map((t) => (t.id === tx.id ? tx : t)) : [...fin.transactions, tx]
-          }
-          const next = { ...s, finance: fin }
-          prevRef.current = next
-          return next
-        })
-      })
+    }
+    let ch = supabase.channel('tml-live')
+    for (const table of Object.keys(COLS)) ch = ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `workspace_id=eq.${ws}` }, row(table))
+    ch
       .on('postgres_changes', { event: '*', schema: 'public', table: 'join_requests', filter: `workspace_id=eq.${ws}` }, async () => {
         const { data, error } = await supabase.from('join_requests').select('*').eq('workspace_id', ws).order('created_at')
         if (!error) setJoinRequests(data || [])
@@ -715,14 +834,16 @@ export function StoreProvider({ children }) {
           return next
         })
       })
-      .subscribe()
+      .subscribe((st) => {
+        if (st === 'SUBSCRIBED') { if (dropped) { dropped = false; catchRef.current(5000) } } else dropped = true
+      })
     return () => {
       supabase.removeChannel(ch)
     }
   }, [membership, authKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* remote mode: write what changed, debounced per row */
-  const schedule = (key, fn, delay = 700) => {
+  const schedule = (key, fn, delay = 700, tries = 0) => {
     clearTimeout(timers.current[key])
     timers.current[key] = setTimeout(async () => {
       delete timers.current[key]
@@ -732,6 +853,8 @@ export function StoreProvider({ children }) {
       } catch (e) {
         console.error('sync failed', e)
         setSyncError(e.message || 'Could not save to the server')
+        // a lost signal is not the end of it: tried again, unless something newer took its place
+        if (tries < 8 && !timers.current[key] && !['42501', 'P0001'].includes(e.code)) schedule(key, fn, Math.min(60000, 2000 * 2 ** tries), tries + 1)
       }
     }, delay)
   }
@@ -749,6 +872,7 @@ export function StoreProvider({ children }) {
     }, 4000)
     actBuf.current[mergeKey] = b
   }
+  useEffect(() => installErrors((row) => logActivity(row)), [membership?.workspace_id]) // eslint-disable-line react-hooks/exhaustive-deps
   const PROJECT_KEYS = { title: 'title', status: 'status', category: 'category', client: 'client', director: 'director', producer: 'producer', startDate: 'dates', endDate: 'dates', color: 'colour', coverThumb: 'cover', coverSource: 'cover', coverCrop: 'cover', notes: 'notes', concept: 'concept', script: 'script', scriptVersions: 'script versions', scenes: 'breakdown', shots: 'shot list', shootingDays: 'schedule / call sheets', contacts: 'cast & crew', locations: 'locations', tasks: 'tasks', budget: 'budget', gear: 'equipment', vendors: 'vendors', post: 'post', files: 'files', music: 'music', frozen: 'lock', customStages: 'progress stages', hiddenTabs: 'tabs', shownTabs: 'tabs', chatExcluded: 'chat members', chatMembers: 'chat members' }
   /* the device's copy follows what is on screen: a few seconds after the last change, and when the app
      goes to the background (a phone may close it there) */
@@ -769,209 +893,34 @@ export function StoreProvider({ children }) {
   }, [])
 
   const syncDiff = (prev, next) => {
-    if (!remote || !membership) return
+    const sy = sync.current
+    if (!remote || !membership || !sy) return
     const ws = membership.workspace_id
-    const prevP = Object.fromEntries(prev.projects.map((p) => [p.id, p]))
-    next.projects.forEach((p) => {
-      const before = prevP[p.id]
-      if (before && (before === p || JSON.stringify(before) === JSON.stringify(p))) return
-      if (!before) logActivity({ action: 'created', target: 'project', target_name: p.title, project_id: p.id })
-      else if (before.frozen !== p.frozen) logActivity({ action: p.frozen ? 'locked' : 'unlocked', target: 'project', target_name: p.title, project_id: p.id })
-      else Object.keys(PROJECT_KEYS).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(p[k])).forEach((k) => logActivity({ action: 'updated', target: 'project', target_name: p.title, project_id: p.id }, 'p:' + p.id, PROJECT_KEYS[k]))
-      myWrites.current.add(p.id)
-      schedule('p:' + p.id, async () => {
-        const { error } = await supabase.from('projects').upsert({ id: p.id, workspace_id: ws, data: p })
-        if (error) throw error
-        setTimeout(() => myWrites.current.delete(p.id), 4000)
-      })
-    })
-    const nextIds = new Set(next.projects.map((p) => p.id))
-    prev.projects.filter((p) => !nextIds.has(p.id)).forEach((p) =>
-      schedule('pd:' + p.id, async () => {
-        logActivity({ action: 'deleted', target: 'project', target_name: p.title, project_id: p.id })
-        const { error } = await supabase.from('projects').delete().eq('id', p.id)
-        if (error) throw error
-      }, 0),
-    )
-    const prevE = Object.fromEntries(prev.events.map((e) => [e.id, e]))
-    next.events.forEach((e) => {
-      if (prevE[e.id] && (prevE[e.id] === e || JSON.stringify(prevE[e.id]) === JSON.stringify(e))) return
-      logActivity({ action: prevE[e.id] ? 'updated' : 'created', target: 'event', target_name: e.title || e.type, project_id: e.projectId || null })
-      myWrites.current.add(e.id)
-      schedule('e:' + e.id, async () => {
-        const { error } = await supabase.from('events').upsert({ id: e.id, workspace_id: ws, project_id: e.projectId || null, data: e })
-        if (error) throw error
-        setTimeout(() => myWrites.current.delete(e.id), 4000)
-      })
-    })
-    const nextE = new Set(next.events.map((e) => e.id))
-    prev.events.filter((e) => !nextE.has(e.id)).forEach((e) =>
-      schedule('ed:' + e.id, async () => {
-        const { error } = await supabase.from('events').delete().eq('id', e.id)
-        if (error) throw error
-      }, 0),
-    )
-    ;[['contacts', 'contact'], ['locations', 'location'], ['drives', 'drive'], ['gear', 'gear'], ['todos', 'task']].forEach(([key, kind]) => {
-      const before = Object.fromEntries(((kind === 'task' ? prev.todos : prev.library?.[key]) || []).map((x) => [x.id, x]))
-      const after = (kind === 'task' ? next.todos : next.library?.[key]) || []
-      after.forEach((x) => {
-        if (before[x.id] && (before[x.id] === x || JSON.stringify(before[x.id]) === JSON.stringify(x))) return
-        myWrites.current.add(x.id)
-        schedule('l:' + x.id, async () => {
-          const { error } = await supabase.from('library').upsert({ id: x.id, workspace_id: ws, kind, data: x })
-          if (error) throw new Error(error.code === '42P01' ? 'Run supabase/library.sql in the SQL editor to enable the company library.' : error.code === '23514' ? (kind === 'drive' ? 'Run supabase/drives.sql in the SQL editor to enable the drives archive.' : kind === 'gear' ? 'Run supabase/equipment.sql in the SQL editor to enable Equipment.' : 'Run supabase/todos.sql in the SQL editor to enable general tasks.') : error.message)
-          setTimeout(() => myWrites.current.delete(x.id), 4000)
-        })
-      })
-      const ids = new Set(after.map((x) => x.id))
-      Object.values(before).filter((x) => !ids.has(x.id)).forEach((x) =>
-        schedule('ld:' + x.id, async () => {
-          const { error } = await supabase.from('library').delete().eq('id', x.id)
-          if (error) throw error
-        }, 0),
-      )
-    })
-    {
-      const before = Object.fromEntries((prev.worklog || []).map((n) => [n.id, n]))
-      ;(next.worklog || []).forEach((n) => {
-        if (before[n.id] && (before[n.id] === n || JSON.stringify(before[n.id]) === JSON.stringify(n))) return
-        myWrites.current.add(n.id)
-        // A budget line paid to a colleague writes a job into THEIR My work. RLS only lets a
-        // person write their own rows (or an administrator anyone's), so a non-admin with Budget
-        // edit goes through assign_worklog(), which accepts nothing but a budget-linked job.
-        const forOther = (x) => !!x.budgetLineId && x.userId !== authUser?.id && membership?.role !== 'admin'
-        schedule('w:' + n.id, async () => {
-          const { error } = forOther(n)
-            ? await supabase.rpc('assign_worklog', { p_id: n.id, p_user: n.userId, p_data: n })
-            : await supabase.from('worklog').upsert({ id: n.id, workspace_id: ws, user_id: n.userId, data: n })
-          if (error) {
-            if (error.code === '42P01') throw new Error('Run supabase/worklog.sql in the SQL editor to enable My Finance.')
-            if (forOther(n) && (error.code === 'PGRST202' || error.code === '42883')) throw new Error('Run supabase/worklog_assign.sql so a budget line can reach a colleague\'s My Finance.')
-            throw new Error(error.message)
-          }
-          setTimeout(() => myWrites.current.delete(n.id), 4000)
-        })
-      })
-      const ids = new Set((next.worklog || []).map((n) => n.id))
-      Object.values(before).filter((n) => !ids.has(n.id)).forEach((n) =>
-        schedule('wd:' + n.id, async () => {
-          const other = !!n.budgetLineId && n.userId !== authUser?.id && membership?.role !== 'admin'
-          const { error } = other ? await supabase.rpc('unassign_worklog', { p_id: n.id }) : await supabase.from('worklog').delete().eq('id', n.id)
-          if (error) throw error
-        }, 0),
-      )
-    }
-    {
-      const before = Object.fromEntries((prev.notices || []).map((n) => [n.id, n]))
-      ;(next.notices || []).forEach((n) => {
-        if (before[n.id] && (before[n.id] === n || JSON.stringify(before[n.id]) === JSON.stringify(n))) return
-        myWrites.current.add(n.id)
-        schedule('n:' + n.id, async () => {
-          // A recipient may only say "Got it", and that goes through ack_notice(), which can write
-          // nothing but their own acknowledgement. Only the sender and administrators write the row.
-          const mine = !!n.fromId && n.fromId === authUser?.id
-          if (!mine && membership?.role !== 'admin') {
-            const { error } = await supabase.rpc('ack_notice', { p_id: n.id })
-            if (error) throw new Error(error.code === '42883' || error.code === 'PGRST202' ? 'Run supabase/notices_ack.sql in the SQL editor.' : error.message)
-          } else {
-            const { error } = await supabase.from('notices').upsert({ id: n.id, workspace_id: ws, from_id: n.fromId || null, recipients: n.to === 'all' ? ['all'] : n.to, data: n })
-            if (error) throw new Error(error.code === '42P01' ? 'Run supabase/notices.sql in the SQL editor to enable notices.' : error.message)
-          }
-          setTimeout(() => myWrites.current.delete(n.id), 4000)
-        }, 300)
-      })
-      const ids = new Set((next.notices || []).map((n) => n.id))
-      Object.values(before).filter((n) => !ids.has(n.id)).forEach((n) =>
-        schedule('nd:' + n.id, async () => {
-          const { error } = await supabase.from('notices').delete().eq('id', n.id)
-          if (error) throw error
-        }, 0),
-      )
-    }
-    {
-      const before = Object.fromEntries((prev.finance?.transactions || []).map((t) => [t.id, t]))
-      const after = next.finance?.transactions || []
-      after.forEach((t) => {
-        if (before[t.id] && (before[t.id] === t || JSON.stringify(before[t.id]) === JSON.stringify(t))) return
-        myWrites.current.add(t.id)
-        schedule('f:' + t.id, async () => {
-          const { error } = await supabase.from('finance').upsert({ id: t.id, workspace_id: ws, kind: 'tx', data: t })
-          if (error) throw new Error(error.code === '42P01' ? 'Run supabase/finance.sql in the SQL editor to enable Finance.' : error.message)
-          setTimeout(() => myWrites.current.delete(t.id), 4000)
-        })
-      })
-      const ids = new Set(after.map((t) => t.id))
-      Object.values(before).filter((t) => !ids.has(t.id)).forEach((t) =>
-        schedule('fd:' + t.id, async () => {
-          const { error } = await supabase.from('finance').delete().eq('id', t.id)
-          if (error) throw error
-        }, 0),
-      )
-      const rBefore = Object.fromEntries((prev.finance?.recurring || []).map((t) => [t.id, t]))
-      const rAfter = next.finance?.recurring || []
-      rAfter.forEach((r) => {
-        if (rBefore[r.id] && (rBefore[r.id] === r || JSON.stringify(rBefore[r.id]) === JSON.stringify(r))) return
-        myWrites.current.add(r.id)
-        schedule('fr:' + r.id, async () => {
-          const { error } = await supabase.from('finance').upsert({ id: r.id, workspace_id: ws, kind: 'recurring', data: r })
-          if (error) throw error
-          setTimeout(() => myWrites.current.delete(r.id), 4000)
-        })
-      })
-      const rIds = new Set(rAfter.map((r) => r.id))
-      Object.values(rBefore).filter((r) => !rIds.has(r.id)).forEach((r) =>
-        schedule('frd:' + r.id, async () => {
-          const { error } = await supabase.from('finance').delete().eq('id', r.id)
-          if (error) throw error
-        }, 0),
-      )
-      const iBefore = Object.fromEntries((prev.finance?.invoices || []).map((t) => [t.id, t]))
-      const iAfter = next.finance?.invoices || []
-      iAfter.forEach((v) => {
-        if (iBefore[v.id] && (iBefore[v.id] === v || JSON.stringify(iBefore[v.id]) === JSON.stringify(v))) return
-        myWrites.current.add(v.id)
-        schedule('fi:' + v.id, async () => {
-          const { error } = await supabase.from('finance').upsert({ id: v.id, workspace_id: ws, kind: 'invoice', data: v })
-          if (error) throw new Error(error.code === '42P01' ? 'Run supabase/finance.sql in the SQL editor to enable Finance.' : error.message)
-          setTimeout(() => myWrites.current.delete(v.id), 4000)
-        })
-      })
-      const iIds = new Set(iAfter.map((v) => v.id))
-      Object.values(iBefore).filter((v) => !iIds.has(v.id)).forEach((v) =>
-        schedule('fid:' + v.id, async () => {
-          const { error } = await supabase.from('finance').delete().eq('id', v.id)
-          if (error) throw error
-        }, 0),
-      )
-      const rcBefore = Object.fromEntries((prev.finance?.receipts || []).map((t) => [t.id, t]))
-      const rcAfter = next.finance?.receipts || []
-      rcAfter.forEach((v) => {
-        if (rcBefore[v.id] && (rcBefore[v.id] === v || JSON.stringify(rcBefore[v.id]) === JSON.stringify(v))) return
-        myWrites.current.add(v.id)
-        schedule('frc:' + v.id, async () => {
-          const { error } = await supabase.from('finance').upsert({ id: v.id, workspace_id: ws, kind: 'receipt', data: v })
-          if (error) throw new Error(error.code === '23514' ? 'Run supabase/receipts.sql in the SQL editor to keep client payments.' : error.message)
-          setTimeout(() => myWrites.current.delete(v.id), 4000)
-        })
-      })
-      const rcIds = new Set(rcAfter.map((v) => v.id))
-      Object.values(rcBefore).filter((v) => !rcIds.has(v.id)).forEach((v) =>
-        schedule('frcd:' + v.id, async () => {
-          const { error } = await supabase.from('finance').delete().eq('id', v.id)
-          if (error) throw error
-        }, 0),
-      )
-      if (JSON.stringify(prev.finance?.settings) !== JSON.stringify(next.finance?.settings)) {
-        schedule('fs', async () => {
-          // laid over what the database holds, never in place of it: a screen that did not load a setting (an old open
-          // tab, a slow load) cannot wipe it any more, as the invoice profile and stamp were once (2 Dec 2026)
-          const { data: cur, error: e0 } = await supabase.from('finance').select('data').eq('id', 'settings:' + ws).maybeSingle()
-          if (e0) throw e0
-          const { error } = await supabase.from('finance').upsert({ id: 'settings:' + ws, workspace_id: ws, kind: 'settings', data: { ...(cur?.data || {}), ...next.finance.settings } })
-          if (error) throw error
-        })
+    for (const l of LISTS) {
+      const was = l.get(prev), now = l.get(next)
+      if (was === now) continue
+      const before = new Map(was.map((x) => [x.id, x]))
+      const ids = new Set()
+      for (const x of now) {
+        ids.add(x.id)
+        const b = before.get(x.id)
+        if (b && (b === x || same(b, x))) continue
+        if (l.table === 'projects') {
+          const about = { target: 'project', target_name: x.title, project_id: x.id }
+          if (!b) logActivity({ action: 'created', ...about })
+          else if (b.frozen !== x.frozen) logActivity({ action: x.frozen ? 'locked' : 'unlocked', ...about })
+          else Object.keys(PROJECT_KEYS).filter((k) => !same(b[k], x[k])).forEach((k) => logActivity({ action: 'updated', ...about }, 'p:' + x.id, PROJECT_KEYS[k]))
+        }
+        if (l.table === 'events') logActivity({ action: b ? 'updated' : 'created', target: 'event', target_name: x.title || x.type, project_id: x.projectId || null })
+        sy.put(l.table, l.kind, x.id, x, b, l.table === 'notices' ? 300 : 700)
+      }
+      for (const x of was) {
+        if (ids.has(x.id)) continue
+        if (l.table === 'projects') logActivity({ action: 'deleted', target: 'project', target_name: x.title, project_id: x.id })
+        sy.put(l.table, l.kind, x.id, null, x, 0)
       }
     }
+    if (!same(prev.finance?.settings, next.finance?.settings)) sy.put('finance', 'settings', 'settings:' + ws, next.finance.settings, prev.finance?.settings)
     const prevU = Object.fromEntries(prev.users.map((u) => [u.id, u]))
     {
       const nextU = new Set(next.users.map((u) => u.id))
@@ -984,7 +933,7 @@ export function StoreProvider({ children }) {
       )
     }
     next.users.forEach((u) => {
-      if (prevU[u.id] && (prevU[u.id] === u || JSON.stringify(prevU[u.id]) === JSON.stringify(u))) return
+      if (prevU[u.id] && (prevU[u.id] === u || same(prevU[u.id], u))) return
       if (!prevU[u.id]) return // new members arrive through invites, not here
       schedule('u:' + u.id, async () => {
         // Only an administrator may write a member row, because it carries role, permissions and
@@ -1000,17 +949,13 @@ export function StoreProvider({ children }) {
         if (error) throw new Error(error.code === '42703' ? 'Run supabase/profiles.sql in the SQL editor to enable profiles.' : error.message)
       }, 0)
     })
-    const wsChanged = JSON.stringify(prev.workspace) !== JSON.stringify(next.workspace)
-    const { aiKey: pk, openaiKey: pok, ...prevSettings } = prev.settings
-    const { aiKey: nk, openaiKey: nok, ...nextSettings } = next.settings
     // a full or blocked browser storage (Safari private window) must not stop the rest of the settings from saving
-    try { if (nk !== pk) localStorage.setItem(AI_KEY, nk || '') } catch { /* storage full or blocked */ }
-    try { if (nok !== pok) localStorage.setItem(OAI_KEY, nok || '') } catch { /* storage full or blocked */ }
-    if (wsChanged || JSON.stringify(prevSettings) !== JSON.stringify(nextSettings)) {
-      schedule('ws', async () => {
-        const { error } = await supabase.from('workspaces').update({ name: next.workspace.name, subtitle: next.workspace.subtitle, settings: nextSettings }).eq('id', ws)
-        if (error) throw error
-      })
+    try { if (next.settings.aiKey !== prev.settings.aiKey) localStorage.setItem(AI_KEY, next.settings.aiKey || '') } catch { /* storage full or blocked */ }
+    try { if (next.settings.openaiKey !== prev.settings.openaiKey) localStorage.setItem(OAI_KEY, next.settings.openaiKey || '') } catch { /* storage full or blocked */ }
+    if (prev.settings !== next.settings || prev.workspace !== next.workspace) {
+      const doc = (st) => wsDoc({ name: st.workspace.name, subtitle: st.workspace.subtitle, settings: st.settings })
+      const a = doc(prev), b = doc(next)
+      if (!same(a, b)) sy.put('workspaces', '', ws, b, a)
     }
   }
 
@@ -1053,7 +998,6 @@ export function StoreProvider({ children }) {
     // than in each page, so nothing can be saved, posted or logged under their name by accident.
     const update = (fn) => {
       if (viewAs) return undefined
-      if (stale.current) { queued.current.push([null, fn]); return setState((s) => fn(structuredClone(s))) }
       return setState((s) => {
         const next = fn(structuredClone(s))
         syncDiff(prevRef.current, next)
@@ -1067,7 +1011,6 @@ export function StoreProvider({ children }) {
     // copy and compare the whole workspace on every key, which a phone feels.
     const updateProject = (id, fn) => {
       if (viewAs) return undefined
-      if (stale.current) { queued.current.push([id, fn]); return setState((s) => withProject(s, id, fn)) }
       return setState((s) => {
         const next = withProject(s, id, fn)
         if (next === s) return s
@@ -1108,6 +1051,10 @@ export function StoreProvider({ children }) {
             if (error) throw error
           },
           signOut: async () => {
+            // what is still on its way goes first; what cannot go now stays on this device for the next sign-in
+            await sync.current?.settle(4000)
+            sync.current?.stop()
+            sync.current = null
             await clearCache()
             await supabase.auth.signOut()
             setState(emptyState())
@@ -1174,7 +1121,7 @@ export function StoreProvider({ children }) {
       logout: () => { setViewAs(''); return remote ? auth.signOut() : setSessionId('') },
     }
   }, [state, sessionId, ready, authUser, membership, joinRequested, viewAs])
-  const live = useMemo(() => ({ online, replies, syncError, invites, joinRequests }), [online, replies, syncError, invites, joinRequests])
+  const live = useMemo(() => ({ online, replies, syncError, saving, refusal, saveNow: () => sync.current?.flush(), invites, joinRequests }), [online, replies, syncError, saving, refusal, invites, joinRequests])
 
   return <StoreCtx.Provider value={api}><LiveCtx.Provider value={live}>{children}</LiveCtx.Provider></StoreCtx.Provider>
 }

@@ -10,6 +10,8 @@ import { backupDue, pcloudBackup } from '../lib/pcloud.js'
 const PCLOUD_BACKUP_OFF = true
 import { syncTeamCrew } from '../lib/teamCrew.js'
 import { remote } from '../lib/supabase.js'
+import Guard from './Guard.jsx'
+import SaveStatus from './SaveStatus.jsx'
 import DataAlerts from './DataAlerts.jsx'
 import { listenSwipes, swipeTabs } from '../lib/swipeTabs.js'
 import { applyTeamLook, localLook } from '../lib/teamLook.js'
@@ -154,7 +156,7 @@ export default function Layout() {
     // Invoices is a tab of Finance again (Alex, 10 Oct), so /invoices lights Finance
     { to: '/finance', label: 'Finance', show: user?.role === 'admin', icon: 'finance', also: ['/invoices'] },
     // the mail taken off the servers into pCloud (Alex, 8 Dec), administrators only
-    { to: '/mail-archive', label: 'Mail Archive', show: remote && user?.role === 'admin', icon: 'archive' },
+    { to: '/mail-archive', label: 'Mail Archive', tabLabel: 'Mail', show: remote && user?.role === 'admin', icon: 'archive' },
     // My profile is now the first tab of Settings, on every platform (Alex, 10 Oct)
     { to: '/settings', label: 'Settings', show: true, icon: 'settings' },
   ].filter((i) => i.show)
@@ -296,11 +298,14 @@ export default function Layout() {
 
       <main className="content">
         {remote && !viewAs && user?.role === 'admin' && <DataAlerts />}
-        <Suspense fallback={null}>
-          <Outlet />
-        </Suspense>
+        <Guard at={pathname}>
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
+        </Guard>
         {keepRoardino && <Suspense fallback={null}><RoardinoFrame shown={onRoardino} inShare={pathname === '/share'} /></Suspense>}
       </main>
+      {remote && <SaveStatus />}
       <NoticePopup />
       {/* the Soft aurora looks' Island at the top centre (only they show it); not over a page that is another app */}
       {!framePage && <Island />}

@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import Guard from './components/Guard.jsx'
 import App from './App.jsx'
 import './styles.css'
 import { applyFont, currentFont } from './lib/fonts.js'
@@ -133,6 +134,8 @@ document.addEventListener('auxclick', badLink, true)
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <Guard whole>
+      <App />
+    </Guard>
   </React.StrictMode>
 )
