@@ -365,7 +365,7 @@ function DeliveriesPage() {
   }
 
   const publish = async () => {
-    if (!draft.link.trim()) return toast('Paste the download link (SwissTransfer, WeTransfer…).', 'error')
+    if (!draft.link.trim()) return toast('Paste the download link (RoarTransfer or any other).', 'error')
     if (thumbUp) return toast('Wait for the thumbnails to finish uploading.', 'error')
     if (!draft.title.trim()) return toast('Give it a title, or pick a project.', 'error')
     setBusy(true)
@@ -734,7 +734,7 @@ function DeliveriesPage() {
         <p className="muted">Loading…</p>
       ) : !list.length ? (
         q.trim() ? <Empty title="Nothing matches">{`Nothing here has "${q.trim()}" in its title, client, project or recipients.`}</Empty> : <Empty title="Nothing sent yet" action={editable && <Button variant="primary" onClick={startNew}>Send the first one</Button>}>
-          Paste the link you already made on SwissTransfer or WeTransfer, choose the stage, and the app gives you a page with your logo to send instead. The client opens it and downloads.
+          Upload the files to RoarTransfer (any other transfer link works too), paste the link here, choose the stage, and the app gives you a page with your logo to send instead. The client opens it and downloads.
         </Empty>
       ) : (
         <ul className="plain deliv-list">
@@ -899,7 +899,7 @@ function DeliveriesPage() {
             </div>
             {/* one page, one link, nothing else to fill (Alex, 22 Oct): no transfer password or expiry, no closing date
                 or access code, no Answer by, no contact and no Send it to, as an estimate */}
-            <Field label="Where it is hosted"><Input value={draft.linkLabel} onChange={(e) => setD('linkLabel', e.target.value)} placeholder="SwissTransfer" /></Field>
+            <Field label="Where it is hosted"><Input value={draft.linkLabel} onChange={(e) => setD('linkLabel', e.target.value)} placeholder="RoarTransfer" /></Field>
             {/* Your note is gone (Alex, 22 Oct); Final Deliverables has its fine print, shown small under the files */}
             {remote && (
               /* a div, not Field's <label>: inside a label a click on one × is passed on to the first button too */

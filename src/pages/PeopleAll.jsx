@@ -132,8 +132,8 @@ export default function PeopleAll({ kind, slot }) {
       )}
       <div className="ab-scroll" ref={scrollRef}>
       {!list.length ? (
-        <Empty title={people.length ? 'No matches' : 'The database is empty'}>
-          {people.length ? 'Try another search.' : 'People you add inside a project land here automatically, so the next project can pick them from the list. You can also add them directly.'}
+        <Empty title={all ? 'No matches' : kind === 'cast' ? 'No cast yet' : 'No crew yet'}>
+          {all ? 'Try another search.' : 'People you add inside a project land here automatically, so the next project can pick them from the list. You can also add them directly.'}
         </Empty>
       ) : (
         // the rows of Contacts: picture, name (and agent), department and role as a chip, phone, email; a tap opens the

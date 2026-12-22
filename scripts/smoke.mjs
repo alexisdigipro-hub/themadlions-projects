@@ -1,0 +1,190 @@
+/* The check before every change goes live (22 Dec 2026, as RoarMe's): the built hub is opened in Chromium, signed in as
+   a made-up person over a made-up database (every Supabase call is answered here, nothing reaches the real one), and
+     1. every page is opened on a phone and on a computer: an error, an empty page or something wider than the screen stops it;
+     2. saving is tried where it once lost work: a colleague changed the same project while this device slept, no signal,
+        the page closed at once after a change, two changes in a row, a row the person may not change.
+   node scripts/smoke.mjs [dir=dist] */
+import http from 'http'
+import fs from 'fs'
+import path from 'path'
+import { createRequire } from 'module'
+const req = createRequire(import.meta.url)
+let pw
+try { pw = req('playwright') } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright') }
+
+const DIR = path.resolve(process.argv[2] || 'dist')
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+const server = http.createServer((q, r) => {
+  let p = decodeURIComponent(new URL(q.url, 'http://x').pathname)
+  if (p.endsWith('/')) p += 'index.html'
+  const f = path.join(DIR, p)
+  if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('') }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' })
+  fs.createReadStream(f).pipe(r)
+})
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+const BASE = `http://127.0.0.1:${server.address().port}/`
+
+const ME = '11111111-1111-4111-8111-111111111111', WS = '22222222-2222-4222-8222-222222222222'
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+const user = { id: ME, aud: 'authenticated', role: 'authenticated', email: 'nina@example.com', user_metadata: { name: 'Nina Rossi' }, app_metadata: {} }
+const session = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: ME, exp: 4102444800, role: 'authenticated' })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 999999, expires_at: 4102444800, user }
+const member = { workspace_id: WS, user_id: ME, name: 'Nina Rossi', email: user.email, role: 'admin', permissions: {}, project_access: 'all', active: true, profile: { lastSeen: new Date().toISOString() } }
+const line = (id, name, more = {}) => ({ id, category: 'Camera Operator', description: name, qty: 1, unit: 'flat', rate: 0, estimate: 100, vatPct: '', actual: '', vendor: '', memberId: '', contactId: '', locationId: '', date: '', notes: '', kind: 'other', ...more })
+const project = () => ({ id: 'p1', title: 'Night Drive', artist: 'Mira Vale', category: 'Music Video', status: 'Production', color: '#C8503F', startDate: '2026-12-26', contacts: [], locations: [], scenes: [], shootingDays: [], shots: [], tasks: [], gear: [], vendors: [], script: { text: '' }, music: { tracks: [], sections: [] }, post: { cuts: [], deliverables: [] }, scriptVersions: [], hiddenTabs: [], notes: '', budget: { ordered: true, contingencyPct: 10, currency: 'EUR', cap: '', lines: ['Anna', 'Bill', 'Cleo', 'Dora'].map((n, i) => line(`l${i}`, n)) }, updatedAt: '2026-12-01T00:00:00Z' })
+
+const fails = []
+const ok = (name, good, more = '') => { console.log(`${good ? '  ok  ' : ' FAIL '} ${name}${good ? '' : `  ${more}`}`); if (!good) fails.push(name) }
+const browser = await pw.chromium.launch()
+
+// a small Postgres that knows only what the hub asks for
+let clock = Date.parse('2026-12-20T10:00:00Z')
+const stamp = () => new Date((clock += 1000)).toISOString().replace('Z', '000+00:00')
+async function world({ phone = false } = {}) {
+  const t = { projects: new Map(), events: new Map(), library: new Map(), finance: new Map(), notices: new Map(), worklog: new Map(), workspaces: new Map([[WS, { id: WS, name: 'THEMADLIONS', subtitle: 'Projects', settings: { look: {} }, created_at: '2026-01-01' }]]) }
+  const put = (table, r) => t[table].set(r.id, { workspace_id: WS, ...r, updated_at: stamp() })
+  put('projects', { id: 'p1', data: project() })
+  put('events', { id: 'e1', data: { type: 'shoot', title: 'Shoot', date: '2026-12-26', projectId: 'p1' } })
+  put('library', { id: 'c1', kind: 'contact', data: { kind: 'crew', name: 'Leo Martin', role: 'Gaffer', dept: 'Lighting' } })
+  put('finance', { id: 'f1', kind: 'tx', data: { type: 'income', amount: 1200, date: '2026-12-02', category: 'Other' } })
+  const db = { t, put, net: true, deny: false, writes: 0, race: null, errors: [], p: () => t.projects.get('p1').data }
+  const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: 'dark' })
+  await ctx.addInitScript((s) => { try { localStorage.setItem('sb-naibamqexcqnqhbbqafa-auth-token', s) } catch { /* the blank page */ } }, JSON.stringify(session))
+  await ctx.route((u) => !u.href.startsWith(BASE), async (route) => {
+    const q = route.request(), u = new URL(q.url()), m = q.method()
+    const head = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+    const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) })
+    if (!u.hostname.endsWith('supabase.co') || !db.net) return route.abort()
+    if (m === 'OPTIONS') return json({})
+    if (u.pathname.startsWith('/auth/v1/user')) return json(user)
+    if (u.pathname.startsWith('/auth/')) return json(session)
+    if (u.pathname.endsWith('/rpc/bootstrap')) return json(member)
+    if (u.pathname.endsWith('/rpc/team_members')) return json([member])
+    if (u.pathname.includes('/rpc/') || u.pathname.includes('/functions/')) return json(null)
+    const name = u.pathname.split('/').pop(), table = t[name]
+    if (!table) { if (name === 'activity' && m === 'POST' && q.postDataJSON()?.action === 'error') db.errors.push(q.postDataJSON()); return json([]) }
+    const eq = (k) => (u.searchParams.get(k) || '').replace(/^eq\./, '')
+    const wanted = u.searchParams.get('id')
+    const one = (q.headers().accept || '').includes('vnd.pgrst.object')
+    let rows = [...table.values()]
+    if (wanted?.startsWith('eq.')) rows = rows.filter((r) => r.id === eq('id'))
+    else if (wanted?.startsWith('in.')) rows = rows.filter((r) => wanted.slice(4, -1).replace(/"/g, '').split(',').includes(r.id))
+    if (m === 'GET') { if (Number(u.searchParams.get('offset') || 0) > 0) rows = []; return json(one ? rows[0] || null : rows) }
+    if (m === 'DELETE') { rows.forEach((r) => table.delete(r.id)); db.writes++; return json([]) }
+    const body = q.postDataJSON()
+    if (m === 'POST') { if (table.has(body.id)) return json({ code: '23505', message: 'duplicate' }, 409); if (db.deny) return json({ code: '42501', message: 'row-level security' }, 403); put(name, body); db.writes++; return json([{ updated_at: table.get(body.id).updated_at }], 201) }
+    if (db.race) { const f = db.race; db.race = null; f() } // someone saves between the read and the write
+    if (db.deny) return json([])
+    const v = eq('updated_at')
+    const hit = [...table.values()].filter((r) => r.id === eq('id') && (!v || r.updated_at === v))
+    hit.forEach((r) => put(name, { ...r, ...body }))
+    if (hit.length) db.writes++
+    return json(hit.map((r) => ({ id: r.id, updated_at: table.get(r.id).updated_at })))
+  })
+  const pg = await ctx.newPage()
+  db.page = []
+  pg.on('pageerror', (e) => db.page.push(e.message))
+  pg.on('console', (m) => { if (process.env.SHOW && m.type() !== 'log') console.log('      ', m.text().slice(0, 200)) })
+  return { db, pg, ctx }
+}
+const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { if (await fn()) return true; if (Date.now() > end) return false; await new Promise((r) => setTimeout(r, 100)) } }
+const edit = (s) => [s.budget.lines.map((l) => l.description).join()]
+
+async function saving() {
+  const start = async () => { const w = await world(); await w.pg.goto(`${BASE}#/p/p1/budget`); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1500)
+    w.names = () => w.pg.$$eval('.budget-table tbody tr .b-name', (e) => e.map((x) => (x.textContent.match(/Anna|Bill|Cleo|Dora|Nina|Leo/) || ['?'])[0]).join())
+    // the first line dragged down one place: a change to the project
+    w.drag = async () => { const r = await w.pg.$$('.budget-table tbody tr'); const a = await (await r[0].$('.b-name')).boundingBox(), h = (await r[0].boundingBox()).height; await w.pg.mouse.move(a.x + 20, a.y + 8); await w.pg.mouse.down(); await w.pg.mouse.move(a.x + 20, a.y + 8 + h * 1.7, { steps: 8 }); await w.pg.mouse.up() }
+    w.order = () => edit(w.db.p())[0]
+    return w }
+  const tests = {
+    async 'a change is saved'() {
+      const w = await start(); await w.drag()
+      ok('a change reaches the server', await until(() => w.order() === 'Bill,Anna,Cleo,Dora'), w.order()); return w },
+    async 'colleague while asleep'() {
+      const w = await start()
+      const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, notes: 'Nina wrote this', budget: { ...d.budget, lines: [...d.budget.lines, line('l9', 'Nina')] } } })
+      await w.drag()
+      ok('what a colleague saved meanwhile stays', await until(() => w.order() === 'Bill,Anna,Cleo,Dora,Nina' && w.db.p().notes === 'Nina wrote this'), `${w.order()} | ${w.db.p().notes}`)
+      ok('and shows here', await until(async () => (await w.names()) === 'Bill,Anna,Cleo,Dora,Nina'), await w.names()); return w },
+    async 'waking up'() {
+      const w = await start()
+      const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, lines: [...d.budget.lines, line('l9', 'Nina')] } } })
+      await w.pg.evaluate(() => window.dispatchEvent(new Event('online')))
+      ok('coming back shows what changed, with no reload', await until(async () => (await w.names()) === 'Anna,Bill,Cleo,Dora,Nina'), await w.names())
+      ok('and writes nothing', w.db.writes === 0, String(w.db.writes)); return w },
+    async 'no signal'() {
+      const w = await start(); w.db.net = false; await w.drag()
+      ok('no signal: it says so', await until(() => w.pg.$('.save-pill'), 12000))
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/pill.png` })
+      w.db.net = true
+      ok('the signal is back: saved by itself', await until(() => w.order() === 'Bill,Anna,Cleo,Dora', 16000), w.order())
+      ok('and the notice goes', await until(async () => !(await w.pg.$('.save-pill')))); return w },
+    async 'no signal, then closed'() {
+      const w = await start(); w.db.net = false; await w.drag(); await w.pg.waitForTimeout(2500)
+      await w.pg.goto('about:blank'); w.db.net = true
+      const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, notes: 'later' } })
+      await w.pg.goto(`${BASE}#/p/p1/budget`)
+      ok('closed with no signal: saved at the next opening', await until(() => w.order() === 'Bill,Anna,Cleo,Dora' && w.db.p().notes === 'later', 15000), w.order()); return w },
+    async 'closed at once'() {
+      const w = await start(); await w.drag(); await w.pg.waitForTimeout(120); await w.pg.reload()
+      ok('refreshed right after a change: not lost', await until(() => w.order() === 'Bill,Anna,Cleo,Dora', 15000), w.order())
+      ok('and it shows', await until(async () => (await w.names()) === 'Bill,Anna,Cleo,Dora'), await w.names()); return w },
+    async 'same second'() {
+      const w = await start()
+      w.db.race = () => { const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, notes: 'same second' } }) }
+      await w.drag()
+      ok('two people in the same second: both stay', await until(() => w.order() === 'Bill,Anna,Cleo,Dora' && w.db.p().notes === 'same second'), `${w.order()} | ${w.db.p().notes}`); return w },
+    async 'two in a row'() {
+      const w = await start(); await w.drag(); await w.pg.waitForTimeout(720); await w.drag(); 
+      const end = await w.names()
+      ok('two changes in a row: the last order holds', await until(() => w.order() === end) && await until(async () => (await w.names()) === end), `${w.order()} / ${end}`); return w },
+    async 'not allowed'() {
+      const w = await start(); w.db.deny = true; await w.drag()
+      ok('no right to change it: it goes back as it was', await until(async () => (await w.names()) === 'Anna,Bill,Cleo,Dora' && !(await w.pg.$('.save-pill'))), await w.names()); return w },
+    async 'a page that falls over'() {
+      const w = await start(); const d = w.db.p()
+      w.db.put('projects', { id: 'p1', data: { ...d, contacts: { broken: true } } })
+      await w.pg.goto(BASE + '#/'); await w.pg.waitForTimeout(400); await w.pg.goto(BASE + '#/p/p1'); await w.pg.reload()
+      ok('a page that falls over says so, the menu stays', await until(async () => !!(await w.pg.$('.page-fail')) && !!(await w.pg.$('.sidenav'))))
+      ok('and the error is written down', await until(() => w.db.errors.length > 0), JSON.stringify(w.db.errors[0] || ''))
+      if (process.env.SHOTS) { await w.pg.screenshot({ path: `${process.env.SHOTS}/fail.png` }); console.log(w.db.errors[0]?.detail) }
+      w.db.page.length = 0; return w },
+    async 'deleted elsewhere'() {
+      const w = await start(); w.db.t.projects.delete('p1'); await w.drag(); await w.pg.waitForTimeout(2500)
+      ok('a project deleted by a colleague does not come back', !w.db.t.projects.has('p1')); return w },
+  }
+  await Promise.all(Object.entries(tests).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+}
+
+async function pages(phone) {
+  const { db, pg, ctx } = await world({ phone })
+  const on = phone ? 'phone' : 'computer'
+  const all = ['', 'calendar', 'tasks', 'notes', 'office', 'office/decks', 'share', 'database/crew', 'database/cast', 'database/locations', 'database/drives', 'finance', 'invoices', 'mail-archive', 'team', 'settings', 'p/p1', 'p/p1/budget', 'p/p1/whiteboard']
+  await pg.goto(BASE); await pg.waitForSelector('.content', { timeout: 20000 }); await pg.waitForTimeout(1500)
+  const bad = []
+  for (const r of all) {
+    db.page.length = 0
+    await pg.evaluate((h) => { window.location.hash = `#/${h}` }, r)
+    await pg.waitForTimeout(700)
+    const s = await pg.evaluate(() => ({ wide: document.documentElement.scrollWidth - window.innerWidth, len: (document.querySelector('.content')?.innerText || '').trim().length, fell: !!document.querySelector('.page-fail') }))
+    if (process.env.SHOTS && phone && r === 'finance') await pg.screenshot({ path: `${process.env.SHOTS}/fin.png` })
+    if (db.page.length) bad.push(`${r || 'home'}: ${db.page[0]}`)
+    if (s.fell) bad.push(`${r || 'home'}: fell over`)
+    if (s.len < 3) bad.push(`${r || 'home'}: empty`)
+    if (s.wide > 1) bad.push(`${r || 'home'}: ${s.wide}px wider than the screen`)
+  }
+  // Settings > Data: the activity and the errors read their tables
+  db.page.length = 0
+  await pg.evaluate(() => { window.location.hash = '#/settings' }); await pg.waitForTimeout(500)
+  await pg.getByRole('button', { name: 'Data', exact: true }).first().click(); await pg.waitForTimeout(700)
+  if (db.page.length || !(await pg.getByText('App errors').count())) bad.push(`settings, data: ${db.page[0] || 'no App errors'}`)
+  ok(`${all.length} pages on a ${on}`, !bad.length, bad.join(' ; '))
+  await ctx.close()
+}
+
+await Promise.all([saving(), pages(true), pages(false)])
+await browser.close()
+server.close()
+if (fails.length) { console.error(`\n${fails.length} failed`); process.exit(1) }
+console.log('\nall good')

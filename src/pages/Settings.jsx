@@ -31,7 +31,7 @@ import { useArrowTabs } from '../lib/arrowTabs.js'
 
 export default function Settings() {
   const { state, update, replaceState, logout, mode, localBackup } = useStore()
-  const { syncError } = useLive()
+  const { syncError, saving } = useLive()
   const me = useCurrentUser()
   const toast = useToast()
   const fileRef = useRef()
@@ -378,7 +378,8 @@ export default function Settings() {
           {mode === 'remote' ? (
             <>
               <p className="muted small">Connected to Supabase. Everything you change is saved to the team database within a second and appears live for everyone who is signed in.</p>
-              {syncError && <div className="error">Last save failed: {syncError}</div>}
+              {(saving?.error || syncError) && <div className="error">Last save failed: {saving?.error || syncError}</div>}
+              {saving?.count > 0 && <p className="small">{saving.count} not on the server yet, kept on this device and tried again by itself.</p>}
               {isAdmin && localData?.projects?.length > 0 && (
                 <div className="stack">
                   <p className="small">This browser still holds {localData.projects.length} project{localData.projects.length === 1 ? '' : 's'} from local mode.</p>
@@ -508,6 +509,13 @@ export default function Settings() {
             <h2>Activity</h2>
             <p className="small muted">Who changed what, newest first. Project edits are grouped per person and project every few seconds. Kept for 180 days.</p>
             {tab === 'data' && <ActivityLog />}
+          </section>
+        )}
+        {isAdmin && remote && (
+          <section className="panel" data-tab="data" data-k="errors">
+            <h2>App errors</h2>
+            <p className="small muted">What went wrong on someone's screen, newest first. Tap one for the page, the device and where in the code.</p>
+            {tab === 'data' && <AppErrors />}
           </section>
         )}
         {isAdmin && remote && (
@@ -953,6 +961,31 @@ function ProgressSettings({ state, setSetting }) {
 }
 
 
+/* Settings > Data > App errors: what went wrong on people's screens (lib/errlog.js), the same error once, with how many
+   times and for how many people. */
+function AppErrors() {
+  const { state } = useStore()
+  const [rows, setRows] = useState(null)
+  useEffect(() => {
+    if (!remote) { setRows([]); return }
+    supabase.from('activity').select('*').eq('workspace_id', state.workspace.id).eq('action', 'error').order('created_at', { ascending: false }).limit(300).then(({ data }) => setRows(data || []), () => setRows([]))
+  }, [state.workspace.id])
+  if (!rows) return <p className="muted small">Loading…</p>
+  const groups = new Map()
+  for (const r of rows) { const g = groups.get(r.target_name) || { last: r, n: 0, who: new Set() }; g.n += 1; g.who.add(r.user_name); groups.set(r.target_name, g) }
+  if (!groups.size) return <p className="muted small">No errors on anyone's screen.</p>
+  return (
+    <ul className="plain act-list">
+      {[...groups.values()].map(({ last, n, who }) => (
+        <li key={last.id}>
+          <span className="act-when muted small">{new Date(last.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+          <details className="act-text"><summary><strong>{last.target_name}</strong><span className="muted"> · {n === 1 ? 'once' : `${n} times`} · {[...who].filter(Boolean).join(', ')}</span></summary><pre className="err-detail">{last.detail}</pre></details>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function ActivityLog() {
   const { state } = useStore()
   const [rows, setRows] = useState(null)
@@ -960,7 +993,7 @@ function ActivityLog() {
   const [filter, setFilter] = useState('')
   useEffect(() => {
     if (!remote) { setRows([]); return }
-    supabase.from('activity').select('*').eq('workspace_id', state.workspace.id).order('created_at', { ascending: false }).limit(200).then(({ data, error }) => {
+    supabase.from('activity').select('*').eq('workspace_id', state.workspace.id).neq('action', 'error').order('created_at', { ascending: false }).limit(200).then(({ data, error }) => {
       if (error) setErr(error.code === '42P01' ? 'Run supabase/activity.sql in the Supabase SQL editor to start logging.' : error.message)
       setRows(data || [])
     })
