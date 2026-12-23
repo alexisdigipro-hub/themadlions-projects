@@ -145,7 +145,7 @@ function FinancePage({ start }) {
   // VAT from the real transactions of the year
   const S = summarize(fin.transactions, { year: allTime ? null : year, projects: state.projects, fiscalStart })
   const sumOf = (l, f = (t) => Number(t.net || 0)) => l.reduce((a, t) => a + f(t), 0)
-  /* A teammate who marked their fee paid in their own My Finance: the budget shows it settled ("marked by them"),
+  /* A teammate who marked their fee paid in their own My Finance: the budget shows it as said by them, to Confirm (Alex, 23 Dec),
      so Finance does too, until the company records a payment that takes over (Alex, 26 Nov, Άγγελος). */
   const selfPaidIds = new Set((state.worklog || []).filter((e) => e.budgetLineId && e.status === 'paid').map((e) => e.budgetLineId))
   const selfPaid = (l) => !l.payments?.length && !!l.memberId && selfPaidIds.has(l.id)
@@ -345,6 +345,10 @@ function FinancePage({ start }) {
   const save = () => {
     if (!draft.description.trim()) return toast('Describe the transaction.', 'error')
     if (!Number(draft.net)) return toast('Enter the net amount.', 'error')
+    // never twice: a new expense on a budget line that is already paid in full is refused (Alex, 23 Dec)
+    const onLine = draft.type === 'expense' && draft.budgetLineId && !fin.transactions.some((t) => t.id === draft.id)
+      ? state.projects.find((p) => p.id === draft.projectId)?.budget?.lines?.find((l) => l.id === draft.budgetLineId) : null
+    if (onLine && lineEstimate(onLine) > 0 && lineBalance(onLine) <= 0) return toast('This budget line is already paid in full.', 'error')
     update((s) => {
       const tx = { ...draft, net: Number(draft.net), vatPct: Number(draft.vatPct) || 0 }
       const i = s.finance.transactions.findIndex((t) => t.id === tx.id)
@@ -736,16 +740,16 @@ function FinancePage({ start }) {
                       <th key={k} className={c || ''}><button type="button" className={`th-sort${pSort.k === k ? ' on' : ''}`} onClick={() => setPSort((o) => (o.k === k ? { k, dir: -o.dir } : { k, dir: k === 'project' || k === 'what' ? 1 : -1 }))}>{l}{pSort.k === k && <span aria-hidden="true">{pSort.dir > 0 ? ' ↑' : ' ↓'}</span>}</button></th>
                     ))}<th /></tr></thead>
                     <tbody>
-                      {[...sel.rows].filter((x) => pRows === 'all' || x.balance > 0).sort((a, b) => { const v = (x) => (pSort.k === 'project' ? (x.project?.title || x.job?.client || '') : pSort.k === 'date' ? (x.date || '') : pSort.k === 'what' ? (x.what || '') : Number(x[pSort.k] || 0)); const A = v(a), B = v(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * pSort.dir }).map((x, i) => (
+                      {[...sel.rows].filter((x) => pRows === 'all' || x.balance > 0 || x.self).sort((a, b) => { const v = (x) => (pSort.k === 'project' ? (x.project?.title || x.job?.client || '') : pSort.k === 'date' ? (x.date || '') : pSort.k === 'what' ? (x.what || '') : Number(x[pSort.k] || 0)); const A = v(a), B = v(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B))) * pSort.dir }).map((x, i) => (
                         <tr key={x.line?.id || x.job?.id || i} className={x.line && pPick.includes(x.line.id) ? 'picked' : ''}>
                           <td className="pick-col">{x.line && x.balance > 0 && <input type="checkbox" aria-label="Select" checked={pPick.includes(x.line.id)} onChange={() => setPPick((p) => (p.includes(x.line.id) ? p.filter((y) => y !== x.line.id) : [...p, x.line.id]))} />}</td>
                           <td className="small">{x.project ? <Link to={`/p/${x.project.id}/budget`}>{x.project.title}</Link> : <span className="muted">{x.job?.client || ''}</span>}</td>
                           <td className="small nowrap">{x.date ? fmtDate(x.date) : ''}</td>
                           <td>{x.what}{x.job && <div className="muted small">own job in My Finance</div>}</td>
                           <td className="num">{money(x.agreed, cur)}</td>
-                          <td className="num">{x.paid ? money(x.paid, cur) : ''}{x.self && <div className="muted small">marked by them</div>}</td>
+                          <td className="num">{x.paid ? money(x.paid, cur) : ''}{x.self && <div className="muted small">says paid</div>}</td>
                           <td className={`num${x.balance > 0 ? ' over' : ''}`}>{x.balance ? money(x.balance, cur) : ''}</td>
-                          <td className="row-actions">{x.balance > 0 && (x.line ? <Button size="sm" onClick={() => setPay({ project: x.project, line: x.line })}>Record payment</Button> : <Button size="sm" onClick={() => markJobPaid(x.job)}>Mark paid</Button>)}</td>
+                          <td className="row-actions">{x.self && <Button size="sm" onClick={() => setPay({ project: x.project, line: x.line })}>Confirm</Button>}{x.balance > 0 && (x.line ? <Button size="sm" onClick={() => setPay({ project: x.project, line: x.line })}>Record payment</Button> : <Button size="sm" onClick={() => markJobPaid(x.job)}>Mark paid</Button>)}</td>
                         </tr>
                       ))}
                     </tbody>

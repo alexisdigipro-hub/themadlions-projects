@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Button, Field, Input, Modal, Select, useToast } from './ui.jsx'
+import { fmtDate } from '../lib/dates.js'
 import { today, useStore } from '../lib/store.jsx'
 import { ordinoDates } from '../lib/shootDays.js'
 import { DOCS, METHODS, emptyTx, money } from '../lib/finance.js'
-import { lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
+import { claimOf, lineBalance, lineEstimate, linePaid, payeeOf, syncLineWorklog } from '../lib/budget.js'
 import { finCatFor, finCatOfLine } from '../lib/budgetCats.js'
 
 
@@ -11,11 +12,17 @@ import { finCatFor, finCatOfLine } from '../lib/budgetCats.js'
    day in the Calendar, else the project's Shoot day, else today. */
 const shootDateOf = (project, events) => (project?.shootingDays || []).map((d) => d.date).filter(Boolean).sort()[0] || ordinoDates(project, events)[0] || project?.startDate || today()
 
+// the member's own words for a method (My Finance) in Finance's
+const FROM_WL = { Cash: 'Cash', 'Bank transfer': 'Bank', Invoice: 'Bank', Other: 'Other' }
+const plain = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
 /* Records a payment against a project budget line: creates the Finance expense and updates the line. */
 export function recordPayment(s, { projectId, lineId, amount, date, method, doc, docNumber, note, vatPct, kind }) {
   const p = s.projects.find((x) => x.id === projectId)
   const line = p?.budget?.lines?.find((l) => l.id === lineId)
   if (!p || !line) return null
+  // never twice (Alex, 23 Dec): a line already paid in full (a double tap, another window) takes no second payment
+  if (lineEstimate(line) > 0 && lineBalance(line) <= 0) return null
   const tx = emptyTx('expense', {
     date, projectId, category: finCatOfLine(s.settings, line), description: `${line.description}${note ? ` · ${note}` : ''}`, party: payeeOf(line),
     net: Number(amount), vatPct: Number(vatPct) || 0, status: 'paid', paidOn: date, doc, docNumber, method, budgetLineId: line.id, syncBudget: false,
@@ -88,7 +95,12 @@ export default function PaymentModal({ project, line, onClose }) {
   const toast = useToast()
   const cur = project.budget?.currency || 'EUR'
   const balance = lineBalance(line)
-  const [f, setF] = useState({ amount: balance || lineEstimate(line), date: shootDateOf(project, state.events), method: 'Bank', doc: 'invoice', docNumber: '', note: balance && balance < lineEstimate(line) ? 'balance' : '', vatPct: state.finance.settings.vatDefault ?? 24 })
+  // they marked it paid themselves: this window confirms it, with the day and the way they gave (Alex, 23 Dec)
+  const claim = claimOf(state.worklog, line)
+  // the same money typed into Finance by hand already, with no budget line: said before it is written again
+  const who = plain(payeeOf(line))
+  const twins = who ? state.finance.transactions.filter((t) => t.type === 'expense' && t.projectId === project.id && !t.budgetLineId && plain(t.party) === who) : []
+  const [f, setF] = useState({ amount: balance || lineEstimate(line), date: claim?.paidDate || shootDateOf(project, state.events), method: FROM_WL[claim?.method] || 'Bank', doc: 'invoice', docNumber: '', note: balance && balance < lineEstimate(line) ? 'balance' : '', vatPct: state.finance.settings.vatDefault ?? 24 })
   // an advance (Alex, 16 Oct): a share of what is still owed, marked as such on the line and in Finance
   const [kind, setKind] = useState('balance')
   const share = (pct) => Math.round(balance * pct) / 100
@@ -99,17 +111,20 @@ export default function PaymentModal({ project, line, onClose }) {
   }
   const save = () => {
     if (!Number(f.amount)) return toast('Enter the amount.', 'error')
+    if (balance <= 0) { onClose(); return toast('This line is already paid in full.', 'error') }
     update((s) => { recordPayment(s, { projectId: project.id, lineId: line.id, ...f, kind }); return s })
     toast(`${money(f.amount, cur)} recorded for ${line.description}`, 'ok')
     onClose()
   }
   const isAdvance = Number(f.amount) < balance
   return (
-    <Modal open title={`Payment · ${line.description}`} onClose={onClose}
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Record payment</Button></>}>
+    <Modal open title={`${claim ? 'Confirm payment' : 'Payment'} · ${line.description}`} onClose={onClose}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>{claim ? 'Confirm' : 'Record payment'}</Button></>}>
       <div className="stack">
         <p className="small muted">Agreed {money(lineEstimate(line), cur)} · paid so far {money(linePaid(line), cur)} · balance <strong>{money(balance, cur)}</strong>{line.vendor ? ` · ${line.vendor}` : ''}</p>
-        {balance > 0 && (
+        {claim && <p className="notice">{payeeOf(line) || 'They'} marked this paid{claim.paidDate ? ` on ${fmtDate(claim.paidDate)}` : ''}{claim.method ? ` · ${claim.method}` : ''}. Confirm writes it in Finance, once.</p>}
+        {twins.length > 0 && <p className="notice">Finance already has {twins.map((t) => `${money(t.net, cur)} (${fmtDate(t.date)})`).join(', ')} to {payeeOf(line)} on this project, not tied to this line. If it is the same money, do not record it again.</p>}
+        {balance > 0 && !claim && (
           <div className="pay-kind">
             <div className="segmented">
               <button type="button" className={kind === 'balance' ? 'on' : ''} onClick={() => pickKind('balance')}>Full balance</button>

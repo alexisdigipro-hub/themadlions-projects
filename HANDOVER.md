@@ -2,6 +2,13 @@
 
 Read this first when continuing the work in a new conversation.
 
+
+## Where we stopped (23 Dec 2026: Confirm for a fee they say is paid)
+- Alex: "when they mark it paid, show me confirm, not pay; not paid, show Pay; no double entries; the green tick only when paid". budget.js claimOf(worklog, line) is a teammate's own word (job paid, no payment on the line); Budget.jsx and Finance > People show Confirm and an orange clock (.b-ok.b-wait), PaymentModal confirms with their paidDate and method. Totals are as before (a claim is not owed, 26 Nov).
+- Never twice: recordPayment refuses a line with no balance (double tap, another window), Finance's Add expense refuses a line paid in full, and PaymentModal warns of an expense to the same payee on the project with no budget line.
+- My Finance: a member can turn their own unconfirmed Paid back to Pending with its button. smoke.mjs 'a fee they say is paid' covers it.
+- Open: a "Not paid" answer inside the Confirm window (asked Alex). The global search is explained and waits for his word ("not yet").
+
 ## What it is
 Web-based film production app for The Mad Lions (Alex Konstantinidis, Athens). React + Vite, plain CSS (src/styles.css, theme variables), no UI framework. Frontend on GitHub Pages, backend on Supabase (auth, Postgres, Storage, Realtime).
 

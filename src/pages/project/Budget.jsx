@@ -9,7 +9,7 @@ import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
 import PaymentModal, { BulkPaymentModal } from '../../components/PaymentModal.jsx'
-import { lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog, dropLineMoney } from '../../lib/budget.js'
+import { claimOf, lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog, dropLineMoney } from '../../lib/budget.js'
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
@@ -199,7 +199,7 @@ function BudgetPage({ slotOver }) {
   // a team member who marked their fee paid in their own My Finance (Alex, 16 Oct): the line shows it
   // paid until the production records a payment itself (Pay), which then takes over; it is left out of
   // "Select every unpaid line" so nobody pays it twice
-  const selfPaid = (l) => !l.payments?.length && !!l.memberId && (state.worklog || []).some((e) => e.budgetLineId === l.id && e.status === 'paid')
+  const selfPaid = (l) => !l.payments?.length && !!l.memberId && !!claimOf(state.worklog, l)
   const payable = (l) => lineEstimate(l) > 0 && lineBalance(l) > 0 && !selfPaid(l)
   const [picked, setPicked] = useState([])
   const [bulkPay, setBulkPay] = useState(false)
@@ -445,11 +445,11 @@ function BudgetPage({ slotOver }) {
                   </td>
                   <td className="num b-amt">{money(lineTotal(l), cur)}</td>
                   {anyVat && <td className="muted small b-vat">{Number(l.vatPct) > 0 && <span title={`${money(lineEstimate(l), cur)} + ${l.vatPct}% VAT`}>VAT included</span>}</td>}
-                  <td className="num b-paid">{!anyOpen && (l.payments?.length || selfPaid(l)) && <i className="b-ok" title="Settled" />}{l.payments?.length ? <>{money(linePaid(l), cur)}{lineBalance(l) > 0 && l.payments.some((p) => p.kind === 'advance') && <div className="muted small">advance</div>}</> : selfPaid(l) ? <span title={`${l.vendor || 'They'} marked this paid in My Finance. No payment is recorded in Finance yet: Pay records it there.`}>{money(lineEstimate(l), cur)}<div className="muted small">marked by them</div></span> : l.actual !== '' && l.actual != null && Number(l.actual) ? money(l.actual, cur) : ''}</td>
-                  {anyOpen && <td className={`num b-bal ${l.payments?.length && lineBalance(l) > 0 ? 'over' : ''}`}>{l.payments?.length ? (lineBalance(l) > 0 ? money(lineBalance(l), cur) : <span className="under">settled</span>) : selfPaid(l) ? <span className="under">settled</span> : ''}</td>}
+                  <td className="num b-paid">{!anyOpen && l.payments?.length > 0 && lineBalance(l) <= 0 && <i className="b-ok" title="Paid" />}{selfPaid(l) && <i className="b-ok b-wait" title="Waiting for your confirmation" />}{l.payments?.length ? <>{money(linePaid(l), cur)}{lineBalance(l) > 0 && l.payments.some((p) => p.kind === 'advance') && <div className="muted small">advance</div>}</> : selfPaid(l) ? <span title={`${l.vendor || 'They'} marked this paid in My Finance. It is not in Finance until an administrator confirms it.`}>{money(lineEstimate(l), cur)}<div className="muted small">says paid</div></span> : l.actual !== '' && l.actual != null && Number(l.actual) ? money(l.actual, cur) : ''}</td>
+                  {anyOpen && <td className={`num b-bal ${l.payments?.length && lineBalance(l) > 0 ? 'over' : ''}`}>{l.payments?.length ? (lineBalance(l) > 0 ? money(lineBalance(l), cur) : <span className="under">settled</span>) : selfPaid(l) ? <span className="muted">to confirm</span> : ''}</td>}
                   {editable && (
                     <td className="row-actions b-acts no-print">
-                      {me?.role === 'admin' && lineEstimate(l) > 0 && lineBalance(l) > 0 && <button type="button" className="b-pay" onClick={() => setPay(l)}>Pay</button>}
+                      {me?.role === 'admin' && lineEstimate(l) > 0 && lineBalance(l) > 0 && <button type="button" className="b-pay" onClick={() => setPay(l)}>{selfPaid(l) ? 'Confirm' : 'Pay'}</button>}
                       <span className="ov-menu-wrap">
                         <button type="button" className={`ov-round b-dots${menu === l.id ? ' on' : ''}`} onClick={() => { setArmed(''); setMenu(menu === l.id ? '' : l.id) }} aria-label="More" title="Edit, Unpay, Delete">{B_I.more}</button>
                         {menu === l.id && <>

@@ -10410,3 +10410,6 @@ html[data-theme] body .save-pill { position: fixed; z-index: 90; left: 50%; bott
 .trash-list li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
 .trash-list li > .grow { display: flex; flex-direction: column; min-width: 0; }
 .trash-list li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* a fee its owner says is paid, not confirmed yet (Alex, 23 Dec): an orange clock in place of the green tick */
+html[data-theme][data-theme] body .budget .b-ok.b-wait { background: color-mix(in srgb, #ff9f0a 22%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 4.2V8l2.6 1.7' fill='none' stroke='%23ff9f0a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat; }
