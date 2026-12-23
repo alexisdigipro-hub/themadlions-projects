@@ -23,6 +23,16 @@ export function recordPayment(s, { projectId, lineId, amount, date, method, doc,
   if (!p || !line) return null
   // never twice (Alex, 23 Dec): a line already paid in full (a double tap, another window) takes no second payment
   if (lineEstimate(line) > 0 && lineBalance(line) <= 0) return null
+  /* the very payment is in Finance already but came loose from its line (three of Χάρτινες Αγάπες, paid in October and
+     again on 30 Nov): it is tied back to the line, no second expense is made */
+  const onLine = new Set((line.payments || []).map((x) => x.txId))
+  const loose = s.finance.transactions.find((t) => t.type === 'expense' && t.status === 'paid' && t.budgetLineId === line.id && !onLine.has(t.id) && Number(t.net) === Number(amount))
+  if (loose) {
+    line.payments = [...(line.payments || []), { txId: loose.id, date: loose.paidOn || loose.date || date, amount: Number(amount), method: loose.method || method }]
+    line.actual = linePaid(line)
+    syncLineWorklog(s, p, line)
+    return loose
+  }
   const tx = emptyTx('expense', {
     date, projectId, category: finCatOfLine(s.settings, line), description: `${line.description}${note ? ` · ${note}` : ''}`, party: payeeOf(line),
     net: Number(amount), vatPct: Number(vatPct) || 0, status: 'paid', paidOn: date, doc, docNumber, method, budgetLineId: line.id, syncBudget: false,
