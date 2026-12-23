@@ -221,6 +221,8 @@ async function guarded() {
       w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, lines: L } } })
       const job = (id, l, more) => w.db.put('worklog', { id, user_id: ME, data: { budgetLineId: l, projectId: 'p1', date: '2026-12-19', client: 'Mira Vale', description: l, amount: 100, method: 'Cash', notes: '', ...more } })
       job('w1', 'l1', { status: 'paid', paidDate: '2026-12-19' }); job('w2', 'l2', { status: 'pending', paidDate: '' })
+      // a payment of the second line that came loose from it
+      w.db.put('finance', { id: 'f2', kind: 'tx', data: { type: 'expense', status: 'paid', net: 100, vatPct: 0, date: '2026-12-10', paidOn: '2026-12-10', method: 'Cash', category: 'Other', description: 'Owed', party: 'Nina Rossi', projectId: 'p1', budgetLineId: 'l2' } })
       await w.pg.goto(BASE + '#/p/p1/budget'); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1500)
       const rows = () => w.pg.$$eval('.budget-table tbody tr', (r) => r.map((x) => `${x.querySelector('.b-pay')?.textContent || '-'}/${x.querySelector('.b-wait') ? 'wait' : x.querySelector('.b-ok') ? 'tick' : 'none'}`).join())
       ok('says paid: Confirm. Owed: Pay. Paid: the green tick', await rows() === 'Confirm/wait,Pay/none,-/tick', await rows())
@@ -232,7 +234,9 @@ async function guarded() {
       ok('confirmed: in Finance with their day and way', await until(() => tx().length > 0 && tx()[0].data.paidOn === '2026-12-19' && tx()[0].data.method === 'Cash'), JSON.stringify(tx()[0]?.data || ''))
       await w.pg.waitForTimeout(1500)
       ok('and only once, even with a double tap', tx().length === 1 && w.db.p().budget.lines[0].payments.length === 1, `${tx().length}`)
-      ok('then it has the green tick', await rows() === '-/tick,Pay/none,-/tick', await rows()); return w },
+      ok('then it has the green tick', await rows() === '-/tick,Pay/none,-/tick', await rows())
+      await w.pg.locator('.b-pay').first().click(); await w.pg.getByRole('button', { name: 'Record payment', exact: true }).click()
+      ok('a payment already in Finance is tied to its line, not written twice', await until(() => w.db.p().budget.lines[1].payments?.[0]?.txId === 'f2') && [...w.db.t.finance.values()].filter((r) => r.data?.budgetLineId === 'l2').length === 1, JSON.stringify(w.db.p().budget.lines[1].payments || '')); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
