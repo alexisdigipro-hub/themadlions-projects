@@ -212,8 +212,13 @@ export function WorkLogTable({ userId, editable, showHero = true, compact = fals
   // here; the member sees the status change when the production records it.
   const togglePaid = (e) => {
     if (!e.budgetLineId) return togglePaidEntry(update, e.id)
-    if (e.status === 'paid') return toast('Settled from Finance. To reopen it, delete the payment there.', 'error')
     const tied = lineOfJob(state, e)
+    if (e.status === 'paid' && tied && !tied.line.payments?.length) {
+      // only their own word so far: an administrator confirms it, they can take it back themselves
+      if (me?.role === 'admin') return setPay(tied)
+      return update((s) => { const x = (s.worklog || []).find((y) => y.id === e.id); if (x) { x.status = 'pending'; x.paidDate = '' } return s })
+    }
+    if (e.status === 'paid') return toast('Settled from Finance. To reopen it, delete the payment there.', 'error')
     if (me?.role === 'admin' && tied) setPay(tied)
     else toast('This fee is paid by the production: it turns to Paid when they record the payment.', 'error')
   }

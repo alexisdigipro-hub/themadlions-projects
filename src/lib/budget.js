@@ -12,6 +12,11 @@ export const lineTotal = (l) => lineEstimate(l) + lineVat(l)
 export const linePaid = (l) => (l.payments || []).reduce((a, p) => a + Number(p.amount || 0), 0)
 export const lineBalance = (l) => Math.max(0, lineEstimate(l) - linePaid(l))
 
+/* What a teammate says about their own fee (Alex, 23 Dec): marked paid in their My Finance while the budget holds no
+   payment yet. The line then asks an administrator to Confirm, not to Pay, and has no green tick until a payment is
+   really recorded. Returns their job ({ paidDate, method }) or null. */
+export const claimOf = (worklog, l) => (l?.memberId && !l.payments?.length && (worklog || []).find((e) => e.budgetLineId === l.id && e.status === 'paid')) || null
+
 // Finance pays with 'Bank' / 'Cash' / 'Card' / 'Other'; My work says 'Bank transfer' / 'Cash' / 'Invoice' / 'Other'.
 const WL_METHOD = { Bank: 'Bank transfer', Cash: 'Cash', Card: 'Other', Other: 'Other' }
 

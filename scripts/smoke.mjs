@@ -215,6 +215,24 @@ async function guarded() {
       ok('and comes back with its day in the calendar', await until(() => w.db.t.projects.has('p1') && w.db.t.events.has('e1')))
       if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/trash.png` })
       return w },
+    async 'a fee they say is paid'() {
+      const w = await world(); const d = w.db.p()
+      const L = [line('l1', 'Said', { memberId: ME, vendor: 'Nina Rossi' }), line('l2', 'Owed', { memberId: ME, vendor: 'Nina Rossi' }), line('l3', 'Done', { payments: [{ txId: 'x3', date: '2026-12-20', amount: 100, method: 'Bank' }], actual: 100 })]
+      w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, lines: L } } })
+      const job = (id, l, more) => w.db.put('worklog', { id, user_id: ME, data: { budgetLineId: l, projectId: 'p1', date: '2026-12-19', client: 'Mira Vale', description: l, amount: 100, method: 'Cash', notes: '', ...more } })
+      job('w1', 'l1', { status: 'paid', paidDate: '2026-12-19' }); job('w2', 'l2', { status: 'pending', paidDate: '' })
+      await w.pg.goto(BASE + '#/p/p1/budget'); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1500)
+      const rows = () => w.pg.$$eval('.budget-table tbody tr', (r) => r.map((x) => `${x.querySelector('.b-pay')?.textContent || '-'}/${x.querySelector('.b-wait') ? 'wait' : x.querySelector('.b-ok') ? 'tick' : 'none'}`).join())
+      ok('says paid: Confirm. Owed: Pay. Paid: the green tick', await rows() === 'Confirm/wait,Pay/none,-/tick', await rows())
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/claim.png` })
+      await w.pg.locator('.b-pay').first().click(); await w.pg.waitForTimeout(400)
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/confirm.png` })
+      await w.pg.getByRole('button', { name: 'Confirm', exact: true }).last().evaluate((b) => { b.click(); b.click() }) // a double tap
+      const tx = () => [...w.db.t.finance.values()].filter((r) => r.data?.budgetLineId === 'l1')
+      ok('confirmed: in Finance with their day and way', await until(() => tx().length > 0 && tx()[0].data.paidOn === '2026-12-19' && tx()[0].data.method === 'Cash'), JSON.stringify(tx()[0]?.data || ''))
+      await w.pg.waitForTimeout(1500)
+      ok('and only once, even with a double tap', tx().length === 1 && w.db.p().budget.lines[0].payments.length === 1, `${tx().length}`)
+      ok('then it has the green tick', await rows() === '-/tick,Pay/none,-/tick', await rows()); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
