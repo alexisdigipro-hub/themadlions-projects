@@ -1,3 +1,4 @@
+import { dueInvoices } from '../lib/invoiceDue.js'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { can, seesDatabase, useCurrentUser, useLive, useStore, viewAsReturnPath, whenMs } from '../lib/store.jsx'
@@ -153,7 +154,7 @@ export default function Layout() {
     // Outbox, once Share (Alex, 29 Oct): what goes out to clients; the address stays /share
     { to: '/share', label: 'Outbox', show: mayShare, icon: 'post', badge: newReplies, also: ['/roardino'] },
     // Invoices is a tab of Finance again (Alex, 10 Oct), so /invoices lights Finance
-    { to: '/finance', label: 'Finance', show: user?.role === 'admin', icon: 'finance', also: ['/invoices'] },
+    { to: '/finance', label: 'Finance', show: user?.role === 'admin', icon: 'finance', badge: user?.role === 'admin' ? dueInvoices(state.finance?.invoices).length : 0, also: ['/invoices'] },
     // the mail taken off the servers into pCloud (Alex, 8 Dec), administrators only
     { to: '/mail-archive', label: 'Mail Archive', tabLabel: 'Mail', show: remote && user?.role === 'admin', icon: 'archive' },
     // My profile is now the first tab of Settings, on every platform (Alex, 10 Oct)
