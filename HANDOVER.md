@@ -14,6 +14,10 @@ Read this first when continuing the work in a new conversation.
 - On a phone the choices in + Add have their words again (the round-icon rule of the row reached into the menu).
 - No SQL. smoke 'roardino from a project' on a computer and a phone, made-up data; no ordino was made in the live hub.
 
+## Where we stopped (24 Dec 2026: "You cannot open this file", the second cause)
+- Found through a smoke test that failed one deploy of main and passed the next. The hub opens with the copy this device kept (lib/cache.js), up to 5 s old or days old. A document saved since on another device has a new file and the old one is gone, so the editor asked for the old one, was refused, and stayed on the error after the fresh record arrived. The Editor (Office.jsx) now opens the new version when the record moves on. The smoke test does this on purpose and fails on the version before.
+- Also there: Save left the 4 s timer running, so the same text went up twice; what is typed while a save is on its way is no longer marked as saved. No SQL.
+
 ## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
 - Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
 
@@ -32,13 +36,18 @@ Read this first when continuing the work in a new conversation.
 - Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
 - What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
 
-## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
+## Where we stopped (24 Dec 2026: the usual profit and the usual team, in a project's Budget)
+- Alex saw both as pictures and said to make them. components/UsualTeam.jsx, the rules in lib/budget.js, administrators only.
+- **Usual** (usualProfit), under the bar: the share that stays here against the middle one of his other projects of the same category, shot already, with a budget within a quarter of this one's; the pale band is the middle half, amber when this one is under it. Nothing is said under five such projects.
+- **Usual team** (usualTeam), the people button beside the + : from the last 20 budgets of the same category, whoever was paid on three or more, with the job and the amount they had most often; ticked from six up. Whoever is in the budget is left out, administrators too. Each becomes a line as if made by hand (a teammate gets it in My Finance, one from the library joins the project's crew).
+- No SQL. smoke 'the usual profit and the usual team'.
+
+## Where we stopped (24 Dec 2026: a project's Budget says costs and profit)
 - Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
-- ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.
+- What the client paid had a line and a Client payment button here for a quarter of an hour; Alex took it out the same evening ("I will see it in Finance, leave it"): it stays in Finance > Projects only. Do not bring it back.
 - "No amount yet" under the lines (budgetMissing in lib/budget.js): a line with no amount (administrators' own aside), and on a Music Video no food, transport or location. A pill opens the line, its × keeps budget.skip. Never on a Delivered project.
 - hubcmd.budget was right: Finance's tick beside an amount is the button "Mark as collected", the amount is still to collect.
-- No SQL. smoke "a budget's costs, profit and client".
-- Waiting for Alex's word, shown to him as pictures only: the profit against his usual on videos of about the same budget, and Usual team (the people he works with most, added in one go).
+- No SQL. smoke "a budget's costs and profit".
 
 ## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
 - Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.

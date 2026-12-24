@@ -73,7 +73,7 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
     if (u.pathname.startsWith('/auth/v1/user')) return json(user)
     if (u.pathname.startsWith('/auth/')) return json(session)
     if (u.pathname.endsWith('/rpc/bootstrap')) return json({ ...member, ...who })
-    if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }])
+    if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }, ...(db.team || [])])
     const fn = u.pathname.split('/rpc/')[1]
     if (fns[fn]) return json(Number(u.searchParams.get('offset') || 0) > 0 ? [] : fns[fn](q.postDataJSON() || {}))
     if (u.pathname.endsWith('/address_book') && m === 'GET') { const off = Number(u.searchParams.get('offset') || 0); return json([...t.address_book.values()].slice(off, off + 1000)) }
@@ -110,6 +110,10 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
   pg.on('console', (m) => { if (process.env.SHOW && m.type() !== 'log') console.log('      ', m.text().slice(0, 200)) })
   return { db, pg, ctx }
 }
+// eight tests at a time: all of them at once were too much for GitHub's machine, and one or another ran out of time (24 Dec 2026)
+let free = 8
+const queue = []
+const turn = async (fn) => { if (free > 0) free--; else await new Promise((go) => queue.push(go)); try { return await fn() } finally { if (queue.length) queue.shift()(); else free++ } }
 const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { if (await fn()) return true; if (Date.now() > end) return false; await new Promise((r) => setTimeout(r, 100)) } }
 const edit = (s) => [s.budget.lines.map((l) => l.description).join()]
 
@@ -191,7 +195,7 @@ async function saving() {
       const w = await start(); w.db.t.projects.delete('p1'); await w.drag(); await w.pg.waitForTimeout(2500)
       ok('a project deleted by a colleague does not come back', !w.db.t.projects.has('p1')); return w },
   }
-  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await turn(fn); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 /* the budget's amounts for someone without Budget, and the trash; each with its database file run and without it */
@@ -435,35 +439,51 @@ async function guarded() {
         ok(`${on}: no error`, !w.db.page.length, w.db.page.join())
         if (!(phone && kind === 'ad')) await w.ctx.close(); else return w
       } },
-    async "a budget's costs, profit and client"() {
+    async "a budget's costs and profit"() {
       for (const phone of [false, true]) {
         const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/money-${n}-${on}.png` }) }
         const paid = (l, n) => ({ ...l, estimate: n, payments: [{ txId: `x${l.id}`, date: '2026-12-16', amount: n, method: 'Cash' }] })
         const L = d.budget.lines, free = line('l4', 'Eva', { estimate: '' })
         w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, cap: 2500, lines: [paid(L[0], 200), paid(L[1], 180), paid(L[2], 150), { ...L[3], estimate: 300 }, free] } } })
-        // half of the fee is on an open invoice
-        w.db.put('finance', { id: 'f9', kind: 'tx', data: { type: 'income', status: 'invoiced', net: 1500, vatPct: 0, date: '2026-12-10', category: 'Production fee', description: 'Night Drive', party: 'Mira Vale', projectId: 'p1', docNumber: '12', invoiceId: 'i1' } })
         await w.pg.goto(`${BASE}#/p/p1/budget`); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1200)
         const card = async () => (await w.pg.locator('.budget-card').first().innerText()).replace(/\s+/g, ' ')
         const a = await card(); await shot('owed')
-        ok(`${on}: costs, what is to pay, the profit; no Committed`, /costs €830/i.test(a) && /to pay €300/i.test(a) && /profit €1,670 ?67%/i.test(a) && !/committed/i.test(a) && /Nothing paid yet/.test(a), a)
+        ok(`${on}: costs, what is to pay, the profit; no Committed`, /costs €830/i.test(a) && /to pay €300/i.test(a) && /profit €1,670 ?67%/i.test(a) && !/committed/i.test(a), a)
         const miss = async () => (await w.pg.locator('.b-missing .blw-chip').allInnerTexts()).map((x) => x.trim()).join()
         ok(`${on}: what has no amount yet`, await miss() === 'Eva,Food & coffee,Transport,Location', await miss())
         await w.pg.getByLabel('Transport is not needed here').click()
         ok(`${on}: one not needed stays away`, await until(() => w.db.p().budget.skip?.join() === 'transport') && await miss() === 'Eva,Food & coffee,Location', await miss())
-        const win = w.pg.locator('.modal', { hasText: 'Client payments' }), txs = () => [...w.db.t.finance.values()].map((r) => r.data).filter((x) => x.projectId === 'p1' && x.type === 'income')
-        await w.pg.locator('.bc-client .act').click(); await win.getByText('Half').click(); await w.pg.waitForTimeout(400); await shot('window')
-        await win.getByRole('button', { name: 'Record payment' }).click()
-        ok(`${on}: an advance splits the open invoice, the sum stays`, await until(() => txs().length === 2) && txs().reduce((x, y) => x + y.net, 0) === 1500 && txs().filter((x) => x.status === 'paid').map((x) => x.net).join() === '1250', JSON.stringify(txs()))
-        await until(async () => /€1,250 paid/.test(await card())); ok(`${on}: the client's line follows`, /€1,250 paid ?€1,250 to come/.test(await card()), await card()); await w.pg.waitForTimeout(400); await shot('half')
-        await w.pg.locator('.bc-client .act').click(); await win.getByRole('button', { name: 'Record payment' }).click()
-        ok(`${on}: the rest settles the invoice and adds what it did not cover`, await until(() => txs().length === 3) && txs().every((x) => x.status === 'paid') && txs().reduce((x, y) => x + y.net, 0) === 2500, JSON.stringify(txs()))
-        ok(`${on}: paid in full`, await until(async () => /Paid in full/.test(await card())), await card()); await w.pg.waitForTimeout(400); await shot('full')
-        await w.pg.locator('.bc-client .act').click(); await win.waitFor(); await w.pg.waitForTimeout(400); await shot('list')
-        const del = win.locator('.bc-pays li').last().getByRole('button'); await del.click(); await del.click()
-        ok(`${on}: a payment taken back is owed again`, await until(async () => /to come/.test(await card()) && txs().filter((x) => x.status === 'paid').length === 2), await card())
+        ok(`${on}: the client's payments are Finance's, not here`, !(await w.pg.getByText('Client payment').count()))
         const wide = await w.pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         ok(`${on}: nothing wider than the screen`, wide <= 1 && !w.db.page.length, `${wide} ${w.db.page[0] || ''}`)
+        if (phone) return w
+        await w.ctx.close()
+      } },
+    async 'the usual profit and the usual team'() {
+      for (const phone of [false, true]) {
+        const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/usual-${n}-${on}.png` }) }
+        w.db.put('library', { id: 'c2', kind: 'contact', data: { kind: 'crew', name: 'Zoe Hart', role: 'Assistant', dept: 'Production' } })
+        w.db.put('projects', { id: 'p1', data: { ...d, startDate: '2026-12-20', budget: { ...d.budget, cap: 2500, lines: [line('l0', 'Camera Operator', { vendor: 'Mia Stone', estimate: 830 })] } } })
+        w.db.team = [{ ...member, user_id: '33333333-3333-4333-8333-333333333333', name: 'Ivo Reed', email: 'ivo@example.com', role: 'member' }]
+        // eight films, Ivo of the team on three: Leo on all (one at another price), Zoe on four, Mia on all but here already, Tom on eight but nowhere in the hub
+        for (let k = 1; k < 9; k++) {
+          const l = (n, who, job, e) => line(`${k}${n}`, job, { vendor: who, category: job, estimate: e })
+          w.db.put('projects', { id: `q${k}`, data: { ...d, id: `q${k}`, title: `Film ${k}`, startDate: `2026-10-0${k}`, budget: { ...d.budget, cap: 2400, lines: [l(1, 'Leo Martin', 'Gaffer', k === 8 ? 300 : 200), l(2, 'Mia Stone', 'Camera Operator', 500), l(3, 'Tom', 'Extras', 260), ...(k < 5 ? [l(4, 'Zoe Hart', 'Assistant', 75)] : []), ...(k < 4 ? [{ ...l(5, 'Ivo Reed', 'Focus Puller', 0), memberId: w.db.team[0].user_id, estimate: 5 }] : [])] } } })
+        }
+        await w.pg.goto(`${BASE}#/p/p1/budget`); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1200)
+        const u = (await w.pg.locator('.bc-usual').innerText()).replace(/\s+/g, ' ')
+        // costs 960 to 1,060 of 2,400: 56.9% in the middle
+        ok(`${on}: what stays here against what usually does`, /You keep 67% here, usually 57% 8 videos of about €2,500/.test(u), u); await shot('profit')
+        await w.pg.getByLabel('Usual team').click(); const win = w.pg.locator('.modal', { hasText: 'Usual team' }); await win.waitFor(); await w.pg.waitForTimeout(400); await shot('team')
+        const rows = (await win.locator('.ut-row').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()), ticks = await win.locator('.ut-row.on').count()
+        ok(`${on}: the usual people with their usual job and amount`, rows.join('|') === 'Leo Martin Gaffer · on 8 of your last 8 videos €200|Zoe Hart Assistant · on 4 of your last 8 videos €75|Ivo Reed Focus Puller · on 3 of your last 8 videos €5' && ticks === 1, `${ticks} ${rows.join('|')}`)
+        await win.locator('.ut-row').nth(1).click(); await win.locator('.ut-row').nth(2).click(); await win.getByRole('button', { name: 'Add 3 people · €280' }).click()
+        ok(`${on}: added together, in the budget and in the crew, once`, await until(() => { const p = w.db.p(); return p.budget.lines.map((l) => `${l.vendor} ${l.estimate}`).slice(1).join() === 'Leo Martin 200,Zoe Hart 75,Ivo Reed 5' && p.budget.lines.slice(1).every((l) => p.contacts.filter((c) => c.libraryId && (l.memberId ? c.memberId === l.memberId : c.id === l.contactId)).length === 1) }), JSON.stringify(w.db.p().budget.lines))
+        ok(`${on}: a teammate gets it in their My Finance`, await until(() => [...w.db.t.worklog.values()].some((r) => { const j = r.data || r; return j.projectId === 'p1' && j.amount === 5 && j.date === '2026-12-20' && j.status === 'pending' })), JSON.stringify([...w.db.t.worklog.values()].filter((r) => (r.data || r).projectId === 'p1')))
+        await win.waitFor({ state: 'detached' }); await w.pg.waitForTimeout(400); await shot('added')
+        await w.pg.getByLabel('Usual team').click(); ok(`${on}: whoever is in is not offered again`, await until(async () => /Nobody to add/.test(await win.innerText().catch(() => ''))))
+        const wide = await w.pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        ok(`${on}: the usual fits the screen`, wide <= 1 && !w.db.page.length, `${wide} ${w.db.page[0] || ''}`)
         if (phone) return w
         await w.ctx.close()
       } },
@@ -526,15 +546,20 @@ async function guarded() {
       ok('a document ends where the side menu ends', await until(async () => await ends() === 0, 3000), `${await ends()} px`)
       await until(() => w.db.p().docs?.length === 1)
       await w.pg.locator('.xd-page').click(); await w.pg.keyboard.type('Harbour'); await w.pg.locator('.act', { hasText: 'Save' }).click()
-      ok('pCloud: what is written is saved', await until(() => files.size > 1 && w.db.p().docs?.[0]?.fileid === 901), JSON.stringify(w.db.p().docs))
-      const first = files.get(901)
+      ok('pCloud: what is written is saved', await until(() => w.db.p().docs?.[0]?.fileid > 900), JSON.stringify(w.db.p().docs))
+      const first = files.get(w.db.p().docs[0].fileid)
       ok('pCloud: a new spreadsheet opens at once', await make('New spreadsheet') && !await w.pg.locator('.office-error').isVisible())
       ok('pCloud: a file from the computer opens at once', await make('', { name: 'Brief.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: first }) && await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent())))
       ok('pCloud: nothing was refused', refused === 0, `${refused}`)
       await until(() => w.db.p().docs?.length === 3)
-      const one = w.db.p().docs[0].id; raws = 0
-      await w.pg.reload(); await w.pg.evaluate((id) => { window.location.hash = `#/office/p1/${id}` }, one)
-      ok('pCloud: and it is read from there after a reload', await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent().catch(() => ''))) && raws > 0, `${raws}`); return w },
+      // saved from another computer meanwhile: the copy this one kept still points at the version that is gone
+      const one = w.db.p().docs[0].id, harbour = async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent({ timeout: 300 }).catch(() => ''))
+      await w.pg.evaluate((id) => { window.location.hash = `#/office/p1/${id}` }, one); await until(harbour); await w.pg.waitForTimeout(5600) // the copy is kept 5 s after the last change
+      files.set(950, first)
+      w.db.put('projects', { id: 'p1', data: { ...w.db.p(), docs: w.db.p().docs.map((d) => (d.id === one ? { ...d, fileid: 950, updatedAt: new Date(Date.now() + 60000).toISOString() } : d)) } })
+      await w.ctx.route('**/rpc/bootstrap', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.fallback() }) // the server answers after the kept copy shows
+      raws = 0; await w.pg.reload()
+      ok('pCloud: after a reload the newest version opens, whatever this device had kept', await until(harbour, 20000) && raws > 0, `${raws} read, ${refused} refused, ${await w.pg.locator('.office-error').textContent({ timeout: 300 }).catch(() => 'no error shown')}`); return w },
     async 'contacts'() {
       const w = await world(), book = w.db.t.address_book
       for (let i = 0; i < 2099; i++) { const id = `k${String(i).padStart(4, '0')}`; w.db.put('address_book', { id, data: { id, name: `${['Άγγελος', 'Mira', 'Leo'][i % 3]} ${i}`, phone: `69${10000000 + i}`, company: ['Gaffer', 'Artist', ''][i % 3], ...(i === 7 ? { notes: 'Οδηγεί φορτηγό' } : {}) } }) }
@@ -561,7 +586,7 @@ async function guarded() {
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
       ok('phone: every amount of the budget is on the screen', out === 0 && await w.pg.locator('.b-amt').first().isVisible(), `${out} cells outside`); return w },
   }
-  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await turn(fn); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 async function pages(phone) {
@@ -591,7 +616,7 @@ async function pages(phone) {
 }
 
 // ONLY=<part of a test's name> runs just the tests with it
-await Promise.all(process.env.ONLY ? [saving(), guarded()] : [saving(), guarded(), pages(true), pages(false)])
+await Promise.all(process.env.ONLY ? [saving(), guarded()] : [saving(), guarded(), turn(() => pages(true)), turn(() => pages(false))])
 await browser.close()
 server.close()
 if (fails.length) { console.error(`\n${fails.length} failed`); process.exit(1) }
