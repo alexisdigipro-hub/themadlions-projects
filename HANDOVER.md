@@ -6,6 +6,14 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: Roardino in a project's + Add, and in the Outbox's Everything)
+- Alex, on a project's + Add: "add a roardino here too, which shows here and in the Outbox, where they are all gathered". Read as the ordino maker (Outbox > Roardino), not the social network.
+- + Add > Add Roardino (Overview.jsx) opens the ordino maker in a window (RoardinoWindow in RoardinoPage.jsx, frame `?add=1&project=`): the project's first ordino is made from it (title, cover, day, call, place, people) and opens. A project that has one: the pill says Roardino and opens its ordinos, never a second copy. Needs Roardino (view) and Ordino (edit).
+- The window closes only after what was typed is saved ('roardino:flush' / 'roardino:flushed'); with no signal it says so and stays. The Overview's Ordino box shows as it closes.
+- Outbox > Everything lists the ordinos as well (Deliveries.jsx ordinoRows): Edit opens the same window, Copy link and Open once it has been sent, else "Draft, not sent". Duplicate and Delete stay in the Roardino tab, whose kept frame now reads the new ones when it is shown again ('roardino:refresh').
+- On a phone the choices in + Add have their words again (the round-icon rule of the row reached into the menu).
+- No SQL. smoke 'roardino from a project' on a computer and a phone, made-up data; no ordino was made in the live hub.
+
 ## Where we stopped (24 Dec 2026: "You cannot open this file", the second cause)
 - Found through a smoke test that failed one deploy of main and passed the next. The hub opens with the copy this device kept (lib/cache.js), up to 5 s old or days old. A document saved since on another device has a new file and the old one is gone, so the editor asked for the old one, was refused, and stayed on the error after the fresh record arrived. The Editor (Office.jsx) now opens the new version when the record moves on. The smoke test does this on purpose and fails on the version before.
 - Also there: Save left the 4 s timer running, so the same text went up twice; what is typed while a save is on its way is no longer marked as saved. No SQL.

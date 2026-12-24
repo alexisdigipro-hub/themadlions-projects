@@ -14,11 +14,15 @@ import { fromProject, nextDay, roardinoLink, shootDatesOf, withLibrary } from '.
    ?project=id  a project's Ordino tab: only its ordinos
    ?see=1       the Overview's Ordino button: the project's
                 ordino as the crew get it, nothing to edit
+   ?add=1       a project's + Add > Roardino (with project): its
+                first ordino is made from it and opens; a project
+                that has some opens on them
    ========================================================= */
 const Q = new URLSearchParams(location.search);
 const EMBED = Q.get('embed') === 'hub';
 const SCOPE = Q.get('project') || '';
 const SEE = Q.has('see');
+const ADD = Q.has('add');
 const BASE = location.pathname + location.search.replace(/[?&]t=[^&]*/, '').replace(/^&/, '?');
 async function rpc(fn, args){ const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
 /* The hub's look (Alex, 23 Oct): framed in the hub, Roardino takes the hub's theme, skin, accent and typeface from
@@ -81,6 +85,8 @@ hubTheme();
 
 let session = null, me = null, canEdit = false, canView = false, projects = [], library = {}; // me: the member row in the hub
 let flushEditor = null; // set while the editor is open, so leaving it saves first
+let savingNow = null;   // the save on its way, so the hub's window waits for it before it closes
+let editing = null;     // the ordino open in the editor: { id, clean(), data() }
 const projectOf = id => projects.find(p => p.id === id) || null;
 const projectName = p => !p ? '' : (p.artist ? p.artist + ' - ' : '') + (p.shortTitle || p.title || '');
 const ACCENTS = ['#d40000','#C8503F','#E0A33A','#3F8F6B','#3D6FD8','#8A5CD6','#D9467A','#FFFFFF'];
@@ -507,11 +513,31 @@ window.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'roardino:host'){ document.documentElement.classList.toggle('in-share', !!d.share); if (homeApi) { homeApi.redraw(); homeApi.announce(); } else tellHost({ view: 'other' }); }
   if (d.type === 'roardino:do' && homeApi){ if (d.filter) homeApi.pick(d.filter); if (typeof d.search === 'string') homeApi.search(d.search); if (d.create) homeApi.create(); }
+  // the hub shows this frame again: what was made or changed in a project's own window comes in
+  if (d.type === 'roardino:refresh') refreshNow().catch(() => {});
+  // the hub's window is closing: save first, then say how it went
+  if (d.type === 'roardino:flush') (async () => {
+    let ok = true;
+    try { if (flushEditor) ok = await flushEditor(); else await savingNow; } catch { ok = false; }
+    window.parent.postMessage({ type: 'roardino:flushed', ok: ok !== false }, location.origin);
+  })();
 });
+// the same data, whatever order the database gives the keys in
+const steady = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, v[n]])) : v);
+async function refreshNow(){
+  if (homeApi) return homeApi.refresh();
+  const was = editing;
+  if (!was || !was.clean()) return;
+  await savingNow;
+  const now = await getOrdino(was.id);
+  if (editing !== was || !was.clean()) return; // left, or being typed in, meanwhile
+  if (!now) location.hash = '#home';
+  else if (steady(toData(now)) !== steady(was.data())) route();
+}
 
 async function route(){
   if (flushEditor){ const f = flushEditor; flushEditor = null; f(); }
-  homeApi = null; tellHost({ view: 'other' });
+  homeApi = null; editing = null; tellHost({ view: 'other' });
   const hash = location.hash;
   const t = Q.get('t');
   if (t && !hash.startsWith('#edit/') && hash !== '#home') return viewToken(t);
@@ -558,6 +584,10 @@ async function boot(){
     if (session){ try { await loadMe(); } catch {} }
   }
   booted = true;
+  if (ADD && SCOPE && canEdit && !location.hash){
+    // its first ordino, made from the project; one that is there already is never made twice
+    try { if (!(await listOrdinos()).some(o => o.projectId === SCOPE)) await newOrdino(projectOf(SCOPE)); } catch {}
+  }
   await route();
   // framed in the hub: say it is drawn, so the hub shows the frame now and not half-way (Alex, 25 Oct)
   if (EMBED) try { window.parent.postMessage({ type: 'roardino:ready' }, location.origin); } catch {}
@@ -651,7 +681,7 @@ function pickProject(then){
 async function newOrdino(p){
   const o = blankOrdino();
   o.project.company = 'THEMADLIONS';
-  if (p) fillFromProject(o, p);
+  if (p) fillFromProject(o, p); else if (SCOPE) o.projectId = SCOPE;
   try { const c = await createOrdino(o); location.hash = '#edit/' + c.id; } catch { toast('Δεν δημιουργήθηκε. Έλεγξε τη σύνδεση.'); }
 }
 /* The home (Alex, 24 Oct: "a different panel, more 2026"), laid out like the hub's Calendar: one top row with the
@@ -708,6 +738,12 @@ async function viewHome(){
     search: w => { homeSearch = w; const i = search.querySelector('input'); if (i) i.value = w; draw(); },
     create,
     redraw: () => draw(),
+    refresh: async () => {
+      const api = homeApi, now = (await listOrdinos()).filter(o => !SCOPE || o.projectId === SCOPE);
+      if (homeApi !== api || steady(now) === steady(list)) return;
+      await loadMe(); // a new ordino may be of a project made since
+      if (homeApi === api) viewHome();
+    },
   };
   homeApi.announce();
   // the next shoot to come: ringed in the accent
@@ -822,13 +858,19 @@ function viewEditor(o){
   const saveState = h('span', { class: 'save-state' }, 'Αποθηκεύτηκε');
   const flush = async () => {
     clearTimeout(saveTimer);
-    if (!dirty) return;
-    dirty = false; saveState.textContent = 'Αποθήκευση…';
-    try { await saveOrdino(o); saveState.textContent = 'Αποθηκεύτηκε'; }
-    catch { dirty = true; saveState.textContent = 'Δεν αποθηκεύτηκε, ξαναδοκιμάζω…'; saveTimer = setTimeout(flush, 4000); }
+    if (dirty){
+      dirty = false; saveState.textContent = 'Αποθήκευση…';
+      savingNow = (async () => {
+        try { await saveOrdino(o); saveState.textContent = 'Αποθηκεύτηκε'; }
+        catch { dirty = true; saveState.textContent = 'Δεν αποθηκεύτηκε, ξαναδοκιμάζω…'; saveTimer = setTimeout(flush, 4000); }
+      })();
+    }
+    await savingNow;
+    return !dirty;
   };
   const save = () => { dirty = true; saveState.textContent = 'Αλλαγές…'; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900); };
   flushEditor = flush;
+  editing = { id: o.id, clean: () => !dirty, data: () => toData(o) };
   window.onbeforeunload = () => { if (dirty){ flush(); return 'Αποθήκευση σε εξέλιξη'; } };
   const phoneScroll = h('div', { class: 'phone-scroll' });
   const refresh = async () => {

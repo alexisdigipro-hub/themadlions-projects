@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Modal, useToast } from '../components/ui.jsx'
 import { useCurrentUser, useStore } from '../lib/store.jsx'
 import { supabase } from '../lib/supabase.js'
 import { fromOldOrdino, roardinoSrc, withLibrary } from '../lib/roardino.js'
@@ -63,6 +64,13 @@ export function RoardinoFrame({ shown, inShare = false }) {
     if (!drawn) return
     try { frame.current?.contentWindow?.postMessage({ type: 'roardino:host', share: inShare }, window.location.origin) } catch { /* not there yet */ }
   }, [drawn, inShare])
+  // shown again: an ordino made or changed in a project's own window meanwhile comes in
+  const seen = useRef(false)
+  useEffect(() => {
+    if (!drawn || !shown) return
+    if (!seen.current) { seen.current = true; return } // just opened, so it is fresh
+    try { frame.current?.contentWindow?.postMessage({ type: 'roardino:refresh' }, window.location.origin) } catch { /* not there yet */ }
+  }, [drawn, shown])
   if (!supabase) return shown ? <p className="muted">Roardino needs the online database.</p> : null
   return (
     <>
@@ -77,7 +85,7 @@ export function RoardinoFrame({ shown, inShare = false }) {
 // the route itself draws nothing: Layout shows the frame above
 export function RoardinoRoute() { return null }
 
-export default function RoardinoPage({ project = '', see = false, className = '' }) {
+export default function RoardinoPage({ project = '', see = false, add = false, open = '', className = '' }) {
   const { state, update } = useStore()
   const user = useCurrentUser()
   const admin = user?.role === 'admin'
@@ -108,8 +116,42 @@ export default function RoardinoPage({ project = '', see = false, className = ''
     <>
       {note && <p className="small muted">{note}</p>}
       <div className={`roarme-page roardino-page ${className}`}>
-        {ready && <iframe ref={frame} className={`roarme-frame roardino-frame${drawn ? ' on' : ''}`} src={roardinoSrc({ project, see })} title="Roardino" allow="clipboard-write; web-share" />}
+        {ready && <iframe ref={frame} className={`roarme-frame roardino-frame${drawn ? ' on' : ''}`} src={roardinoSrc({ project, see, add, open })} title="Roardino" allow="clipboard-write; web-share" />}
       </div>
     </>
+  )
+}
+
+/* Roardino in a window over the page (Alex, 24 Dec 2026: "in Add put a roardino too, to show here and in the Outbox"):
+   a project's + Add > Roardino (`project` + `add`) and an ordino's Edit in the Outbox (`open`, its id). It closes only
+   when what was typed has been saved; with no signal it says so and stays. */
+export function RoardinoWindow({ project = '', add = false, open = '', onClose }) {
+  const toast = useToast()
+  const closing = useRef(false)
+  const done = useRef(onClose)
+  done.current = onClose
+  const close = useCallback(async () => {
+    if (closing.current) return
+    closing.current = true
+    const win = document.querySelector('.roardino-win iframe')?.contentWindow
+    const saved = !win || await new Promise((resolve) => {
+      const on = (e) => { if (e.source === win && e.origin === window.location.origin && e.data?.type === 'roardino:flushed') end(e.data.ok) }
+      // a page that has not loaded yet has nothing to save and never answers
+      const t = setTimeout(() => end(!document.querySelector('.roardino-win .roardino-frame.on')), 6000)
+      const end = (ok) => { clearTimeout(t); window.removeEventListener('message', on); resolve(ok) }
+      window.addEventListener('message', on)
+      if (!document.querySelector('.roardino-win .roardino-frame.on')) return end(true)
+      win.postMessage({ type: 'roardino:flush' }, window.location.origin)
+    })
+    closing.current = false
+    if (saved) return done.current?.()
+    // a phone's swipe has already moved the card away: back in its place
+    document.querySelectorAll('.modal-backdrop:has(.roardino-win), .roardino-win').forEach((el) => { el.style.transform = ''; el.style.opacity = '' })
+    toast('Not saved yet. Check the connection and close it again.', 'error')
+  }, [toast])
+  return (
+    <Modal open title="Roardino" className="ordino-win roardino-win" onClose={close}>
+      <RoardinoPage project={project} add={add} open={open} className="in-modal" />
+    </Modal>
   )
 }

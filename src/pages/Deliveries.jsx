@@ -26,7 +26,9 @@ import { Grip, moveItem, useDragSort } from '../components/DragSort.jsx'
 import { pcloudDeliverMany, pcloudDeliveryLabels, pcloudDeliveryLink, pcloudDeliveryRemove } from '../lib/pcloud.js'
 import { uploadThumbs } from '../lib/deliveryThumbs.js'
 import { copyText, creditNamer, creditsFromProject, parseCredits, youtubeCredits } from '../lib/deliveryCredits.js'
-import { remote } from '../lib/supabase.js'
+import { remote, supabase } from '../lib/supabase.js'
+import { roardinoLink } from '../lib/roardino.js'
+import { RoardinoWindow } from './RoardinoPage.jsx'
 import { ListSearch } from '../components/DbTools.jsx'
 import { matchText } from '../lib/library.js'
 import { useArrowTabs } from '../lib/arrowTabs.js'
@@ -187,13 +189,25 @@ function DeliveriesPage() {
     listShares(state.workspace.id).then(setRows).catch((e) => { setError(e.message); setRows([]) })
   }
   useEffect(reload, [state.workspace?.id])
+  // the ordinos stand in Everything too (Alex, 24 Dec: "in the Outbox, where they are all gathered"); without them
+  // the page is as it was, so a failed read says nothing
+  const [ordinos, setOrdinos] = useState([])
+  const [ordinoWin, setOrdinoWin] = useState('') // the ordino open in Roardino's window, its id
+  const ordinoEdits = can(user, 'callsheets', 'edit')
+  const seesOrdinos = remote && can(user, 'roardino')
+  const reloadOrdinos = () => {
+    if (!seesOrdinos) return setOrdinos([])
+    supabase.from('roardino_ordinos').select('id, project_id, token, opens, published_at, updated_at, day:data->day, project:data->project, place:data->loc->>name')
+      .then(({ data, error: e }) => { if (!e) setOrdinos(data || []) })
+  }
+  useEffect(reloadOrdinos, [seesOrdinos, filter]) // eslint-disable-line react-hooks/exhaustive-deps
   // coming back to this window reads the links again, so nothing older than the database is ever shown or opened
   useEffect(() => {
-    const back = () => { if (document.visibilityState === 'visible') reload() }
+    const back = () => { if (document.visibilityState === 'visible') { reload(); reloadOrdinos() } }
     document.addEventListener('visibilitychange', back)
     window.addEventListener('focus', back)
     return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
-  }, [state.workspace?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.workspace?.id, seesOrdinos]) // eslint-disable-line react-hooks/exhaustive-deps
   /* Opening this page counts as having seen the clients' answers, which clears the badge in the
      sidebar. Marked once the rows are actually on screen, not on mount. */
   useEffect(() => {
@@ -548,9 +562,23 @@ function DeliveriesPage() {
   // no filters of its own here (Alex, 27 Oct: "delete All, Upcoming, Sent, Drafts, Past"): all the ordinos, the search
   useEffect(() => { if (inRoardino && rd?.view === 'home' && rd.current && rd.current !== 'all') toRoardino({ filter: 'all' }) }, [inRoardino, rd?.view, rd?.current]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = tabs.some(([k]) => k === filter) ? filter : 'all'
-  const list = useMemo(() => (shown === 'all' ? groups : groups.filter((g) => g.head.kind === shown))
-    .filter((g) => matchText(q, g.head.name, g.head.sub, g.head.badge, g.head.version, ...g.people.map((r) => `${r.data?.recipient?.name || ''} ${r.data?.recipient?.email || ''}`))), [groups, shown, q])
-  const counts = { all: groups.length, delivery: groups.filter((g) => g.head.isDelivery).length, estimate: groups.filter((g) => g.head.isEstimate).length, callsheet: groups.filter((g) => g.head.kind === 'callsheet').length }
+  // an ordino as a row of the list: its shoot day, call and place; opens only once it has a link
+  const ordinoRows = useMemo(() => ordinos.map((o) => {
+    const day = o.day || {}, name = o.project?.title || projTitle(o.project_id) || 'Ordino'
+    return {
+      key: `ordino:${o.id}`, rows: [], people: [], answers: [], shut: false,
+      head: {
+        id: o.id, isOrdino: true, kind: 'roardino', name, version: '', badge: 'Ordino', badgeClass: 's-callsheet',
+        url: o.token ? roardinoLink(o.token) : '', opens: o.token ? o.opens || 0 : undefined,
+        updated_at: o.updated_at, when: o.published_at || o.updated_at, cover: coverOf({ project: o.project, projectId: o.project_id }),
+        sub: [o.project?.artist, day.date ? `shoot ${fmtDate(day.date, { weekday: 'short', day: 'numeric', month: 'short' })}` : '', day.callTime ? `call ${day.callTime}` : '', o.place].filter(Boolean).join(' · '),
+      },
+    }
+  }), [ordinos, state.projects]) // eslint-disable-line react-hooks/exhaustive-deps
+  const everything = useMemo(() => (ordinoRows.length ? [...groups, ...ordinoRows].sort((a, b) => whenMs(b.head.updated_at) - whenMs(a.head.updated_at)) : groups), [groups, ordinoRows])
+  const list = useMemo(() => (shown === 'all' ? everything : groups.filter((g) => g.head.kind === shown))
+    .filter((g) => matchText(q, g.head.name, g.head.sub, g.head.badge, g.head.version, ...g.people.map((r) => `${r.data?.recipient?.name || ''} ${r.data?.recipient?.email || ''}`))), [groups, everything, shown, q])
+  const counts = { all: everything.length, delivery: groups.filter((g) => g.head.isDelivery).length, estimate: groups.filter((g) => g.head.isEstimate).length, callsheet: groups.filter((g) => g.head.kind === 'callsheet').length }
   // These two only exist once the matching SQL file has been run, so say so rather than hiding the gap.
   const sample = all[0]
   const noReplies = !!sample && sample.responses === undefined
@@ -704,6 +732,7 @@ function DeliveriesPage() {
         </div>
       )}
 
+      {ordinoWin && <RoardinoWindow open={ordinoWin} onClose={() => { setOrdinoWin(''); reloadOrdinos() }} />}
       {error && <p className="muted small">{error}</p>}
       {noReplies && <p className="muted small">Run <b>supabase/deliveries.sql</b> in Supabase to collect the clients' answers.</p>}
       {noTracking && <p className="muted small">Run <b>supabase/share_track.sql</b> in Supabase to see whether a link was opened, and to close one.</p>}
@@ -764,6 +793,7 @@ function DeliveriesPage() {
                   {(one && (g.shut || r.opens !== undefined || last) || (look === 'list' && !mobile)) && (
                     <div className="deliv-tags">
                       <span className={`deliv-tag deliv-stage-in ${r.badgeClass}`}>{r.badge}</span>
+                      {r.isOrdino && !r.url && <span className="deliv-tag t-quiet">Draft, not sent</span>}
                       {g.shut && <span className="deliv-tag t-shut">Closed</span>}
                       {r.isDelivery && r.data?.payLock && <span className="deliv-tag t-held">{ICO.lock}<span>Awaiting payment</span></span>}
                       {r.opens === undefined ? null
@@ -780,9 +810,10 @@ function DeliveriesPage() {
 
                 </div>
                 <div className="deliv-tools">
-                  {one && <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(r.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>}
+                  {r.isOrdino && <button className="deliv-tool" title={ordinoEdits ? 'Edit' : 'See'} aria-label={ordinoEdits ? 'Edit' : 'See'} onClick={() => setOrdinoWin(r.id)}>{ordinoEdits ? tool(ICO.edit, 'Edit') : tool(ICO.eye, 'See')}</button>}
+                  {one && r.url && <button className="deliv-tool" title="Copy link" aria-label="Copy link" onClick={() => copy(r.url, 'Link')}>{tool(ICO.link, 'Copy link')}</button>}
                   {one && r.isDelivery && <button className="deliv-tool" title="Email" aria-label="Email" onClick={() => setEmailing(r)}>{tool(ICO.mail, 'Email')}</button>}
-                  {one && <a className="deliv-tool" href={safeUrl(r.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
+                  {one && r.url && <a className="deliv-tool" href={safeUrl(r.url)} target="_blank" rel="noreferrer" title="Open" aria-label="Open">{tool(ICO.open, 'Open')}</a>}
                   {editable && r.isDelivery && singleTarget && <button className="deliv-tool" title="Update" aria-label="Update" onClick={() => openDelivery(r)}>{tool(ICO.edit, 'Update')}</button>}
                   {/* held until paid (Alex, 10 Nov): Paid opens the files, Hold until paid takes the links off */}
                   {editable && r.isDelivery && singleTarget && r.data?.stage === 'deliverables' && (r.data?.payLock
@@ -790,10 +821,10 @@ function DeliveriesPage() {
                     : <button className="deliv-tool" title="Hold the files until paid" aria-label="Hold the files until paid" onClick={() => setPayLock(r, true)}>{tool(ICO.hold, 'Hold until paid')}</button>)}
                   {editable && isAdmin && r.isEstimate && singleTarget && <button className="deliv-tool" title="Update" aria-label="Update" onClick={() => openEstimate(r)}>{tool(ICO.edit, 'Update')}</button>}
                   {editable && isAdmin && r.isEstimate && singleTarget && <button className="deliv-tool" title="Duplicate" aria-label="Duplicate" onClick={() => duplicateEstimate(r)}>{tool(ICO.copy, 'Duplicate')}</button>}
-                  {editable && r.opens !== undefined && (
+                  {editable && !r.isOrdino && r.opens !== undefined && (
                     <button className="deliv-tool" title={g.shut ? 'Reopen' : 'Close the link'} aria-label={g.shut ? 'Reopen' : 'Close the link'} onClick={() => setShut(g.key, !g.shut)}>{tool(g.shut ? ICO.unlock : ICO.lock, g.shut ? 'Reopen all' : one ? 'Close' : 'Close all')}</button>
                   )}
-                  {editable && <Confirm className="deliv-tool deliv-tool-x" onConfirm={async () => { await removeShare({ workspaceId: state.workspace.id, ref: g.key }); reload() }} label="Delete" title="Delete" aria-label="Delete">{tool(ICO.trash, 'Delete')}</Confirm>}
+                  {editable && !r.isOrdino && <Confirm className="deliv-tool deliv-tool-x" onConfirm={async () => { await removeShare({ workspaceId: state.workspace.id, ref: g.key }); reload() }} label="Delete" title="Delete" aria-label="Delete">{tool(ICO.trash, 'Delete')}</Confirm>}
                 </div>
 
                 {/* One page per person: its own row under the two above, spanning across to the

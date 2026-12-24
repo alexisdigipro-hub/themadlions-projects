@@ -208,6 +208,51 @@ async function guarded() {
   }
   const task = { id: 'k1', title: 'Call the venue', status: 'todo', assigneeId: ME, assignee: 'Nina Rossi' }
   const tests = {
+    // + Add > Roardino in a project (24 Dec): made from the project, saved as the window closes, shown there and in the Outbox
+    // (the phone after the computer, not beside it: each holds two frames of the ordino maker, and the check's machine is small)
+    async 'roardino from a project'() { for (const phone of [false, true]) {
+      const on = phone ? 'phone' : 'computer', w = await world({ phone }), rows = new Map(), shot = async (n) => { if (process.env.SHOTS) { await w.pg.waitForTimeout(700); await w.pg.screenshot({ path: `${process.env.SHOTS}/roardino-${n}-${on}.png` }) } }
+      let down = false
+      const head = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+      await w.ctx.route((u) => /\/rest\/v1\/(roardino_ordinos|members)$/.test(u.pathname), async (route) => {
+        const q = route.request(), u = new URL(q.url()), m = q.method(), json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) })
+        if (m === 'OPTIONS') return json({})
+        if (u.pathname.endsWith('/members')) return json([member])
+        const id = (u.searchParams.get('id') || '').replace('eq.', '')
+        if (m === 'POST') { const r = { id: `o${rows.size + 1}`, token: null, opens: 0, published_at: null, updated_at: new Date().toISOString(), ...q.postDataJSON() }; rows.set(r.id, r); return json(r, 201) }
+        if (m === 'PATCH') { await new Promise((r) => setTimeout(r, 300)); if (down) return json({ message: 'no' }, 500); rows.set(id, { ...rows.get(id), ...q.postDataJSON() }); return json([]) }
+        const p = (u.searchParams.get('project_id') || '').replace('eq.', '')
+        return json([...rows.values()].filter((r) => (!id || r.id === id) && (!p || r.project_id === p)).map((r) => ({ ...r, day: r.data.day, project: r.data.project, place: r.data.loc?.name })))
+      })
+      // the Outbox's own Roardino opened first, so it holds a list from before
+      await w.pg.goto(BASE + '#/share?tab=roardino'); await w.pg.waitForSelector('.roardino-frame.on', { timeout: 20000 })
+      await w.pg.evaluate(() => { window.location.hash = '#/p/p1' }); await w.pg.waitForSelector('.ov-add', { timeout: 20000 }); await w.pg.waitForTimeout(800)
+      const add = async (name) => { await w.pg.locator('.ov-add').click(); await shot(name.replace(' ', '-').toLowerCase()); await w.pg.locator('.ov-menu-add').getByRole('button', { name, exact: true }).click() }
+      const frame = w.pg.frameLocator('.roardino-win iframe'), title = frame.locator('.editor input.input').first()
+      await add('Add Roardino'); await title.waitFor({ timeout: 15000 })
+      const o = rows.get('o1')
+      ok(`roardino, ${on}: made from the project`, rows.size === 1 && o.project_id === 'p1' && o.data.project.title === 'Night Drive' && o.data.day.date === '2026-12-26', JSON.stringify(o?.data?.project))
+      await shot('editor')
+      const field = frame.locator('.editor input[type=time]').first(), close = () => w.pg.locator('.roardino-win .modal-head button').last().click()
+      down = true; await field.fill('07:30'); await close(); await w.pg.waitForTimeout(1200)
+      ok(`roardino, ${on}: not saved, so it stays open`, await w.pg.locator('.roardino-win').count() === 1)
+      down = false; await field.fill('08:15'); await close()
+      ok(`roardino, ${on}: closed at once, what was typed is saved`, await until(async () => !(await w.pg.locator('.roardino-win').count())) && JSON.stringify(rows.get('o1').data).includes('08:15'))
+      ok(`roardino, ${on}: it shows in the project`, await until(async () => (await w.pg.locator('.ordino-btn').count()) === 1)); await shot('project')
+      await add('Roardino'); await frame.locator('.otile').first().waitFor({ timeout: 15000 })
+      ok(`roardino, ${on}: the second time opens it, no copy`, rows.size === 1); await shot('again'); await close()
+      await until(async () => !(await w.pg.locator('.roardino-win').count()))
+      await w.pg.evaluate(() => { window.location.hash = '#/share' })
+      ok(`roardino, ${on}: it is in the Outbox's Everything`, await until(async () => (await w.pg.locator('.deliv-row', { hasText: 'Night Drive' }).count()) === 1)); await shot('outbox')
+      await w.pg.locator('.deliv-row').getByRole('button', { name: 'Edit' }).click(); await title.waitFor({ timeout: 15000 }); await close()
+      await until(async () => !(await w.pg.locator('.roardino-win').count()))
+      await w.pg.evaluate(() => { window.location.hash = '#/share?tab=roardino' })
+      await w.pg.waitForSelector('.roardino-page:not(.in-modal) iframe', { timeout: 15000 })
+      ok(`roardino, ${on}: and in its Roardino tab, with no reload`, await until(async () => (await w.pg.frameLocator('.roardino-page:not(.in-modal) iframe').locator('.otile, .orow').count()) === 1)); await shot('tab')
+      if (phone) return w
+      if (w.db.page.length) ok(`roardino, ${on}: no error`, false, w.db.page[0])
+      await w.ctx.close()
+    } },
     async 'no Budget, file run'() {
       const w = await world({ who, sql: true }); const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, tasks: [task] } })
       const sent = []; w.pg.on('response', async (r) => { if (r.url().includes('project')) sent.push(await r.text().catch(() => '')) })

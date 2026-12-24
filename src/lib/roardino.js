@@ -6,11 +6,13 @@ import { nameParts } from './projectName.js'
    (used by the page's New ordino and Fill from project, and by the one-time move of the old project ordinos). */
 
 // the page, next to the app's index.html (the build's base is './')
-export const roardinoSrc = ({ project = '', see = false } = {}) => {
+// `add`: for a project with no ordino yet, one is made from it and opens; `open`: straight to that ordino
+export const roardinoSrc = ({ project = '', see = false, add = false, open = '' } = {}) => {
   const q = new URLSearchParams({ embed: 'hub' })
   if (project) q.set('project', project)
   if (see) q.set('see', '1')
-  return `${import.meta.env.BASE_URL}roardino/?${q}`
+  if (add) q.set('add', '1')
+  return `${import.meta.env.BASE_URL}roardino/?${q}${open ? `#edit/${open}` : ''}`
 }
 
 // the crew's link: go.themadlions.com/?o/<token> on the live app (the short-link site sends it to #/o/<token>,
