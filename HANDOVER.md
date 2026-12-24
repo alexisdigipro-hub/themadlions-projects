@@ -9,6 +9,12 @@ Read this first when continuing the work in a new conversation.
 ## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
 - Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
 
+## Where we stopped (24 Dec 2026: the iPhone closed Home between Active, Delivered and All)
+- Alex, with Safari's "A problem repeatedly occurred": "it is when I go to All, Delivered, Active". The same as on 8 Dec: that day's fix was undone hours later by "Motion everywhere", whose rules come later in styles.css and put an entrance back on every tile and three pieces in it; the slide also copied the whole list. With 261 projects about 1,600 animations ran at once, and since Home remembers the choice it closed again on every reload.
+- On a phone only: Dashboard.jsx `Grow` draws 24 projects and 24 more as the foot comes near; no slide copy on Home (glide.js: nowhere on a phone for a page over three screens tall); only the first 8 tiles rise (end of styles.css). The computer is unchanged.
+- Measured in WebKitGTK 2.52 (Safari's engine on Linux: apt webkit2gtk-driver, MiniBrowser through WebKitWebDriver) at phone width, 261 made-up projects, 12 changes: animations 1,578 to about 30, memory added 490 MB to 170 MB. **Not seen on a real iPhone**: waiting for Alex's word.
+- **A new motion rule for .ptile / .project-row must leave the phone's lists out.** smoke 'Active, Delivered, All on a phone' stops it. No SQL.
+
 ## Where we stopped (24 Dec 2026: a new document opened with "You cannot open this file")
 - Alex: a new document first said "You cannot open this file"; going out and in again opened it. The pcloud function gives a file only once the project's row in the database records it, and the page asked for it before that write was through. The local build has no such check, so the editors' tests missed it.
 - Office.jsx keeps the last 5 files it put up (`fresh`, by pCloud id) and opens those from memory. Same path for New spreadsheet and Open a file. smoke 'a new file with pCloud' answers as the function does and failed on the version before. No SQL, the function is unchanged.
