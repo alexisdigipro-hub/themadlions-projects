@@ -9161,7 +9161,8 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body main.content .project .proj-sticky::before { content: ''; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) calc(100% - 26px), transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); opacity: 0; transition: opacity .2s ease; }
   html[data-theme][data-theme] body main.content .project.ov-scrolled .proj-sticky::before { opacity: 1; }
   html[data-theme][data-theme] body main.content .project .proj-sticky .proj-top { position: relative; top: auto; margin: 0; }
-  html[data-theme][data-theme] body .proj-under { display: block; gap: 0; }
+  html[data-theme][data-theme] body .proj-under:not(:empty) { display: block; gap: 0; }
+  html[data-theme][data-theme] body .proj-under:empty { display: none; }
   html[data-theme][data-theme] body .proj-under .panel.progress { position: relative; top: auto; margin: 0; }
   html[data-theme][data-theme] body .proj-under .panel.progress::before { display: none; }
   html[data-theme][data-theme] body .proj-under .panel.progress.stuck { box-shadow: none; }
