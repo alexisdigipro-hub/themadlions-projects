@@ -21,7 +21,7 @@ Read this first when continuing the work in a new conversation.
 - The clock: pg_cron `invoice-reminders` every hour 6 to 15 UTC, the function waits for 9:00 in Athens. An invoice is claimed in `invoice_reminders` before anything leaves, so nothing leaves twice; a failure is tried again the next hour. The 2nd and 3rd leave only from the card (ReminderAsk.jsx, on every page, administrators): See and send, Not now, It's paid. He is also asked by email, and told within 7 days of a due date when a client has no address.
 - By hand: body `{dry:true, today:'2027-01-01'}` says what would leave, `{test:true, today, n, to:[...]}` sends that day's email only to Alex (or to the addresses given), with the words of the nth, marked [ΔΟΚΙΜΗ], and logs nothing.
 - SQL: supabase/invoice_reminders.sql (safe to re-run), applied by Claude on 25 Dec. smoke: 'payment reminders', 'an unpaid invoice asks'.
-- First due: 1 Jan 2027, PANIK #404 and #405. Open: the test email to him, his yes, then On.
+- First due: 1 Jan 2027, PANIK #404 and #405. He saw all three emails and approved them.
 
 ## Where we stopped (24 Dec 2026: Roardino in a project's + Add, and in the Outbox's Everything)
 - Alex, on a project's + Add: "add a roardino here too, which shows here and in the Outbox, where they are all gathered". Read as the ordino maker (Outbox > Roardino), not the social network.
