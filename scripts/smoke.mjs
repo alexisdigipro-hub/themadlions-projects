@@ -175,7 +175,7 @@ async function saving() {
       const w = await start(); w.db.t.projects.delete('p1'); await w.drag(); await w.pg.waitForTimeout(2500)
       ok('a project deleted by a colleague does not come back', !w.db.t.projects.has('p1')); return w },
   }
-  await Promise.all(Object.entries(tests).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 /* the budget's amounts for someone without Budget, and the trash; each with its database file run and without it */
@@ -270,6 +270,27 @@ async function guarded() {
       const said = (await w.pg.locator('.due-inv').innerText()).replace(/\s+/g, ' ')
       if (process.env.SHOTS) { await w.pg.waitForTimeout(900); await w.pg.screenshot({ path: `${process.env.SHOTS}/home-m.png` }) }
       ok('invoices to be paid on a phone: the late and the near one, not the paid or the far', /Late.*5 days late.*Soon.*in 4 days/.test(said) && !/Paid|Far/.test(said), said); return w },
+    async 'Cairn light'() {
+      const w = await world(); await w.pg.goto(BASE + '#/settings?tab=display')
+      await w.pg.getByRole('button', { name: 'Cairn light', exact: true }).click({ timeout: 20000 })
+      const lum = (sel, k) => w.pg.$eval(sel, (e, p) => { const m = getComputedStyle(e)[p].match(/[\d.]+/g).map(Number); return (m[0] + m[1] + m[2]) / 3 }, k)
+      await w.pg.waitForTimeout(500)
+      const [ground, panel, word] = [await lum('body', 'backgroundColor'), await lum('.sidebar', 'backgroundColor'), await lum('.content h2', 'color')]
+      ok('Cairn light: a light ground, white panels, dark words', ground > 220 && panel > 250 && word < 60, [ground, panel, word].join())
+      await w.pg.locator('[data-k=display] button', { hasText: /^Cairn$/ }).click(); await w.pg.waitForTimeout(500)
+      ok('and Cairn is dark as before', await lum('body', 'backgroundColor') < 30 && await lum('.content h2', 'color') > 200); return w },
+    async 'a client who pays in months'() {
+      const w = await open({}, '#/invoices')
+      await w.pg.getByRole('button', { name: 'Clients, services, company' }).click({ timeout: 20000 }); await w.pg.getByRole('menuitem', { name: 'Clients' }).click()
+      await w.pg.getByRole('button', { name: 'Add a client' }).click()
+      await w.pg.getByLabel('Client name').fill('Panic Tapes')
+      await w.pg.getByRole('button', { name: '5 months', exact: true }).click()
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/client.png` })
+      await w.pg.getByRole('button', { name: 'Save client' }).click()
+      const listed = await until(async () => /pays in 5 months/.test(await w.pg.innerText('.modal')), 4000)
+      await w.pg.keyboard.press('Escape'); await w.pg.getByRole('button', { name: /New invoice/i }).first().click()
+      await w.pg.getByLabel('Pick a saved client').selectOption({ label: 'Panic Tapes' })
+      ok('a new invoice takes the months its client pays in', listed && await until(async () => await w.pg.getByRole('button', { name: '5 months', exact: true }).getAttribute('aria-pressed') === 'true', 4000), `listed ${listed}`); return w },
     async 'the lines of an invoice'() {
       const w = await open({}, '#/invoices')
       await w.pg.getByRole('button', { name: /New invoice/i }).first().click({ timeout: 20000 })
@@ -312,10 +333,11 @@ async function guarded() {
       ok('an amount shows beside a total price, not added to it, and can be hidden', off && on && /3,600\.00/.test(total) && !/3,900/.test(total) && await until(async () => !/300/.test(await lines()), 3000), `${on} ${total}`); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
+      await w.pg.locator('.b-amt').first().waitFor({ timeout: 15000 })
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
       ok('phone: every amount of the budget is on the screen', out === 0 && await w.pg.locator('.b-amt').first().isVisible(), `${out} cells outside`); return w },
   }
-  await Promise.all(Object.entries(tests).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 async function pages(phone) {
@@ -344,7 +366,8 @@ async function pages(phone) {
   await ctx.close()
 }
 
-await Promise.all([saving(), guarded(), pages(true), pages(false)])
+// ONLY=<part of a test's name> runs just the tests with it
+await Promise.all(process.env.ONLY ? [saving(), guarded()] : [saving(), guarded(), pages(true), pages(false)])
 await browser.close()
 server.close()
 if (fails.length) { console.error(`\n${fails.length} failed`); process.exit(1) }
