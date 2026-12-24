@@ -1,4 +1,5 @@
 import { dueInvoices } from '../lib/invoiceDue.js'
+import { contactsUsed, warmContacts } from '../lib/addressBook.js'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { can, seesDatabase, useCurrentUser, useLive, useStore, viewAsReturnPath, whenMs } from '../lib/store.jsx'
@@ -82,6 +83,12 @@ export default function Layout() {
     try { if (!localStorage.getItem('tml-ma-used')) return undefined } catch { return undefined }
     const id = user.id
     const t = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => import('../pages/MailArchive.jsx').then((m) => m.warmArchive(id)).catch(() => {})), 4000)
+    return () => clearTimeout(t)
+  }, [user?.id, user?.role, viewAs])
+  // Contacts the same way: its list is there before the page is opened (24 Dec 2026)
+  useEffect(() => {
+    if (!remote || viewAs || user?.role !== 'admin' || !contactsUsed() || !window.matchMedia('(min-width: 821px)').matches) return undefined
+    const t = setTimeout(() => (window.requestIdleCallback || setTimeout)(warmContacts), 3000)
     return () => clearTimeout(t)
   }, [user?.id, user?.role, viewAs])
   // The phone's header height as --topbar-h, so a bar that sticks under it (a project's tabs)

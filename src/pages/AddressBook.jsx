@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useGrow } from '../lib/grow.js'
 import { Button, Confirm, Empty, Field, Input, Modal, Textarea, useToast } from '../components/ui.jsx'
 import { DbAdd, DbBar, DbStats, ListRow, useFitScroll } from '../components/DbTools.jsx'
 import { uid, useStore } from '../lib/store.jsx'
-import { matchText } from '../lib/library.js'
-import { cachedContacts, emptyContact, keepContacts, loadContacts, parseContactsFile, removeContacts, sameKey, saveContacts, toBook, toCsv, toVcf } from '../lib/addressBook.js'
+import { fold } from '../lib/library.js'
+import { cachedContacts, emptyContact, keepContacts, loadContacts, markContactsUsed, parseContactsFile, removeContacts, sameKey, saveContacts, searchText, toBook, toCsv, toVcf } from '../lib/addressBook.js'
 import { download, fmtDate } from '../lib/dates.js'
 import CoverCropper from '../components/CoverCropper.jsx'
 import { QUICK, intl } from '../components/InfoCard.jsx'
@@ -25,7 +25,13 @@ const foldName = (n) => String(n || '').trim().toLocaleLowerCase('el').normalize
 const digits9 = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : '' }
 // the specialty, for the order and the groups: the same word in any case or accent is one group
 const specialtyOf = (c) => (c.company || '').trim()
-const groupKey = (c) => specialtyOf(c).toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const keys = new Map() // the few specialties, folded once each
+const groupKey = (c) => {
+  const s = specialtyOf(c)
+  let k = keys.get(s)
+  if (k === undefined) { k = s.toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); keys.set(s, k) }
+  return k
+}
 
 const COMMON_SPECS = ['Director', 'Assistant Director', 'Producer', 'Production Manager', 'Production Assistant', 'DOP', 'Camera Operator', 'Focus Puller', 'Steadicam', 'Gaffer', 'Electrician', 'Grip', 'Sound', 'Art Director', 'Set Designer', 'Stylist', 'Make Up', 'Hair Stylist', 'Editor', 'Colorist', 'VFX Artist', 'Photographer', 'Drone', 'Actor', 'Model', 'Dancer', 'Choreographer', 'Artist', 'Music Producer', 'Manager', 'Driver', 'Catering']
 // the contact's fields that count when two of them are joined
@@ -92,6 +98,57 @@ function mergeInto(main, others) {
   return m
 }
 
+// who is in Crew or Cast, said on the row and the card
+const inLibrary = (c) => [c.lib?.crew && 'Crew', c.lib?.cast && 'Cast'].filter(Boolean).join(' & ')
+// + Crew puts the contact in Crew; ✓ Crew (in it already) takes them out after a second tap, they stay in Contacts
+function LibToggle({ c, kind, small = false, act }) {
+  const label = kind === 'cast' ? 'Cast' : 'Crew'
+  return c.lib?.[kind]
+    ? <Confirm onConfirm={() => act.current.unlink(c, kind)} label={`Out of ${label}`} size={small ? 'sm' : 'md'} className="ab-lib on" title={`In ${label}. Tap twice to take them out (they stay in Contacts)`}>✓ {label}</Confirm>
+    : <Button size={small ? 'sm' : undefined} variant="default" className="ab-lib" onClick={() => act.current.moveTo(c, kind)} title={`Put in ${label}, for projects (stays in Contacts)`}>+ {label}</Button>
+}
+// call, WhatsApp, Viber, email: round icons, only for what the contact has (Alex, 27 Oct)
+function Quick({ c }) {
+  const n = intl(c.phone || c.phone2)
+  // always the four places, an empty one where there is no number or email, so the buttons line up row under row
+  const off = <span className="ab-q off" aria-hidden="true" />
+  return (
+    <span className="ab-quick" onClick={(e) => e.stopPropagation()}>
+      {n ? <a className="ab-q" href={`tel:+${n}`} title={`Call ${c.phone || c.phone2}`} aria-label="Call">{QUICK.call}</a> : off}
+      {n ? <a className="ab-q" href={`https://wa.me/${n}`} target="_blank" rel="noreferrer" title="WhatsApp" aria-label="WhatsApp">{QUICK.wa}</a> : off}
+      {n ? <a className="ab-q" href={`viber://chat?number=%2B${n}`} title="Viber" aria-label="Viber">{QUICK.viber}</a> : off}
+      {c.email ? <a className="ab-q" href={`mailto:${c.email}`} title={`Email ${c.email}`} aria-label="Email">{QUICK.mail}</a> : off}
+    </span>
+  )
+}
+const Star = ({ c, act }) => (
+  <button type="button" className={`ab-star${c.fav ? ' on' : ''}`} onClick={(e) => { e.stopPropagation(); act.current.toggleFav(c) }} title={c.fav ? 'In favourites' : 'Add to favourites'} aria-label="Favourite">{c.fav ? '★' : '☆'}</button>
+)
+const Row = memo(function Row({ c, on, spec, act }) {
+  return (
+    <ListRow className={inLibrary(c) ? 'ab-in' : ''} hint={inLibrary(c) ? `In ${inLibrary(c)}` : undefined} onClick={() => act.current.open(c.id)}
+      check={<label className="ab-check" onClick={(e) => e.stopPropagation()} title="Select"><input type="checkbox" checked={on} onChange={() => act.current.pick(c.id)} /></label>}
+      thumb={c.photo ? <img src={c.photo} alt="" /> : initials(c.name)}
+      title={<><Star c={c} act={act} />{c.name}</>}
+      sub={[c.title, c.notes && c.notes.split('\n')[0]].filter(Boolean).join(' · ')}
+      chips={<>
+        {spec && c.company && <span className="lchip acc"><i />{c.company}</span>}
+        {inLibrary(c) && <span className="lchip">In {inLibrary(c)}</span>}
+        {c.phone && <span className="lchip">{c.phone}</span>}
+        {c.phone2 && <span className="lchip">{c.phone2}</span>}
+        {c.email && <span className="lchip">{c.email}</span>}
+      </>}
+      aside={<>
+        <Quick c={c} />
+        <span className="ab-acts" onClick={(e) => e.stopPropagation()}>
+          <LibToggle c={c} kind="crew" small act={act} />
+          <LibToggle c={c} kind="cast" small act={act} />
+          <Confirm onConfirm={() => act.current.remove(c)} label="Delete" className="ab-del" title="Delete">×</Confirm>
+        </span>
+      </>} />
+  )
+})
+
 export default function AddressBook({ slot }) {
   const { state, update } = useStore()
   const toast = useToast()
@@ -137,23 +194,26 @@ export default function AddressBook({ slot }) {
     } catch (e) { toast(e.message, 'error') }
   }
 
-  useEffect(() => { loadContacts().then(setList).catch((e) => { setError(e.message); setList((l) => l || []) }) }, [])
+  useEffect(() => { markContactsUsed(); loadContacts().then(setList).catch((e) => { setError(e.message); setList((l) => l || []) }) }, [])
   useEffect(() => keepContacts(list), [list])
 
   // on a computer the list scrolls in its own box, so the top row stays as it was and never moves (Alex, 27 Oct)
   const scrollRef = useFitScroll(list === null)
 
-  const found = useMemo(() => (list || [])
-    .filter((c) => matchText(q, c.name, c.phone, c.phone2, c.email, c.company, c.title, c.notes))
-    .filter((c) => (!spec ? true : spec === '*' ? c.fav : groupKey(c) === spec))
-    .sort((a, b) => {
-      // the favourites first, in every order (Alex, 27 Oct)
-      if (!!a.fav !== !!b.fav) return a.fav ? -1 : 1
-      const byName = EL.compare(a.name, b.name)
-      if (sort === 'new') return (b.addedAt || '').localeCompare(a.addedAt || '') || byName
-      if (sort === 'company') return (!a.company - !b.company) || EL.compare(specialtyOf(a), specialtyOf(b)) || byName
-      return byName
-    }), [list, q, sort, spec])
+  // put in order when the list or the order changes, then only narrowed by the search and the chip
+  const sorted = useMemo(() => [...(list || [])].sort((a, b) => {
+    // the favourites first, in every order (Alex, 27 Oct)
+    if (!!a.fav !== !!b.fav) return a.fav ? -1 : 1
+    const byName = EL.compare(a.name, b.name)
+    if (sort === 'new') return (b.addedAt || '').localeCompare(a.addedAt || '') || byName
+    if (sort === 'company') return (!a.company - !b.company) || EL.compare(specialtyOf(a), specialtyOf(b)) || byName
+    return byName
+  }), [list, sort])
+  const typed = useDeferredValue(q) // the box shows each letter at once, the list follows
+  const found = useMemo(() => {
+    const s = fold(typed).trim()
+    return sorted.filter((c) => (!s || searchText(c).includes(s)) && (!spec ? true : spec === '*' ? c.fav : groupKey(c) === spec))
+  }, [sorted, typed, spec])
 
   // the specialty chips: the most used first, each with how many (Alex, 27 Oct)
   const chips = useMemo(() => {
@@ -172,11 +232,13 @@ export default function AddressBook({ slot }) {
     for (const x of [...chips.map((c) => c.label), ...COMMON_SPECS]) { const k = x.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(x) } }
     return out
   }, [chips])
-  const favCount = useMemo(() => (list || []).filter((c) => c.fav).length, [list])
+  const { favCount, crewCount, castCount, inCount, bareCount } = useMemo(() => {
+    const n = (test) => (list || []).filter(test).length
+    return { favCount: n((c) => c.fav), crewCount: n((c) => c.lib?.crew), castCount: n((c) => c.lib?.cast), inCount: n((c) => c.lib?.crew || c.lib?.cast), bareCount: n((c) => !c.phone && !c.phone2 && !c.email) }
+  }, [list])
 
   // who is in Crew or Cast: the contact's own links (c.lib.crew / c.lib.cast), kept by reconcile below; a faint
   // accent tint and "In Crew" on the card (Alex, 27 Oct)
-  const inLibrary = (c) => [c.lib?.crew && 'Crew', c.lib?.cast && 'Cast'].filter(Boolean).join(' & ')
 
   /* Contacts is the one database of people (Alex, 27 Oct: "Crew and Cast are contacts too; putting someone in Crew is
      only so I can put them in projects, they must not leave Contacts"). Crew and Cast stay library entries (the
@@ -245,7 +307,7 @@ export default function AddressBook({ slot }) {
 
 
   // ordered by specialty, the contacts come in groups with a heading each; by name or newest, one list
-  const [shown, foot] = useGrow(found.length, `${q}|${spec}|${sort}`, PAGE)
+  const [shown, foot] = useGrow(found.length, `${typed}|${spec}|${sort}`, PAGE)
   const groups = useMemo(() => {
     const page = found.slice(0, shown)
     if (sort !== 'company') return [['all', '', page]]
@@ -398,43 +460,10 @@ export default function AddressBook({ slot }) {
     toast(todo.length === 1 ? `${todo[0].name} is in ${where} now, and still in Contacts` : `${todo.length} added to ${where}, still in Contacts`, 'ok')
   }
   const moveTo = (c, kind) => moveMany([c], kind)
-  // + Crew puts the contact in Crew; ✓ Crew (in it already) takes them out after a second tap, they stay in Contacts
-  const libToggle = (c, kind, small = false) => {
-    const label = kind === 'cast' ? 'Cast' : 'Crew'
-    return c.lib?.[kind]
-      ? <Confirm key={kind} onConfirm={() => unlink(c, kind)} label={`Out of ${label}`} size={small ? 'sm' : 'md'} className="ab-lib on" title={`In ${label}. Tap twice to take them out (they stay in Contacts)`}>✓ {label}</Confirm>
-      : <Button key={kind} size={small ? 'sm' : undefined} variant="default" className="ab-lib" onClick={() => moveTo(c, kind)} title={`Put in ${label}, for projects (stays in Contacts)`}>+ {label}</Button>
-  }
-
-  // call, WhatsApp, Viber, email: round icons, only for what the contact has (Alex, 27 Oct)
-  const quick = (c) => {
-    const n = intl(c.phone || c.phone2)
-    // always the four places, an empty one where there is no number or email, so the buttons line up row under row
-    const off = <span className="ab-q off" aria-hidden="true" />
-    return (
-      <span className="ab-quick" onClick={(e) => e.stopPropagation()}>
-        {n ? <a className="ab-q" href={`tel:+${n}`} title={`Call ${c.phone || c.phone2}`} aria-label="Call">{QUICK.call}</a> : off}
-        {n ? <a className="ab-q" href={`https://wa.me/${n}`} target="_blank" rel="noreferrer" title="WhatsApp" aria-label="WhatsApp">{QUICK.wa}</a> : off}
-        {n ? <a className="ab-q" href={`viber://chat?number=%2B${n}`} title="Viber" aria-label="Viber">{QUICK.viber}</a> : off}
-        {c.email ? <a className="ab-q" href={`mailto:${c.email}`} title={`Email ${c.email}`} aria-label="Email">{QUICK.mail}</a> : off}
-      </span>
-    )
-  }
-  const check = (c) => (
-    <label className="ab-check" onClick={(e) => e.stopPropagation()} title="Select">
-      <input type="checkbox" checked={picked.has(c.id)} onChange={() => pick(c.id)} />
-    </label>
-  )
-  const star = (c) => (
-    <button type="button" className={`ab-star${c.fav ? ' on' : ''}`} onClick={(e) => { e.stopPropagation(); toggleFav(c) }} title={c.fav ? 'In favourites' : 'Add to favourites'} aria-label="Favourite">{c.fav ? '★' : '☆'}</button>
-  )
-  const acts = (c) => (
-    <span className="ab-acts" onClick={(e) => e.stopPropagation()}>
-      {libToggle(c, 'crew', true)}
-      {libToggle(c, 'cast', true)}
-      <Confirm onConfirm={() => remove(c)} label="Delete" className="ab-del" title="Delete">×</Confirm>
-    </span>
-  )
+  // what a row's buttons do, always the newest, in one object that never changes: a row is drawn again only when its
+  // own contact, its tick or the order changes, not at every key pressed in the search or in a form
+  const act = useRef({})
+  act.current = { open: setCardId, pick, toggleFav, moveTo, unlink, remove }
 
   return (
     <section className="panel db-card">
@@ -486,9 +515,9 @@ export default function AddressBook({ slot }) {
       {list && list.length > 0 && <DbStats items={[
         [list.length, 'contacts'],
         [chips.length, 'specialties'],
-        [list.filter((c) => c.lib?.crew || c.lib?.cast).length, `in Crew or Cast · ${list.filter((c) => c.lib?.crew).length} crew, ${list.filter((c) => c.lib?.cast).length} cast`],
-        list.filter((c) => !c.phone && !c.phone2 && !c.email).length
-          ? [list.filter((c) => !c.phone && !c.phone2 && !c.email).length, 'with no phone or email', true]
+        [inCount, `in Crew or Cast · ${crewCount} crew, ${castCount} cast`],
+        bareCount
+          ? [bareCount, 'with no phone or email', true]
           : [favCount, 'favourites'],
       ]} />}
       {/* under the top row (Alex, 27 Oct: the search and buttons up on the tabs' line, as every Database tab): the
@@ -535,21 +564,7 @@ export default function AddressBook({ slot }) {
             {sort === 'company' && <div className="ab-group-head"><span className="ab-chip"><i />{label}</span><span className="muted small">{items.length}</span></div>}
             {/* one slim soft row per person, the columns lined up (not a ruled table); List only (Alex, 27 Oct) */}
               <div className="lrow-list">
-                {items.map((c) => (
-                  <ListRow key={c.id} className={inLibrary(c) ? 'ab-in' : ''} hint={inLibrary(c) ? `In ${inLibrary(c)}` : undefined} onClick={() => setCardId(c.id)}
-                    check={check(c)}
-                    thumb={c.photo ? <img src={c.photo} alt="" /> : initials(c.name)}
-                    title={<>{star(c)}{c.name}</>}
-                    sub={[c.title, c.notes && c.notes.split('\n')[0]].filter(Boolean).join(' · ')}
-                    chips={<>
-                      {sort !== 'company' && c.company && <span className="lchip acc"><i />{c.company}</span>}
-                      {inLibrary(c) && <span className="lchip">In {inLibrary(c)}</span>}
-                      {c.phone && <span className="lchip">{c.phone}</span>}
-                      {c.phone2 && <span className="lchip">{c.phone2}</span>}
-                      {c.email && <span className="lchip">{c.email}</span>}
-                    </>}
-                    aside={<>{quick(c)}{acts(c)}</>} />
-                ))}
+                {items.map((c) => <Row key={c.id} c={c} on={picked.has(c.id)} spec={sort !== 'company'} act={act} />)}
               </div>
           </div>
         ))
@@ -639,21 +654,21 @@ export default function AddressBook({ slot }) {
         footer={cardC && <>
           <Confirm onConfirm={() => { remove(cardC); setCardId('') }} label="Delete" className="ab-del">Delete</Confirm>
           <span className="grow" />
-          {libToggle(cardC, 'crew')}
-          {libToggle(cardC, 'cast')}
+          <LibToggle c={cardC} kind="crew" act={act} />
+          <LibToggle c={cardC} kind="cast" act={act} />
           <Button variant="primary" onClick={() => setDraft({ ...cardC })}>Edit</Button>
         </>}>
         {cardC && (
           <div className="ab-card-body">
             <div className="ab-card-hero">
               <span className="ab-card-photo">{cardC.photo ? <img src={cardC.photo} alt="" /> : <b>{initials(cardC.name)}</b>}</span>
-              <h2 className="ab-card-name">{star(cardC)}{cardC.name}</h2>
+              <h2 className="ab-card-name"><Star c={cardC} act={act} />{cardC.name}</h2>
               <div className="ab-card-tags">
                 {cardC.company && <span className="ab-chip"><i />{cardC.company}</span>}
                 {cardC.title && <span className="muted">{cardC.title}</span>}
                 {inLibrary(cardC) && <span className="ab-card-in">In {inLibrary(cardC)}</span>}
               </div>
-              {quick(cardC)}
+              <Quick c={cardC} />
             </div>
             <dl className="ab-card-rows">
               {cardC.phone && <><dt>Phone</dt><dd><a href={`tel:+${intl(cardC.phone)}`}>{cardC.phone}</a></dd></>}
