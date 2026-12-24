@@ -10,7 +10,7 @@ Read this first when continuing the work in a new conversation.
 - The opening note of a cost estimation runs edge to edge, as the lines under it (.est-intro, end of styles.css); the PDF already did. The PDF keeps the line breaks of the note and the terms (wrapText).
 - With a total price, the lines' amounts show to the client only when the estimate's Show amounts is on (data.showAmounts, off to start: "to be seen when we want"); they are not added to the total.
 - The payment terms run edge to edge too, on the page and in the PDF. A second table of costs: dropped by Alex ("leave it").
-- Next: a fresher PDF, perhaps with the client's photo: samples first, he picks.
+- The estimate's PDF has four looks, picked in the editor over the preview: Page | PDF, then Classic · Poster · Magazine · Cards (kept as look.pdf; Classic to start, so older estimates are unchanged). src/lib/estimatePdfStyles.js draws the three new ones (from the sample he saw: "put them all in with the ones I have, so I can choose"), estimatePdf.js estimatePages picks; the preview shows the file's own pages. Their photo is always the yellow corridor of the sample (src/assets/estimate-pdf.webp) with its yellow: Alex, "keep the one you put, do not put another". A published estimate takes a new look after Publish again.
 
 ## Where we stopped (24 Dec 2026: two more project categories)
 - VidCast and TV Show in CATEGORIES (store.jsx), before Other (Alex). They have every tab, as Ad does.

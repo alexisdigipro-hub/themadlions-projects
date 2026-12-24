@@ -4,7 +4,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
 import { can, uid, useCurrentUser, useStore, visibleProjects, whenMs } from '../lib/store.jsx'
 import { deliveryUrl, estimateUrl, getShareRow, listShares, publishShare, removeShare, reopenQuietly, setShareState, shareUrl, tokenOf, deckUrl } from '../lib/shares.js'
-import { amount, estimateTotals, hasAmount } from '../lib/estimate.js'
+import { amount, estimateTotals, groupLines, hasAmount } from '../lib/estimate.js'
+import { estimatePages } from '../lib/estimatePdf.js'
+import { PDF_STYLES } from '../lib/estimatePdfStyles.js'
 import { EstimateSheet } from './PublicEstimate.jsx'
 import EstimateLookEditor from '../components/EstimateLookEditor.jsx'
 import { fmtDate, toISODate } from '../lib/dates.js'
@@ -31,6 +33,7 @@ import { useArrowTabs } from '../lib/arrowTabs.js'
 import { deliveryEmail } from '../lib/deliveryEmail.js'
 import EmailWindow from '../components/EmailWindow.jsx'
 import { safeUrl } from '../lib/safeUrl.js'
+import { useKept } from '../lib/kept.js'
 
 /* The stages a new delivery can be (Alex, 12 Oct, written his way): RoughCut, PreFinal Cut, Final Deliverables
    (Final Cut taken out, Alex 27 Oct: "it has no meaning"). Older deliveries made as a Final Cut, final files, a
@@ -1005,7 +1008,7 @@ function DeliveriesPage() {
             )}
             </div>
             {etab === 'look' && <EstimateLookEditor look={edraft.look} onChange={(v) => setE('look', v)} saved={savedLook} onSave={() => saveLook(edraft.look)} />}
-            {etab === 'preview' && mobile && <div className="est-preview est-preview-phone"><EstimateSheet d={estimateData(edraft)} /></div>}
+            {etab === 'preview' && mobile && <div className="est-preview est-preview-phone"><EstimatePreview d={estimateData(edraft)} setLook={(p) => setE('look', { ...(edraft.look || {}), ...p })} /></div>}
             {etab === 'content' && (<>
             {/* tidied (Alex, 19 Oct): no explanations, the fields side by side, the opening note one line */}
             <div className="row-3">
@@ -1042,17 +1045,7 @@ function DeliveriesPage() {
           {/* the page the client gets, drawn live as you type (Alex, 19 Oct), on a computer */}
           {!mobile && (
             <aside className="est-preview" aria-label="Preview">
-              {/* Tiles or List at a click, right over the preview (Alex, 19 Oct: "on the same page it changes") */}
-              <div className="est-preview-head">
-                <span className="est-preview-label">Preview</span>
-                <div className="est-seg est-style" role="group" aria-label="Style">
-                  {[['tiles', 'Tiles'], ['list', 'List']].map(([k, label]) => {
-                    const cur = (edraft.look?.lines || 'tiles') === 'list' ? 'list' : 'tiles'
-                    return <button key={k} type="button" className={cur === k ? 'on' : ''} onClick={() => setE('look', { ...(edraft.look || {}), lines: k })}>{label}</button>
-                  })}
-                </div>
-              </div>
-              <EstimateSheet d={estimateData(edraft)} />
+              <EstimatePreview d={estimateData(edraft)} setLook={(p) => setE('look', { ...(edraft.look || {}), ...p })} />
             </aside>
           )}
           </div>
@@ -1060,6 +1053,44 @@ function DeliveriesPage() {
       </Modal>
     </div>
   )
+}
+
+/* The client's page, or the PDF, as it is being made (Alex, 24 Dec: all the PDF looks "with the ones I have, so I can
+   choose"): Page has Tiles and List, PDF has its own four; each is kept with the estimate */
+function EstimatePreview({ d, setLook }) {
+  const [what, setWhat] = useKept('tml_est_preview', 'page')
+  const pdf = what === 'pdf', on = pdf ? d.look?.pdf || 'classic' : (d.look?.lines || 'tiles') === 'list' ? 'list' : 'tiles'
+  return (
+    <>
+      <div className="est-preview-head">
+        <div className="est-seg est-style" role="group" aria-label="Preview">
+          {[['page', 'Page'], ['pdf', 'PDF']].map(([k, label]) => <button key={k} type="button" className={what === k ? 'on' : ''} onClick={() => setWhat(k)}>{label}</button>)}
+        </div>
+        <div className="est-seg est-style" role="group" aria-label={pdf ? 'PDF style' : 'Page style'}>
+          {(pdf ? PDF_STYLES : [['tiles', 'Tiles'], ['list', 'List']]).map(([k, label]) => <button key={k} type="button" className={on === k ? 'on' : ''} onClick={() => setLook(pdf ? { pdf: k } : { lines: k })}>{label}</button>)}
+        </div>
+      </div>
+      {pdf ? <PdfPreview d={d} /> : <EstimateSheet d={d} />}
+    </>
+  )
+}
+/* the very pages of the file, drawn again a moment after the typing stops */
+function PdfPreview({ d }) {
+  const [pages, setPages] = useState(null)
+  const key = JSON.stringify({ ...d, sentAt: '' })
+  useEffect(() => {
+    let live = true
+    const t = setTimeout(async () => {
+      try {
+        const tot = estimateTotals(d), list = await estimatePages(d, tot, groupLines(tot.lines), d.currency || 'EUR')
+        if (live) setPages(list.map((p) => p.canvas.toDataURL('image/jpeg', 0.85)))
+      } catch { if (live) setPages([]) }
+    }, pages ? 350 : 0)
+    return () => { live = false; clearTimeout(t) }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!pages) return <p className="muted small">Making the PDF…</p>
+  if (!pages.length) return <p className="muted small">The PDF could not be drawn.</p>
+  return <div className="est-pdf-pages">{pages.map((src, i) => <img key={i} src={src} alt={`PDF page ${i + 1}`} />)}</div>
 }
 
 /* The cost lines. Add one, remove one, and the total underneath moves as you type. */
