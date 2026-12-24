@@ -6,6 +6,12 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: ready commands for Claude)
+- Alex: "map the hub, and whatever else helps, for more direct communication, access and management" from his Claude project. **supabase/hub_commands.sql, applied by Claude 24 Dec, nothing for Alex to run**: functions in a schema of their own, `hubcmd`, called through the Supabase connector (`select hubcmd.help()`). The app does not use them; no member, visitor or share link can call them.
+- Reading: brief, find, project, projects, budget, owed, invoices, client, events, tasks. Changing: task_add, task_set, event_add, project_new, project_set, contact_add, pay, invoice_new, invoice_set. A changing one only previews until p_go => true; each write is in the activity log as "<admin> · Claude". None deletes, none sends an email. Money, email and deletions always wait for Alex's yes.
+- They copy the app's rules (recordPayment, syncLineWorklog, syncShootDay, projectTasksFor, clientStatement, Finance's projRows): **when one of those changes in src, change it in hub_commands.sql too.** Checked against the app's own code on made-up data (1,373 comparisons, the same), and on the live database inside a transaction that was undone.
+- Not covered: budget lines, income, a payment on a client's statement, ordinos, estimates, notices to teammates.
+
 ## Where we stopped (24 Dec 2026: Mail Archive lighter)
 - Alex: "the mail archive in the hub, make it a little lighter". Read as speed: no mail and no data was touched. The logs showed his own opening that evening waiting 3.9 s for the list.
 - MailArchive.jsx keeps what it fetched in memory for the visit (kept: lists, years, senders, the last 8 mails; nothing on the device, any change to mails empties it): coming back shows at once and the list is asked again quietly; counts are reused for 5 minutes. On a computer where the page has been opened before (localStorage tml-ma-used), Layout.jsx fetches the first list about 4 s after the hub opens (warmArchive).
