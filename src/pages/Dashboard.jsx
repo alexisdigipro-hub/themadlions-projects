@@ -99,6 +99,28 @@ const VIEW_I = {
 // the year a project belongs to: its shoot day, else when it was made
 const yearOf = (p) => String(p.startDate || p.endDate || p.createdAt || '').slice(0, 4)
 
+/* A long list on a phone, a little at a time (Alex, 24 Dec 2026: the iPhone closed the page going between Active, Delivered
+   and All): the first 24 projects, then 24 more each time the foot of the list comes near. A change of list starts over. */
+const STEP = 24
+function Grow({ list, children }) {
+  const [n, setN] = useState(STEP)
+  const foot = useRef(null)
+  const more = n < list.length
+  useEffect(() => {
+    const el = foot.current
+    if (!more || !el) return undefined
+    if (typeof IntersectionObserver === 'undefined') { setN(list.length); return undefined }
+    // the margin counts only from the box that scrolls: the page in Safari, .content where that is the one that scrolls;
+    // a new watch after every step looks again
+    const box = el.closest('.shell > .content')
+    const root = box && /auto|scroll/.test(getComputedStyle(box).overflowY) ? box : null
+    const io = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) setN((v) => v + STEP) }, { root, rootMargin: '1200px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [n, more, list.length])
+  return <>{children(more ? list.slice(0, n) : list)}{more && <div ref={foot} className="grow-foot" aria-hidden="true" />}</>
+}
+
 function CardName({ p }) {
   const { artist, shortTitle } = nameParts(p)
   if (!artist) return <span className="pc-name">{shortTitle}</span>
@@ -323,7 +345,8 @@ export default function Dashboard() {
   const slideTimer = useRef(0)
   useEffect(() => () => clearTimeout(slideTimer.current), [])
   const slideTo = (dir) => {
-    if (!slideOut(slideRef.current, dir)) return
+    // not on a phone: the slide holds a second copy of the whole list, more than an iPhone's memory takes (24 Dec 2026)
+    if (mobile || !slideOut(slideRef.current, dir)) return
     setSlide(dir)
     clearTimeout(slideTimer.current)
     slideTimer.current = setTimeout(() => setSlide(''), 360)
@@ -491,10 +514,11 @@ export default function Dashboard() {
       <span className="pr-prog" title={`${projectProgress(p, state.settings).pct}% done`}><span style={{ width: `${projectProgress(p, state.settings).pct}%` }} /></span>
     </Link>
   )
-  const listOf = (list, grey) => (view === 'list'
+  const drawList = (list, grey) => (view === 'list'
     ? <div className="project-list">{list.map((p) => row(p, grey(p)))}</div>
     // the phone shows the computer's tiles too, two to a row (Alex, 8 Dec)
     : <div className="ptile-grid" style={{ '--pz': pz }}>{list.map((p) => tile(p, grey(p)))}</div>)
+  const listOf = (list, grey) => (mobile ? <Grow list={list}>{(some) => drawList(some, grey)}</Grow> : drawList(list, grey))
   // All shows every project in colour (Alex, 7 Dec); grey stays for the Delivered tab and the delivered ones in a search
   const greyOf = (p) => (searching ? p.status === 'Delivered' : showDelivered)
   const byClient = !mobile && sort === 'client'

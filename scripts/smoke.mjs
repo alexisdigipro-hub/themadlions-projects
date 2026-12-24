@@ -121,6 +121,20 @@ async function saving() {
     w.order = () => edit(w.db.p())[0]
     return w }
   const tests = {
+    // 24 Dec 2026: an iPhone closed the page here, every tile moving at once and the list held twice
+    async 'Active, Delivered, All on a phone'() {
+      const w = await world({ phone: true })
+      for (let i = 0; i < 120; i++) w.db.put('projects', { id: `d${i}`, data: { ...project(), id: `d${i}`, title: `Old ${i}`, status: 'Delivered' } })
+      await w.pg.goto(BASE); await w.pg.waitForSelector('.ptile', { timeout: 20000 }); await w.pg.waitForTimeout(800)
+      const tiles = () => w.pg.locator('.ptile').count()
+      let moving = 0
+      for (const n of ['All', 'Delivered', 'Active', 'All']) {
+        await w.pg.locator('.home-status button', { hasText: n }).click()
+        for (let i = 0; i < 6; i++) { moving = Math.max(moving, await w.pg.evaluate(() => document.getAnimations().length)); await w.pg.waitForTimeout(60) }
+      }
+      const first = await tiles()
+      const all = await until(async () => { await w.pg.evaluate(() => window.scrollBy(0, 3000)); return await tiles() === 121 })
+      ok('the project list on a phone comes a little at a time, all of it', first <= 48 && moving < 80 && all, `${first} at first, ${moving} moving, whole: ${all}`); return w },
     async 'a change is saved'() {
       const w = await start(); await w.drag()
       ok('a change reaches the server', await until(() => w.order() === 'Bill,Anna,Cleo,Dora'), w.order()); return w },
