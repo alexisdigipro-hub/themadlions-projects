@@ -4,6 +4,11 @@ Read this first when continuing the work in a new conversation.
 
 
 
+
+## Where we stopped (24 Dec 2026: two more project categories)
+- VidCast and TV Show in CATEGORIES (store.jsx), before Other (Alex). They have every tab, as Ad does.
+- Waiting for Alex: which of the three double expenses of Χάρτινες Αγάπες to delete (October's or November's); whether the hub should remember each client's To addresses; the global search ("not yet").
+
 ## Where we stopped (24 Dec 2026: many addresses in an email's To)
 - The email window redone the same day ("clearer, and all of it working"): boxes of lines (.mf-box: recipients, the text, the invoice's numbers, the bank), names in one column, texts whole (Grow); an address left right is a green pill with a tick and an x, a wrong one red (.mf-addr); the preview changes in place (Preview, no scripts); what is typed just before closing is kept. smoke 'an invoice to many' checks all 13 fields.
 - Alex: "why can't I put more emails up here; with a comma it does not send them". EmailWindow.jsx Addresses: To and Cc are a line per address (+, Enter, a comma, a space or a pasted list makes the next; a wrong one is red and named before sending), and the notice after Send names everyone. sendEmail now hands send-email arrays (it takes both; not redeployed). The old one-line To was split by the server too, so why some did not get #1000000410 is not proved: only Resend > Emails shows each address's delivery.
