@@ -6,6 +6,10 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: "You cannot open this file", the second cause)
+- Found through a smoke test that failed one deploy of main and passed the next. The hub opens with the copy this device kept (lib/cache.js), up to 5 s old or days old. A document saved since on another device has a new file and the old one is gone, so the editor asked for the old one, was refused, and stayed on the error after the fresh record arrived. The Editor (Office.jsx) now opens the new version when the record moves on. The smoke test does this on purpose and fails on the version before.
+- Also there: Save left the 4 s timer running, so the same text went up twice; what is typed while a save is on its way is no longer marked as saved. No SQL.
+
 ## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
 - Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
 

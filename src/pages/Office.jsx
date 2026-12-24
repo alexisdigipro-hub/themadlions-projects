@@ -271,6 +271,11 @@ function Editor({ pid, docId }) {
   const dirtyRef = useRef(false)
   const saving = useRef(false)
   const timer = useRef(null)
+  const edits = useRef(0) // counts the changes, so one made while a save is on its way is not taken for saved
+  const failed = useRef(null) // the version that could not be read
+  const [again, setAgain] = useState(0)
+  const later = (ms) => { clearTimeout(timer.current); timer.current = setTimeout(() => saveRef.current({ quiet: true }), ms) }
+  const touch = (ms) => { edits.current++; dirtyRef.current = true; setDirty(true); later(ms) }
 
   const serialize = async () => {
     if (rec.type === 'xlsx') { const { toXlsx } = await import('../lib/office/xlsx.js'); return toXlsx(view.current.getBook()) }
@@ -284,6 +289,8 @@ function Editor({ pid, docId }) {
       if (!window.confirm(`${cur.updatedByName || 'Someone'} saved a newer version of "${cur.name}" while you had it open. Replace it with yours?`)) return
     }
     saving.current = true
+    clearTimeout(timer.current)
+    const at = edits.current
     setStatus('Saving…')
     try {
       const bytes = await serialize()
@@ -298,9 +305,11 @@ function Editor({ pid, docId }) {
         if (d) Object.assign(d, where, { updatedAt: now, updatedByName: user?.name || '' })
       })
       base.current = { ...where, updatedAt: now }
-      dirtyRef.current = false
-      setDirty(false)
-      setStatus(`Saved ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`)
+      if (edits.current === at) {
+        dirtyRef.current = false
+        setDirty(false)
+        setStatus(`Saved ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`)
+      } else { setStatus('Edited'); if (!gone.current) later(2000) }
     } catch (e) {
       setStatus('Not saved')
       if (!quiet) toast(e.message || 'Could not save.', 'error')
@@ -310,22 +319,28 @@ function Editor({ pid, docId }) {
   }
   const saveRef = useRef(save)
   saveRef.current = save
+  const gone = useRef(false)
+
+  // the hub opens with the copy this device kept, which can point at a version replaced since on another one: when the
+  // record moves on and the first could not be read, the new one is opened
+  const version = rec ? `${rec.fileid || ''}|${rec.path || ''}|${rec.updatedAt || ''}` : ''
+  useEffect(() => {
+    if (!err || !version || failed.current === version) return
+    setErr('')
+    setStatus('Opening…')
+    setAgain((n) => n + 1)
+  }, [err, version])
 
   useEffect(() => {
     if (!rec) return undefined
     let dead = false
+    gone.current = false
     ;(async () => {
       try {
         const bytes = await readBytes(rec)
         if (dead) return
         base.current = { fileid: rec.fileid, path: rec.path, updatedAt: rec.updatedAt }
-        const onChange = () => {
-          dirtyRef.current = true
-          setDirty(true)
-          setStatus('Edited')
-          clearTimeout(timer.current)
-          timer.current = setTimeout(() => saveRef.current({ quiet: true }), 4000)
-        }
+        const onChange = () => { setStatus('Edited'); touch(4000) }
         if (rec.type === 'xlsx') {
           const [{ fromXlsx }, { mountSheet }] = await Promise.all([import('../lib/office/xlsx.js'), import('../lib/office/sheetView.js')])
           const book = await fromXlsx(bytes)
@@ -339,7 +354,7 @@ function Editor({ pid, docId }) {
         }
         setStatus(mayEdit ? 'Saves by itself' : 'Read only')
       } catch (e) {
-        if (!dead) setErr(e.message || 'Could not open it.')
+        if (!dead) { failed.current = version; setErr(e.message || 'Could not open it.') }
       }
     })()
     const key = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveRef.current() } }
@@ -348,6 +363,7 @@ function Editor({ pid, docId }) {
     window.addEventListener('beforeunload', leave)
     return () => {
       dead = true
+      gone.current = true
       clearTimeout(timer.current)
       window.removeEventListener('keydown', key)
       window.removeEventListener('beforeunload', leave)
@@ -356,17 +372,14 @@ function Editor({ pid, docId }) {
       else view.current?.destroy()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rec?.id])
+  }, [rec?.id, again])
 
   // the name is changed where it is read; the file itself takes it with the save that follows
   const rename = (v) => {
     const name = baseName(v).trim().replace(/[\\/:*?"<>|]+/g, ' ')
     if (!name || name === rec.name) return
     updateProject(pid, (p) => { const d = (p.docs || []).find((x) => x.id === docId); if (d) d.name = name })
-    dirtyRef.current = true
-    setDirty(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => saveRef.current({ quiet: true }), 800)
+    touch(800)
   }
   const downloadIt = async () => {
     try { download(`${rec.name}.${rec.type}`, await serialize(), typeOf(rec.type).mime) } catch (e) { toast(e.message, 'error') }
