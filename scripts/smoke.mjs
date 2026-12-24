@@ -254,6 +254,35 @@ async function guarded() {
       ok(`each of the ${n} fields changes the email`, n === 13 && !lost.length, `lost: ${lost}`)
       await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
       ok('an email goes to every address written in To', await until(() => sent?.to?.join() === 'one@north.gr,two@north.gr,three@north.gr,four@north.gr'), JSON.stringify(sent?.to || '')); return w },
+    async 'invoices to be paid on Home'() {
+      const w = await world({ phone: false }); const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+      const inv = (id, dueDate, status, who) => w.db.put('finance', { id, kind: 'invoice', data: { number: `10${id}`, date: '2026-10-01', dueDate, status, currency: 'EUR', vatPct: 0, recipient: { name: who }, lines: [{ description: 'Video', unitPrice: 1000 }] } })
+      inv('i1', day(-5), 'sent', 'Late Records'); inv('i2', day(4), 'sent', 'Soon Records'); inv('i3', day(-9), 'paid', 'Paid Records'); inv('i4', day(60), 'sent', 'Far Records')
+      await w.pg.goto(BASE); await w.pg.locator('.due-inv-b').first().waitFor({ timeout: 20000 })
+      const said = (await w.pg.locator('.due-inv').innerText()).replace(/\s+/g, ' ')
+      if (process.env.SHOTS) { await w.pg.waitForTimeout(900); await w.pg.screenshot({ path: `${process.env.SHOTS}/home-d.png` }) }
+      ok('invoices to be paid on Home: the late and the near one, not the paid or the far', /Late.*5 days late.*Soon.*in 4 days/.test(said) && !/Paid|Far/.test(said), said); return w },
+    async 'invoices to be paid on a phone'() {
+      const w = await world({ phone: true }); const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+      const inv = (id, dueDate, status, who) => w.db.put('finance', { id, kind: 'invoice', data: { number: `10${id}`, date: '2026-10-01', dueDate, status, currency: 'EUR', vatPct: 0, recipient: { name: who }, lines: [{ description: 'Video', unitPrice: 1000 }] } })
+      inv('i1', day(-5), 'sent', 'Late Records'); inv('i2', day(4), 'sent', 'Soon Records'); inv('i3', day(-9), 'paid', 'Paid Records'); inv('i4', day(60), 'sent', 'Far Records')
+      await w.pg.goto(BASE); await w.pg.locator('.due-inv-b').first().waitFor({ timeout: 20000 })
+      const said = (await w.pg.locator('.due-inv').innerText()).replace(/\s+/g, ' ')
+      if (process.env.SHOTS) { await w.pg.waitForTimeout(900); await w.pg.screenshot({ path: `${process.env.SHOTS}/home-m.png` }) }
+      ok('invoices to be paid on a phone: the late and the near one, not the paid or the far', /Late.*5 days late.*Soon.*in 4 days/.test(said) && !/Paid|Far/.test(said), said); return w },
+    async 'the lines of an invoice'() {
+      const w = await open({}, '#/invoices')
+      await w.pg.getByRole('button', { name: /New invoice/i }).first().click({ timeout: 20000 })
+      await w.pg.getByRole('button', { name: 'Add a line' }).click()
+      const out = await w.pg.evaluate(() => { const b = document.querySelector('.inv-edit').getBoundingClientRect(); return [...document.querySelectorAll('.inv-edit-row > *')].filter((x) => x.getBoundingClientRect().right > b.right - 8 || (x.tagName === 'BUTTON' && x.scrollWidth > x.clientWidth + 1)).length })
+      // the payment date, in months from the invoice's own date, and the reminder on Home
+      const field = (n) => w.pg.locator('.inv-due').getByRole('button', { name: n, exact: true })
+      await field('5 months').click(); const five = await field('5 months').getAttribute('aria-pressed')
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/due.png` })
+      ok('an invoice is due in months from its date', five === 'true' && !/Pick a date/.test(await w.pg.locator('.inv-due').innerText()), five)
+      if (process.env.SHOTS) { await w.pg.locator('.inv-edit').scrollIntoViewIfNeeded(); await w.pg.screenshot({ path: `${process.env.SHOTS}/inv.png` }) }
+      await w.pg.getByRole('button', { name: 'Remove this line' }).last().click()
+      ok('an invoice line has its bin inside the box, and it works', out === 0 && await w.pg.locator('.inv-edit-row').count() === 1, `${out} outside`); return w },
     async 'amounts beside a total price'() {
       const w = await open({}, '#/share')
       await w.pg.getByRole('button', { name: 'New cost estimation' }).first().click()

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from './ui.jsx'
+import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from './ui.jsx'
 import { useCurrentUser, useStore } from '../lib/store.jsx'
 import { INVOICE_STATUS, amountInWords, defaultInvoiceProfile, emptyClient, emptyInvoice, emptyService, invoiceHasInlineImages, invoiceNumberText, invoiceTotals, packInvoice, unpackCompany, money, moneyBgn } from '../lib/invoice.js'
 import { downloadInvoicePdf, invoiceFilename, previewInvoicePdf } from '../lib/invoicePdf.js'
@@ -7,7 +7,9 @@ import { invoiceUrl, publishShare, tokenOf } from '../lib/shares.js'
 import { invoiceEmail, invoiceEmailSaved, invoiceEmailStart, invoiceEmailToSave } from '../lib/deliveryEmail.js'
 import EmailWindow from './EmailWindow.jsx'
 import MoreMenu from './MoreMenu.jsx'
-import { addDays, fmtDate } from '../lib/dates.js'
+import { fmtDate, toISODate } from '../lib/dates.js'
+import { DUE_MONTHS, dueMonths, monthsAfter, withDate } from '../lib/invoiceDue.js'
+import DueInvoices from './DueInvoices.jsx'
 import { clientStatement, shortNo } from '../lib/statement.js'
 import { downloadStatementPdf, previewStatementPdf, statementFile } from '../lib/statementPdf.js'
 
@@ -40,12 +42,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
     const open = ofYear.filter((inv) => inv.status !== 'paid' && inv.status !== 'draft').reduce((a, inv) => a + invoiceTotals(inv).total - (Number(inv.paidPart) || 0), 0)
     return { total, open, cur: ofYear[0]?.currency || 'EUR' }
   }, [ofYear])
-  // A reminder once an unpaid invoice's payment date is within a week, or already past — same
-  // spirit as the recurring-items-due banner, so Alex sees it without opening each invoice.
-  const today = new Date().toISOString().slice(0, 10)
-  const dueSoon = useMemo(() => allInvoices
-    .filter((inv) => inv.dueDate && inv.status !== 'paid' && inv.dueDate <= addDays(today, 7))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)), [allInvoices, today])
+  const today = toISODate(new Date())
   const [draft, setDraft] = useState(null)
   const [isNew, setIsNew] = useState(false)
   const [panel, setPanel] = useState('') // '' | 'profile' | 'clients' | 'services'
@@ -58,7 +55,8 @@ export function InvoicesTab({ inYear, yearText = '' }) {
   const startNew = () => { const inv = emptyInvoice(profile); inv.company.logo = logo; setDraft(inv); setIsNew(true) }
   const edit = (inv) => { setDraft(JSON.parse(JSON.stringify(inv))); setIsNew(false) }
   const duplicate = (inv) => {
-    const copy = { ...JSON.parse(JSON.stringify(inv)), id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), number: invoiceNumberText(profile), date: new Date().toISOString().slice(0, 10), status: 'draft' }
+    const months = dueMonths(inv), date = toISODate(new Date())
+    const copy = { ...JSON.parse(JSON.stringify(inv)), id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), number: invoiceNumberText(profile), date, dueDate: months ? monthsAfter(date, months) : '', status: 'draft' }
     setDraft(copy); setIsNew(true)
   }
 
@@ -161,18 +159,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
         <p className="notice">No stamp &amp; signature uploaded yet. <Button size="sm" variant="ghost" onClick={() => setPanel('profile')}>Add it</Button></p>
       )}
 
-      {!!dueSoon.length && (
-        <p className="notice">
-          {dueSoon.length} invoice{dueSoon.length === 1 ? '' : 's'} with payment coming up or overdue:{' '}
-          {dueSoon.map((inv, i) => (
-            <span key={inv.id}>
-              {i > 0 && ', '}
-              <button className="link" onClick={() => edit(inv)}>#{inv.number} {inv.recipient?.name}</button>{' '}
-              {inv.dueDate < today ? <span className="over">overdue since {fmtDate(inv.dueDate)}</span> : <span>due {fmtDate(inv.dueDate)}</span>}
-            </span>
-          ))}
-        </p>
-      )}
+      <DueInvoices invoices={allInvoices} onOpen={edit} />
 
       {allInvoices.length > 0 && !invoices.length ? (
         <Empty title="Nothing here">No invoice matches {yearText || 'this'}{show !== 'all' ? `, ${show}` : ''}{q ? `, "${q}"` : ''}. Change the year at the top, or the filter.</Empty>
@@ -194,7 +181,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
                 <button type="button" className="inv-tile-main" onClick={() => edit(inv)}>
                   <span className="inv-tile-top"><strong title={inv.number}>#{shortNo(inv.number)}</strong><span className={`inv-badge s-${inv.status}`}>{INVOICE_STATUS.find(([v]) => v === inv.status)?.[1] || 'Draft'}</span><b className="inv-tile-sum">{money(t.total, inv.currency)}</b></span>
                   <span className="inv-tile-sub">{[inv.recipient?.name, pName(inv.projectId)].filter(Boolean).join(' · ') || '—'}</span>
-                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date ? fmtDate(inv.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate)}` : ''}</span>
+                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date ? fmtDate(inv.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>
                 </button>
                 <div className="inv-tile-acts">
                   <Act icon="mail" label={shareBusy === inv.id ? 'Making the email…' : 'Email'} className={`act-round${shareBusy === inv.id ? ' act-wait' : ''}`} onClick={() => shareInvoice(inv)} />
@@ -271,6 +258,7 @@ function DelAct({ onConfirm }) {
 function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, onClose, onSave, onDownload }) {
   if (!draft) return null
   const t = invoiceTotals(draft)
+  const months = dueMonths(draft)
   const set = (k, v) => onChange({ ...draft, [k]: v })
   const setR = (k, v) => onChange({ ...draft, recipient: { ...draft.recipient, [k]: v } })
   const setLine = (i, k, v) => onChange({ ...draft, lines: draft.lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)) })
@@ -301,12 +289,23 @@ function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, on
       <div className="stack">
         <div className="row-3">
           <Field label="Invoice number"><Input value={draft.number} onChange={(e) => set('number', e.target.value)} /></Field>
-          <Field label="Date"><Input type="date" value={draft.date} onChange={(e) => set('date', e.target.value)} /></Field>
+          <Field label="Date"><Input type="date" value={draft.date} onChange={(e) => onChange(withDate(draft, e.target.value))} /></Field>
           <Field label="Status"><Select value={draft.status} onChange={(e) => set('status', e.target.value)} options={INVOICE_STATUS} /></Field>
         </div>
-        <Field label="Payment due (optional)" hint="When the client is expected to pay. Shows a reminder on the Invoices list as the date gets close, until it is marked Paid.">
-          <Input type="date" value={draft.dueDate || ''} onChange={(e) => set('dueDate', e.target.value)} />
-        </Field>
+        <div className="field inv-due">
+          <span className="field-label">Payment due</span>
+          <div className="inv-due-row">
+            <div className="est-seg" role="group" aria-label="Months to pay">
+              {DUE_MONTHS.map((n) => (
+                <button key={n} type="button" className={months === n ? 'on' : ''} aria-pressed={months === n} aria-label={`${n} month${n === 1 ? '' : 's'}`}
+                  onClick={() => set('dueDate', months === n ? '' : monthsAfter(draft.date, n))} disabled={!draft.date}>{n}</button>
+              ))}
+            </div>
+            <span className="inv-due-w">months after its date</span>
+            <Input type="date" value={draft.dueDate || ''} onChange={(e) => set('dueDate', e.target.value)} aria-label="Payment date" />
+          </div>
+          <span className="field-hint">Pick the months, or a date of your own. From a week before, Home and Finance remind you until it is marked Paid.</span>
+        </div>
 
         <div className="row-2">
           <Field label="Pick a saved client" hint="Fills the recipient below. Manage the list from the Clients button.">
@@ -338,7 +337,7 @@ function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, on
                 <Input value={l.project || ''} onChange={(e) => setLine(i, 'project', e.target.value)} placeholder="Project / song" list="inv-project-list" />
                 <Input type="date" value={l.date || ''} onChange={(e) => setLine(i, 'date', e.target.value)} title="Shoot day (optional)" />
                 <Input type="number" min="0" step="0.01" value={l.unitPrice ?? ''} onChange={(e) => setLine(i, 'unitPrice', e.target.value)} placeholder="0" />
-                <Button size="sm" variant="ghost" onClick={() => rmLine(i)} disabled={draft.lines.length === 1}>Remove</Button>
+                <button type="button" className="row-del" onClick={() => rmLine(i)} disabled={draft.lines.length === 1} aria-label="Remove this line" title="Remove this line">{ACT_ICON.trash}</button>
               </div>
             ))}
             <datalist id="inv-project-list">{projects.map((p) => <option key={p.id} value={p.title} />)}</datalist>

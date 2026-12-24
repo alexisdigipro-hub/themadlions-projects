@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { trashProject } from '../lib/projectRows.js'
 import { remote } from '../lib/supabase.js'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Act, Badge, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
 import { CATEGORIES, can, emptyProject, today, unavailableOn, useCurrentUser, useLive, useStore, visibleProjects } from '../lib/store.jsx'
 import { fmtDate } from '../lib/dates.js'
@@ -16,6 +16,7 @@ import { syncShootDay } from '../lib/shootDays.js'
 import { slideOut, stillMotion } from '../lib/glide.js'
 import { projectTasksFor, pushProjectTasks } from '../lib/autoTasks.js'
 import { dropProjectMoney, lineTotal } from '../lib/budget.js'
+import DueInvoices from '../components/DueInvoices.jsx'
 import { sendAutoNotice } from '../components/Notices.jsx'
 
 /* The row of tab chips: on = shown, struck through = hidden, Overview fixed. Used by the project
@@ -244,6 +245,7 @@ export default function Dashboard() {
   const { state, update } = useStore()
   const { online } = useLive()
   const user = useCurrentUser()
+  const navigate = useNavigate()
   const toast = useToast()
   const [draft, setDraft] = useState(null)
   // what the page was showing is kept for the visit, so a refresh comes back to it (Alex, 7 Dec)
@@ -564,6 +566,7 @@ export default function Dashboard() {
 
   return (
     <>
+      {user?.role === 'admin' && <DueInvoices max={3} invoices={state.finance?.invoices} onOpen={() => navigate('/invoices')} />}
       {team.length > 0 && (
         <section className={`panel team-strip-panel${mobile ? (teamOpen ? ' team-open' : ' team-dots') : ''}`}>
           <div className="team-strip-head muted small">
