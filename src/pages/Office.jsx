@@ -90,7 +90,6 @@ function Library({ slot }) {
   const nav = useNavigate()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const projectFilter = params.get('p') || 'all'
   const kind = KINDS.find((x) => x.k === params.get('k')) || KINDS[0]
   const [q, setQ] = useState('')
   const [draft, setDraft] = useState(null) // { type, projectId, name, file? }
@@ -100,6 +99,11 @@ function Library({ slot }) {
   const mayEdit = can(user, 'files', 'edit')
   const mayDeck = can(user, 'projects', 'edit')
   const editable = projects.filter((p) => canAccessProject(user, p.id) && (!p.frozen || user?.role === 'admin'))
+  // a project stands at the left, and can be the one picked, only while it holds something: its last file deleted, or the
+  // project itself, and the page is back on All projects (Alex, 24 Dec 2026: "I deleted it and it still shows it")
+  const holds = (p) => (p.docs?.length || 0) + (p.deck?.slides?.length ? 1 : 0)
+  const picked = projects.find((p) => p.id === params.get('p') && holds(p))
+  const projectFilter = picked?.id || 'all'
   const firstProject = projectFilter !== 'all' && editable.some((p) => p.id === projectFilter) ? projectFilter : editable[0]?.id || ''
   const show = (k, p) => { setQ(''); setParams({ ...(k !== 'all' && { k }), ...(p !== 'all' && { p }) }) }
 
@@ -113,9 +117,7 @@ function Library({ slot }) {
   const docs = needle
     ? all.filter((d) => (d.name || '').toLowerCase().includes(needle) || (d.project.title || '').toLowerCase().includes(needle))
     : inProject.filter((d) => kind.k === 'all' || d.type === kind.k)
-  // the projects that hold something, and the one picked even when it holds nothing
-  const folders = projects.map((p) => ({ p, n: all.filter((d) => d.project.id === p.id).length })).filter((x) => x.n || x.p.id === projectFilter)
-  const picked = projects.find((p) => p.id === projectFilter)
+  const folders = projects.map((p) => ({ p, n: holds(p) })).filter((x) => x.n)
 
   const create = async () => {
     if (!draft.projectId) return toast('Pick the project it belongs to.', 'error')

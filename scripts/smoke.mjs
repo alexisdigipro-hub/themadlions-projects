@@ -434,7 +434,18 @@ async function guarded() {
       await w.pg.locator('.docs-tile').hover(); await w.pg.locator('.docs-del').click()
       ok('the bin asks first', w.db.p().docs.length === 2)
       await w.pg.locator('.docs-del').click()
-      ok('and then deletes that one', await until(() => w.db.p().docs.map((d) => d.id).join() === 'd1'), w.db.p().docs.map((d) => d.id).join()); return w },
+      ok('and then deletes that one', await until(() => w.db.p().docs.map((d) => d.id).join() === 'd1'), w.db.p().docs.map((d) => d.id).join())
+      // the picked project's last file goes, then a whole project from somewhere else: neither stays at the left
+      const left = () => w.pg.locator('.docs-app .rem-lists .rem-row').allTextContents().then((x) => x.join('|'))
+      const other = (docs) => w.db.put('projects', { id: 'p2', data: { ...w.db.p(), id: 'p2', title: 'Harbour', artist: '', deck: null, docs } })
+      other([doc('d9', 'Notes', 'docx')]); await w.pg.goto(`${BASE}?a#/office?p=p2`)
+      ok('a project picked at the left', await until(async () => /Harbour/.test(await left()) && await n() === 1), await left())
+      await w.pg.locator('.docs-tile').hover(); await w.pg.locator('.docs-del').click(); await w.pg.locator('.docs-del').click()
+      ok('its last file deleted, it leaves the left and all projects show', await until(async () => !/Harbour/.test(await left()) && await n() === 2 && /All projects/.test(await w.pg.locator('.docs-app .rem-lists .rem-row.on').textContent())), await left())
+      await until(() => w.db.t.projects.get('p2').data.docs.length === 0)
+      other([doc('d9', 'Notes', 'docx')]); await w.pg.goto(`${BASE}?b#/office?p=p2`); await until(async () => /Harbour/.test(await left()))
+      w.db.t.projects.delete('p2'); await w.pg.goto(`${BASE}?c#/office?p=p2`)
+      ok('a deleted project is not at the left either', await until(async () => await n() === 2 && !/Harbour/.test(await left())), await left()); return w },
     // pCloud as the function answers it: a file is given only once the project in the database records it (Alex, 24 Dec: a new document opened with "You cannot open this file")
     async 'a new file with pCloud'() {
       const w = await world()
