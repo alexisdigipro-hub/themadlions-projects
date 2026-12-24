@@ -165,3 +165,38 @@ export function generateFromRecurring(r, periods) {
     return emptyTx(r.type, { date, projectId: r.projectId, category: r.category, description: `${r.description} · ${label}`, party: r.party, net: Number(r.net) || 0, vatPct: Number(r.vatPct) || 0, doc: r.doc, method: r.method, status: r.type === 'income' ? 'invoiced' : 'pending', recurringId: r.id, notes: r.notes || '' })
   })
 }
+
+/* ---------- what the client has paid on a project (Alex, 24 Dec 2026, in the project's Budget) ---------- */
+/* The same numbers as Finance > Projects: the fee is the budget, or what was invoiced if more; in is income marked paid. */
+export function clientMoney(project, txs = []) {
+  const inc = txs.filter((t) => t.projectId === project.id && t.type === 'income' && t.status !== 'quoted')
+  const sum = (l) => Math.round(l.reduce((a, t) => a + Number(t.net || 0), 0) * 100) / 100
+  const paid = inc.filter((t) => t.status === 'paid').sort((a, b) => String(a.paidOn || a.date).localeCompare(String(b.paidOn || b.date)))
+  const fee = Math.max(Number(project.budget?.cap) || 0, sum(inc)), got = sum(paid)
+  return { fee, got, rest: Math.max(0, Math.round((fee - got) * 100) / 100), paid }
+}
+/* Money in from the client. It settles the project's open incomes first, oldest first; one it covers only in part is
+   split, so the invoiced sum stays the same. What is left over becomes an income of its own. */
+export function recordClientPayment(s, project, { amount, date, entity, note }) {
+  const txs = s.finance.transactions || (s.finance.transactions = [])
+  const through = (t) => { if (entity && !t.entity) { t.entity = entity; if (entity === 'bnc') t.doc = 'none' } return t }
+  let rest = Math.round(Number(amount) * 100) / 100
+  const open = txs.filter((t) => t.projectId === project.id && t.type === 'income' && t.status === 'invoiced').sort((a, b) => String(a.date).localeCompare(String(b.date)))
+  for (const t of open) {
+    if (rest <= 0) break
+    const net = Number(t.net || 0)
+    if (net <= rest) { t.status = 'paid'; t.paidOn = date; through(t); rest = Math.round((rest - net) * 100) / 100 }
+    else {
+      t.net = Math.round((net - rest) * 100) / 100
+      txs.push(through({ ...t, id: uid(), createdAt: new Date().toISOString(), net: rest, status: 'paid', date, paidOn: date, invoiceId: '', notes: note || '' }))
+      rest = 0
+    }
+  }
+  if (rest > 0) txs.push(through(emptyTx('income', { date, projectId: project.id, category: incomeCats(s.finance.settings)[0], description: `${project.title}${note ? ` · ${note}` : ''}`, party: project.client || '', net: rest, vatPct: 0, status: 'paid', paidOn: date })))
+}
+/* Taken back: one that belongs to an invoice waits to be paid again, any other goes. */
+export function undoClientPayment(s, id) {
+  const t = s.finance.transactions.find((x) => x.id === id)
+  if (!t) return
+  if (t.invoiceId || t.docNumber) { t.status = 'invoiced'; t.paidOn = '' } else s.finance.transactions = s.finance.transactions.filter((x) => x.id !== id)
+}

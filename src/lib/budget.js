@@ -126,3 +126,22 @@ export function dropProjectMoney(s, p) {
   for (const l of p?.budget?.lines || []) dropLineMoney(s, l)
   if (s.worklog) s.worklog = s.worklog.filter((e) => !(e.projectId === p.id && e.budgetLineId))
 }
+
+/* What a budget may be forgetting (Alex, 24 Dec 2026): a line with no amount, and, on a music video, no food, transport
+   or location. A teammate in `free` (the administrators) works for nothing. budget.skip keeps what he said is not needed. */
+const USUAL = [
+  ['food', 'Food & coffee', /διατροφ|φαγητ|καφε|catering|food|coffee/],
+  ['transport', 'Transport', /μεταφορ|βενζιν|ταξι|transport|fuel|taxi|parking/],
+  ['location', 'Location', /locat|studio|στουντιο|airbnb|villa/],
+]
+const plain = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export const usualExpense = (key, types) => { const [, label, re] = USUAL.find(([k]) => k === key); return types.find((t) => re.test(plain(t))) || label }
+export function budgetMissing(project, free = []) {
+  const lines = project.budget?.lines || [], skip = project.budget?.skip || []
+  if (!lines.length || project.status === 'Delivered') return []
+  const text = lines.map((l) => plain(`${l.category} ${l.description} ${l.kind === 'location' || l.locationId ? 'location' : ''}`)).join('\n')
+  return [
+    ...lines.filter((l) => !l.txId && !lineEstimate(l) && !Number(l.actual) && !free.includes(l.memberId)).map((l) => ({ key: l.id, label: payeeOf(l) || l.description || l.category, line: l })),
+    ...(project.category === 'Music Video' ? USUAL.filter(([, , re]) => !re.test(text)).map(([key, label]) => ({ key, label })) : []),
+  ].filter((m) => !skip.includes(m.key))
+}

@@ -2061,7 +2061,6 @@ html[data-text-size='120'] .content, html[data-text-size='120'] .sidebar, html[d
 .budget-card-fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 999px; transition: width .3s; }
 .budget-card.warn .budget-card-fill { background: var(--amber); }
 .budget-card.over .budget-card-fill { background: var(--danger); }
-.budget-card-spent { position: absolute; inset: 3px auto 3px 0; background: rgba(0,0,0,.35); border-radius: 999px; }
 
 /* Budget: tick unpaid lines and pay them in one go */
 .budget-table th.pick, .budget-table td.pick { width: 28px; padding-right: 0; }
@@ -10642,3 +10641,21 @@ html[data-theme][data-theme] body .content .docs-tile :is(.docs-del:focus-visibl
 .docs-del svg { width: 15px; height: 15px; }
 .office-editor-ico .dp { width: 30px; }
 @media (prefers-reduced-motion: reduce) { .docs-start, .docs-tile, .docs-app .dp { transition: none; } .docs-start:hover, .docs-tile:hover, .docs-app :hover > .dp { transform: none; } }
+
+/* The Budget's money at a glance (Alex, 24 Dec 2026): Costs, To pay only while something is owed, Profit with its share;
+   the client's payments on a line of their own; what may be missing at the foot of the lines */
+.budget-card-stats strong small { margin-left: 7px; font-size: 14px; font-weight: 600; opacity: .75; }
+.budget-card .bc-owed { color: var(--amber); }
+.budget-card .bc-done { font-weight: 600; }
+.budget-card-fill.bc-part { opacity: .35; }
+.bc-client { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.bc-client-t { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 15px; }
+.bc-client-t > span { white-space: nowrap; }
+.bc-client-t b { font-weight: 700; }
+.bc-rest { color: var(--amber); font-weight: 600; }
+.bc-pays { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bc-pays li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 4px 16px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.bc-pays li > .muted { flex: 1 1 auto; min-width: 0; }
+.bc-pays li svg { display: block; width: 17px; height: 17px; }
+.b-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 4px 2px; }
+.b-missing > .muted { margin-right: 4px; }
