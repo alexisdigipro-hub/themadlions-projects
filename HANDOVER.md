@@ -6,6 +6,12 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: the iPhone closed Home between Active, Delivered and All)
+- Alex, with Safari's "A problem repeatedly occurred": "it is when I go to All, Delivered, Active". The same as on 8 Dec: that day's fix was undone hours later by "Motion everywhere", whose rules come later in styles.css and put an entrance back on every tile and three pieces in it; the slide also copied the whole list. With 261 projects about 1,600 animations ran at once, and since Home remembers the choice it closed again on every reload.
+- On a phone only: Dashboard.jsx `Grow` draws 24 projects and 24 more as the foot comes near; no slide copy on Home (glide.js: nowhere on a phone for a page over three screens tall); only the first 8 tiles rise (end of styles.css). The computer is unchanged.
+- Measured in WebKitGTK 2.52 (Safari's engine on Linux: apt webkit2gtk-driver, MiniBrowser through WebKitWebDriver) at phone width, 261 made-up projects, 12 changes: animations 1,578 to about 30, memory added 490 MB to 170 MB. **Not seen on a real iPhone**: waiting for Alex's word.
+- **A new motion rule for .ptile / .project-row must leave the phone's lists out.** smoke 'Active, Delivered, All on a phone' stops it. No SQL.
+
 ## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
 - Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
 - ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.
