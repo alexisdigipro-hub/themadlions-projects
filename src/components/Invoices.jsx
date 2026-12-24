@@ -238,23 +238,27 @@ export function InvoicesTab({ inYear, yearText = '' }) {
 }
 
 /* what can be changed in an invoice's email before it goes (Alex, 28 Oct: "all of it is on that email") */
+// three boxes: what it says, the invoice's own numbers, the bank (Alex, 24 Dec: "clearer, and all of it working")
 const INVOICE_FIELDS = [
-  { k: 'subject', label: 'Subject' },
-  { k: 'kicker', label: 'Above the title', half: true },
-  { k: 'title', label: 'Title', half: true },
-  { k: 'client', label: 'Client' },
-  { k: 'message', label: 'Message', rows: 5 },
-  { k: 'button', label: 'Button' },
-  { group: 'Invoice' },
-  { k: 'number', label: 'Number', half: true },
-  { k: 'due', label: 'Due', half: true },
-  { group: 'Bank account' },
-  { k: 'accountName', label: 'Account name' },
-  { k: 'bank', label: 'Bank' },
-  { k: 'iban', label: 'IBAN', half: true },
-  { k: 'bic', label: 'BIC / SWIFT', half: true },
-  { group: 'Closing' },
-  { k: 'closing', label: 'Closing line', rows: 2 },
+  [
+    { k: 'subject', label: 'Subject' },
+    { k: 'kicker', label: 'Heading' },
+    { k: 'title', label: 'Title' },
+    { k: 'client', label: 'Client' },
+    { k: 'message', label: 'Message', area: true },
+    { k: 'button', label: 'Button' },
+    { k: 'closing', label: 'Closing', area: true },
+  ],
+  [
+    { k: 'number', label: 'Number' },
+    { k: 'due', label: 'Due' },
+  ],
+  [
+    { k: 'accountName', label: 'Account' },
+    { k: 'bank', label: 'Bank' },
+    { k: 'iban', label: 'IBAN' },
+    { k: 'bic', label: 'BIC / SWIFT' },
+  ],
 ]
 
 /* Delete as a round red icon that asks once more (as the Drives' and ID sheets') */

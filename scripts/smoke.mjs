@@ -244,7 +244,14 @@ async function guarded() {
       await w.pg.goto(BASE + '#/invoices'); await w.pg.getByRole('button', { name: 'Email', exact: true }).first().click({ timeout: 20000 })
       await w.pg.getByLabel('To 1', { exact: true }).click()
       await w.pg.keyboard.type('one@north.gr, two@north.gr '); await w.pg.waitForTimeout(150); await w.pg.keyboard.insertText('Vas Three <three@north.gr>; four@north.gr'); await w.pg.waitForTimeout(150)
-      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/mail.png` })
+      if (process.env.SHOTS) { await w.pg.screenshot({ path: `${process.env.SHOTS}/mail.png` }); await w.pg.setViewportSize({ width: 390, height: 844 }); await w.pg.waitForTimeout(500); await w.pg.screenshot({ path: `${process.env.SHOTS}/mail-phone.png` }); await w.pg.setViewportSize({ width: 1440, height: 900 }); await w.pg.waitForTimeout(400) }
+      ok('each address taken has its tick', await w.pg.locator('.mf-cc').first().locator('.mf-addr.ok').count() === 4)
+      ok('and each is seen whole', await w.pg.$$eval('.mf-cc', (b) => b.every((x) => { const r = x.getBoundingClientRect(); return [...x.querySelectorAll('input, button')].every((i) => { const q = i.getBoundingClientRect(), a = i.closest('.mf-addr')?.getBoundingClientRect() || r; return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.right <= a.right + 1 }) })))
+      const n = await w.pg.locator('.mf-box:not(:first-child) .mf-in').count(), shown = () => w.pg.frameLocator('.deliv-email-frame').locator('body').textContent()
+      for (let k = 0; k < n; k++) await w.pg.locator('.mf-box:not(:first-child) .mf-in').nth(k).fill(`Word${k}x`)
+      await w.pg.waitForTimeout(250)
+      const seen = `${await shown()} ${await w.pg.innerText('.mail-subj')}`.toLowerCase(), lost = [...Array(n).keys()].filter((k) => !seen.includes(`word${k}x`))
+      ok(`each of the ${n} fields changes the email`, n === 13 && !lost.length, `lost: ${lost}`)
       await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
       ok('an email goes to every address written in To', await until(() => sent?.to?.join() === 'one@north.gr,two@north.gr,three@north.gr,four@north.gr'), JSON.stringify(sent?.to || '')); return w },
     async 'budget on a phone'() {
