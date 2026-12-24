@@ -52,7 +52,7 @@ function dbFunctions(db) {
   }
 }
 async function world({ phone = false, who = {}, sql = false } = {}) {
-  const t = { projects: new Map(), events: new Map(), library: new Map(), finance: new Map(), notices: new Map(), worklog: new Map(), workspaces: new Map([[WS, { id: WS, name: 'THEMADLIONS', subtitle: 'Projects', settings: { look: {} }, created_at: '2026-01-01' }]]) }
+  const t = { address_book: new Map(), projects: new Map(), events: new Map(), library: new Map(), finance: new Map(), notices: new Map(), worklog: new Map(), workspaces: new Map([[WS, { id: WS, name: 'THEMADLIONS', subtitle: 'Projects', settings: { look: {} }, created_at: '2026-01-01' }]]) }
   const put = (table, r) => t[table].set(r.id, { workspace_id: WS, ...r, updated_at: stamp() })
   put('projects', { id: 'p1', data: project() })
   put('events', { id: 'e1', data: { type: 'shoot', title: 'Shoot', date: '2026-12-26', projectId: 'p1' } })
@@ -76,6 +76,8 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
     if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }])
     const fn = u.pathname.split('/rpc/')[1]
     if (fns[fn]) return json(Number(u.searchParams.get('offset') || 0) > 0 ? [] : fns[fn](q.postDataJSON() || {}))
+    if (u.pathname.endsWith('/address_book') && m === 'GET') { const off = Number(u.searchParams.get('offset') || 0); return json([...t.address_book.values()].slice(off, off + 1000)) }
+    if (u.pathname.endsWith('/address_book') && m === 'POST') { [q.postDataJSON()].flat().forEach((r) => put('address_book', r)); return json([], 201) }
     if (fn?.startsWith('project_')) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404)
     if (sql && u.pathname.endsWith('/project_trash')) return json(db.bin.map(({ r, ev, ...x }) => x)) // eslint-disable-line no-unused-vars
     if (sql && u.pathname.endsWith('/project_pulse')) return json([...t.projects.values()].map((r) => ({ id: r.id, updated_at: r.updated_at })))
@@ -372,6 +374,22 @@ async function guarded() {
         if (phone) return w
         await w.ctx.close()
       } },
+    async 'the song player fills its card'() {
+      for (const phone of [false, true]) for (const kind of ['song', 'empty', 'ad']) {
+        const w = await world({ phone }), on = `${phone ? 'phone' : 'computer'}, ${kind}`
+        w.db.put('projects', { id: 'p1', data: { ...w.db.p(), category: kind === 'ad' ? 'Ad' : 'Music Video', music: { tracks: kind === 'song' ? [{ id: 's1', name: 'Night Drive.mp3', url: 'x', duration: 200, peaks: [] }] : [], sections: [] } } })
+        await w.pg.goto(`${BASE}#/p/p1`); await w.pg.locator('.proj-top h1, .ph2-tt h1').first().waitFor({ timeout: 20000 })
+        const look = () => w.pg.evaluate(() => { const b = (q) => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return r?.width ? [Math.round(r.left), Math.round(r.right)] : null }; return { card: b('.panel.progress'), play: b('.song-mini .play'), row: b('.song-mini-wrap'), pct: b('.progress-pct'), gap: Math.round((document.querySelector('.overview .fold .panel')?.getBoundingClientRect().top || 0) - (document.querySelector('.proj-top')?.getBoundingClientRect().bottom || 0)) } })
+        // looked at until it holds: on a slow machine the page is still drawing, or its boxes still rising
+        const [what, good] = phone ? ['the progress stays', (a) => !!a.pct]
+          : kind === 'ad' ? ['no empty card and no gap in its place', (a) => !a.card && a.gap > 0 && a.gap < 24]
+            : ['the player runs edge to edge, no % bar', (a) => a.card && a.row && !a.pct && a.play[0] - a.card[0] < 30 && a.card[1] - a.row[1] < 30]
+        let at; const held = await until(async () => good(at = await look()))
+        ok(`${on}: ${what}`, held, JSON.stringify(at))
+        if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/player-${phone ? 'm' : 'd'}-${kind}.png` })
+        ok(`${on}: no error`, !w.db.page.length, w.db.page.join())
+        if (!(phone && kind === 'ad')) await w.ctx.close(); else return w
+      } },
     async "a budget's costs, profit and client"() {
       for (const phone of [false, true]) {
         const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/money-${n}-${on}.png` }) }
@@ -417,6 +435,26 @@ async function guarded() {
       ok('the bin asks first', w.db.p().docs.length === 2)
       await w.pg.locator('.docs-del').click()
       ok('and then deletes that one', await until(() => w.db.p().docs.map((d) => d.id).join() === 'd1'), w.db.p().docs.map((d) => d.id).join()); return w },
+    async 'contacts'() {
+      const w = await world(), book = w.db.t.address_book
+      for (let i = 0; i < 2099; i++) { const id = `k${String(i).padStart(4, '0')}`; w.db.put('address_book', { id, data: { id, name: `${['Άγγελος', 'Mira', 'Leo'][i % 3]} ${i}`, phone: `69${10000000 + i}`, company: ['Gaffer', 'Artist', ''][i % 3], ...(i === 7 ? { notes: 'Οδηγεί φορτηγό' } : {}) } }) }
+      await w.pg.goto(`${BASE}#/database/contacts`); await w.pg.locator('.ab-group .lrow').first().waitFor({ timeout: 20000 }); await w.pg.waitForTimeout(800)
+      const search = w.pg.getByLabel('Search the contacts'), row = (n) => w.pg.locator('.ab-group .lrow', { hasText: n }), count = () => w.pg.innerText('.ab-count')
+      const total = book.size
+      ok('contacts: everyone is there', total === 2101 && (await w.pg.innerText('.db-stats')).includes('2101'), String(total))
+      await search.fill('αγγελοσ'); ok('a search without accents finds them all', await until(async () => await count() === `700 of ${total}`), await count())
+      await search.fill('φορτηγο'); ok('and in the notes', await until(async () => await w.pg.locator('.ab-group .lrow').count() === 1 && await row('Mira 7').count() === 1), await count())
+      await row('Mira 7').locator('.ab-star').click(); ok('a star is saved', await until(() => book.get('k0007').data.fav === true))
+      await row('Mira 7').getByRole('button', { name: '+ Crew' }).click()
+      ok('+ Crew ties them to the crew', await until(() => { const id = book.get('k0007').data.lib?.crew; return id && w.db.t.library.get(id)?.data.name === 'Mira 7' }) && await until(async () => await row('In Crew').count() === 1), JSON.stringify(book.get('k0007').data))
+      await row('Mira 7').click(); await w.pg.locator('.modal').getByRole('button', { name: 'Edit', exact: true }).click(); await w.pg.getByLabel('Name', { exact: true }).fill('Mira Seven'); await w.pg.getByRole('button', { name: 'Save', exact: true }).click()
+      ok('an edit is saved and shows, the rest of the contact stays', await until(async () => { const d = book.get('k0007').data; return d.name === 'Mira Seven' && d.fav && d.notes === 'Οδηγεί φορτηγό' && await row('Mira Seven').count() === 1 }), JSON.stringify(book.get('k0007').data))
+      // the card comes back after Save, and hears Escape only a moment after it is seen
+      ok('the card comes back after Save, and Escape closes it', await w.pg.locator('.modal.ab-card').waitFor().then(() => true) && await until(async () => { if (!(await w.pg.$('.modal.ab-card'))) return true; await w.pg.keyboard.press('Escape'); return false }))
+      await search.fill(''); await w.pg.getByRole('tab', { name: 'Specialty' }).or(w.pg.getByRole('button', { name: 'Specialty', exact: true })).first().click()
+      ok('the favourite stands first', await until(async () => (await w.pg.locator('.ab-group .lrow').first().innerText()).includes('Mira Seven')))
+      await w.pg.evaluate(() => { window.location.hash = '#/database/crew' }); await w.pg.waitForTimeout(400); await w.pg.evaluate(() => { window.location.hash = '#/database/contacts' })
+      ok('coming back shows them at once, nobody lost', await until(() => w.pg.$('.ab-group .lrow'), 400) && book.size === total, String(book.size)); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       await w.pg.locator('.b-amt').first().waitFor({ timeout: 15000 })
@@ -429,7 +467,7 @@ async function guarded() {
 async function pages(phone) {
   const { db, pg, ctx } = await world({ phone })
   const on = phone ? 'phone' : 'computer'
-  const all = ['', 'calendar', 'tasks', 'notes', 'office', 'office/decks', 'share', 'database/crew', 'database/cast', 'database/locations', 'database/drives', 'finance', 'invoices', 'mail-archive', 'team', 'settings', 'p/p1', 'p/p1/budget', 'p/p1/whiteboard']
+  const all = ['', 'calendar', 'tasks', 'notes', 'office', 'office/decks', 'share', 'database/contacts', 'database/crew', 'database/cast', 'database/locations', 'database/drives', 'finance', 'invoices', 'mail-archive', 'team', 'settings', 'p/p1', 'p/p1/budget', 'p/p1/whiteboard']
   await pg.goto(BASE); await pg.waitForSelector('.content', { timeout: 20000 }); await pg.waitForTimeout(1500)
   const bad = []
   for (const r of all) {
