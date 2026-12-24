@@ -120,7 +120,7 @@ function Library({ slot }) {
       let bytes
       if (draft.file) bytes = new Uint8Array(await draft.file.arrayBuffer())
       else if (draft.type === 'xlsx') { const { toXlsx, emptyBook } = await import('../lib/office/xlsx.js'); bytes = await toXlsx(emptyBook()) }
-      else { const { htmlToDocx } = await import('../lib/office/docx.js'); bytes = await htmlToDocx(`<h1>${name.replace(/</g, '&lt;')}</h1><p><br></p>`) }
+      else { const { htmlToDocx } = await import('../lib/office/docx.js'); bytes = await htmlToDocx(name === 'Untitled document' ? '<h1><br></h1>' : `<h1>${name.replace(/</g, '&lt;')}</h1><p><br></p>`) }
       const id = uid()
       const where = await storeBytes(state, draft.projectId, id, name, draft.type, bytes)
       const now = new Date().toISOString()
@@ -326,9 +326,9 @@ function Editor({ pid, docId }) {
           const [{ docxToHtml }, { mountDoc }] = await Promise.all([import('../lib/office/docx.js'), import('../lib/office/docView.js')])
           const html = await docxToHtml(bytes)
           if (dead) return
-          view.current = mountDoc(host.current, html, { onChange, readOnly: !mayEdit })
+          view.current = mountDoc(host.current, html, { onChange, readOnly: !mayEdit, studio: true })
         }
-        setStatus(mayEdit ? 'Saves by itself as you go' : 'Read only')
+        setStatus(mayEdit ? 'Saves by itself' : 'Read only')
       } catch (e) {
         if (!dead) setErr(e.message || 'Could not open it.')
       }
@@ -349,6 +349,16 @@ function Editor({ pid, docId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rec?.id])
 
+  // the name is changed where it is read; the file itself takes it with the save that follows
+  const rename = (v) => {
+    const name = baseName(v).trim().replace(/[\\/:*?"<>|]+/g, ' ')
+    if (!name || name === rec.name) return
+    updateProject(pid, (p) => { const d = (p.docs || []).find((x) => x.id === docId); if (d) d.name = name })
+    dirtyRef.current = true
+    setDirty(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => saveRef.current({ quiet: true }), 800)
+  }
   const downloadIt = async () => {
     try { download(`${rec.name}.${rec.type}`, await serialize(), typeOf(rec.type).mime) } catch (e) { toast(e.message, 'error') }
   }
@@ -361,9 +371,14 @@ function Editor({ pid, docId }) {
       <div className="office-editor-head">
         <Link className="decks-back" to={`/office?p=${encodeURIComponent(pid)}`} aria-label="Back to Documents" title="Documents">‹</Link>
         <span className="office-editor-ico"><Paper type={rec.type} /></span>
-        <span className="office-editor-title"><strong>{rec.name}</strong><small>{project.title || ''} · {err ? 'Not opened' : status}</small></span>
+        <span className="office-editor-title">
+          {mayEdit && !err
+            ? <input key={rec.name} className="office-name" defaultValue={rec.name} aria-label="Name" title="Click to rename" spellCheck={false} size={Math.max(8, rec.name.length)} onInput={(e) => { e.target.size = Math.max(8, e.target.value.length) }} onBlur={(e) => { if (!e.target.value.trim()) e.target.value = rec.name; rename(e.target.value) }} onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape') { e.target.value = rec.name; e.target.blur() } }} />
+            : <strong>{rec.name}</strong>}
+          <small><i className={`office-dot${err || status === 'Not saved' ? ' bad' : dirty ? ' wait' : ''}`} aria-hidden="true" />{err ? 'Not opened' : status} · {project.title || ''}</small>
+        </span>
         <Act icon="download" label="Download" onClick={downloadIt} />
-        {mayEdit && <Act icon="check" label="Save" main={dirty} onClick={() => save()} />}
+        {mayEdit && <Act icon="check" label="Save" onClick={() => save()} />}
       </div>
       {err && <div className="panel office-error"><strong>Could not open it.</strong><p>{err}</p></div>}
       <div className="office-frame" ref={host} hidden={!!err} />
