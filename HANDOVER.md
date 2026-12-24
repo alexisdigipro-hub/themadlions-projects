@@ -5,6 +5,11 @@ Read this first when continuing the work in a new conversation.
 
 
 
+
+## Where we stopped (24 Dec 2026: the estimate's opening note)
+- The opening note of a cost estimation runs edge to edge, as the lines under it (.est-intro, end of styles.css); the PDF already did. The PDF keeps the line breaks of the note and the terms (wrapText).
+- On hold by Alex ("wait, do nothing"): a second table of costs in an estimate (own title, lines, total price). Open: do the tables add up, or are they options for the client.
+
 ## Where we stopped (24 Dec 2026: two more project categories)
 - VidCast and TV Show in CATEGORIES (store.jsx), before Other (Alex). They have every tab, as Ad does.
 - Waiting for Alex: which of the three double expenses of Χάρτινες Αγάπες to delete (October's or November's); whether the hub should remember each client's To addresses; the global search ("not yet").

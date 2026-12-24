@@ -47,7 +47,9 @@ function fitText(ctx, text, maxWidth) {
   return s.slice(0, lo) + '…'
 }
 
+// a line of its own stays one, as on the page (Alex's terms are a list)
 function wrapText(ctx, text, maxWidth) {
+  if (String(text || '').includes('\n')) return String(text).split(/\r?\n/).flatMap((x) => wrapText(ctx, x, maxWidth))
   const words = String(text || '').split(/\s+/).filter(Boolean)
   const lines = []
   let line = ''
