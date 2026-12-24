@@ -1056,19 +1056,21 @@ function DeliveriesPage() {
 }
 
 /* The client's page, or the PDF, as it is being made (Alex, 24 Dec: all the PDF looks "with the ones I have, so I can
-   choose"): Page has Tiles and List, PDF has its own four; each is kept with the estimate */
+   choose"): one style for both, the page the link opens and the file; Classic's page also has Tiles and List */
 function EstimatePreview({ d, setLook }) {
   const [what, setWhat] = useKept('tml_est_preview', 'page')
-  const pdf = what === 'pdf', on = pdf ? d.look?.pdf || 'classic' : (d.look?.lines || 'tiles') === 'list' ? 'list' : 'tiles'
+  const pdf = what === 'pdf', style = d.look?.pdf || 'classic', lines = d.look?.lines === 'list' ? 'list' : 'tiles'
+  const seg = (label, list, on, pick) => (
+    <div className="est-seg est-style" role="group" aria-label={label}>
+      {list.map(([k, name]) => <button key={k} type="button" className={on === k ? 'on' : ''} onClick={() => pick(k)}>{name}</button>)}
+    </div>
+  )
   return (
     <>
       <div className="est-preview-head">
-        <div className="est-seg est-style" role="group" aria-label="Preview">
-          {[['page', 'Page'], ['pdf', 'PDF']].map(([k, label]) => <button key={k} type="button" className={what === k ? 'on' : ''} onClick={() => setWhat(k)}>{label}</button>)}
-        </div>
-        <div className="est-seg est-style" role="group" aria-label={pdf ? 'PDF style' : 'Page style'}>
-          {(pdf ? PDF_STYLES : [['tiles', 'Tiles'], ['list', 'List']]).map(([k, label]) => <button key={k} type="button" className={on === k ? 'on' : ''} onClick={() => setLook(pdf ? { pdf: k } : { lines: k })}>{label}</button>)}
-        </div>
+        {seg('Preview', [['page', 'Page'], ['pdf', 'PDF']], what, setWhat)}
+        {seg('Style', PDF_STYLES, style, (k) => setLook({ pdf: k }))}
+        {!pdf && style === 'classic' && seg('Cost lines', [['tiles', 'Tiles'], ['list', 'List']], lines, (k) => setLook({ lines: k }))}
       </div>
       {pdf ? <PdfPreview d={d} /> : <EstimateSheet d={d} />}
     </>

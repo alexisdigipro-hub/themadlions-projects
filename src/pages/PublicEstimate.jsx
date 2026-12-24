@@ -4,6 +4,7 @@ import { PinGate, ShareProblem, usePublicShare } from '../components/PublicGate.
 import { amount, estimateTotals, groupLines, lineAmount, showGroupSum, showLineAmount, upper } from '../lib/estimate.js'
 import { downloadEstimatePdf } from '../lib/estimatePdf.js'
 import { loadFont, lookOf, lookProps } from '../lib/estimateLook.js'
+import EstimateStyled, { PAGE_GROUND } from '../components/EstimateStyled.jsx'
 
 const fmt = (d) => (d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
@@ -24,7 +25,7 @@ export default function PublicEstimate() {
     return () => { html.dataset.theme = before; html.classList.remove('pub-est-page'); html.style.removeProperty('--est-page-bg'); if (skin) html.dataset.skin = skin }
   }, [])
   useEffect(() => {
-    const bg = share?.data && lookOf(share.data).bg
+    const L = share?.data && lookOf(share.data), bg = L && (PAGE_GROUND[L.pdf] || L.bg)
     if (bg) document.documentElement.style.setProperty('--est-page-bg', bg)
   }, [share])
 
@@ -79,6 +80,11 @@ export default function PublicEstimate() {
 /* The estimate itself, as the client sees it: used by the client's page and by the live preview beside the editor
    (Alex, 19 Oct: "the preview of how it looks on the right"), so the two can never differ */
 export function EstimateSheet({ d, children = null }) {
+  const style = lookOf(d).pdf
+  if (PAGE_GROUND[style]) { const t = estimateTotals(d); return <EstimateStyled d={d} t={t} groups={groupLines(t.lines)} style={style}>{children}</EstimateStyled> }
+  return <ClassicSheet d={d}>{children}</ClassicSheet>
+}
+function ClassicSheet({ d, children }) {
   const cur = d.currency || 'EUR'
   const t = estimateTotals(d)
   const groups = groupLines(t.lines)
