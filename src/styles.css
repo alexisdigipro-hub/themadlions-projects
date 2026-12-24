@@ -10641,6 +10641,26 @@ html[data-theme][data-theme] body .content .docs-tile :is(.docs-del:focus-visibl
 .budget-card-fill.bc-part { opacity: .35; }
 .b-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 4px 2px; }
 .b-missing > .muted { margin-right: 4px; }
+/* What usually stays, under the bar, and the usual team's window (Alex, 24 Dec 2026) */
+.bc-usual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; font-size: 15px; }
+.bc-usual-t b:first-child { color: var(--ok); }
+.bc-usual-t b.low:first-child { color: var(--amber); }
+.bc-usual-bar { position: relative; flex: 1 1 160px; height: 8px; margin: 0 8px; border-radius: 999px; background: var(--raised); }
+.bc-usual-bar i { position: absolute; top: 0; }
+.bc-usual-bar .mid-half { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 28%, transparent); }
+.bc-usual-bar .mid { top: -4px; width: 2px; height: 16px; background: var(--text); }
+.bc-usual-bar .here { top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ok); }
+.bc-usual-bar .here.low { background: var(--amber); }
+.ut-list { display: flex; flex-direction: column; gap: 6px; }
+html[data-theme][data-theme] body .modal .ut-row { display: flex; align-items: center; gap: 14px; width: 100%; height: auto; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+html[data-theme][data-theme] body .modal .ut-row:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.ut-row > i { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; }
+.ut-row.on > i { border-color: var(--accent); background: var(--accent); }
+.ut-row.on > i::after { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid var(--bg); border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg); }
+.ut-row:not(.on) > :not(i) { opacity: .55; }
+.ut-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ut-row b { font-weight: 650; }
+@media (max-width: 820px) { .bc-usual-t { flex: 1 1 calc(100% - 90px); } .bc-usual-bar { flex: 1 1 100%; } }
 
 /* ---------- Inside a document, a spreadsheet and a presentation (Alex, 24 Dec 2026: "it is still 1990 in here; clearer,
    fresher, 2027") ----------
@@ -10799,26 +10819,14 @@ html[data-theme][data-theme] body .content .docs-tile :is(.docs-del:focus-visibl
 }
 @media (prefers-reduced-motion: reduce) { .ot-panel { animation: none; } }
 
-/* What usually stays, under the bar, and the usual team's window (Alex, 24 Dec 2026) */
-.bc-usual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; font-size: 15px; }
-.bc-usual-t b:first-child { color: var(--ok); }
-.bc-usual-t b.low:first-child { color: var(--amber); }
-.bc-usual-bar { position: relative; flex: 1 1 160px; height: 8px; margin: 0 8px; border-radius: 999px; background: var(--raised); }
-.bc-usual-bar i { position: absolute; top: 0; }
-.bc-usual-bar .mid-half { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 28%, transparent); }
-.bc-usual-bar .mid { top: -4px; width: 2px; height: 16px; background: var(--text); }
-.bc-usual-bar .here { top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ok); }
-.bc-usual-bar .here.low { background: var(--amber); }
-.ut-list { display: flex; flex-direction: column; gap: 6px; }
-html[data-theme][data-theme] body .modal .ut-row { display: flex; align-items: center; gap: 14px; width: 100%; height: auto; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
-html[data-theme][data-theme] body .modal .ut-row:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
-.ut-row > i { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; }
-.ut-row.on > i { border-color: var(--accent); background: var(--accent); }
-.ut-row.on > i::after { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid var(--bg); border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg); }
-.ut-row:not(.on) > :not(i) { opacity: .55; }
-.ut-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.ut-row b { font-weight: 650; }
-@media (max-width: 820px) { .bc-usual-t { flex: 1 1 calc(100% - 90px); } .bc-usual-bar { flex: 1 1 100%; } }
+/* Home's projects on a phone, light again (Alex, 24 Dec 2026: "A problem repeatedly occurred" going between Active,
+   Delivered and All). "Motion everywhere" had put an entrance back on every tile and on three pieces inside each, about
+   1,600 at once with 261 projects, and an iPhone keeps a picture in memory for each. Only the first eight rise now, whole. */
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .ptile-grid > .ptile:nth-child(n+9), html[data-theme][data-theme] body .project-list > .project-row:nth-child(n+9) { animation: none; }
+  html[data-theme][data-theme] body .ptile-grid > .ptile :is(.ptile-info, .ptile-eur, .ptile-prog > b), html[data-theme][data-theme] body .project-list > .project-row .pr-prog > span { animation: none; }
+  .grow-foot { height: 1px; }
+}
 
 /* A document, a spreadsheet and a presentation end where the side menu ends (Alex, 24 Dec 2026: "no reason for such a
    difference in height; the same at the bottom at least"): the page is the screen's height and the frame takes what is left. */

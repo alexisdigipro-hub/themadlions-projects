@@ -110,6 +110,10 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
   pg.on('console', (m) => { if (process.env.SHOW && m.type() !== 'log') console.log('      ', m.text().slice(0, 200)) })
   return { db, pg, ctx }
 }
+// eight tests at a time: all of them at once were too much for GitHub's machine, and one or another ran out of time (24 Dec 2026)
+let free = 8
+const queue = []
+const turn = async (fn) => { if (free > 0) free--; else await new Promise((go) => queue.push(go)); try { return await fn() } finally { if (queue.length) queue.shift()(); else free++ } }
 const until = async (fn, ms = 9000) => { const end = Date.now() + ms; for (;;) { if (await fn()) return true; if (Date.now() > end) return false; await new Promise((r) => setTimeout(r, 100)) } }
 const edit = (s) => [s.budget.lines.map((l) => l.description).join()]
 
@@ -121,6 +125,20 @@ async function saving() {
     w.order = () => edit(w.db.p())[0]
     return w }
   const tests = {
+    // 24 Dec 2026: an iPhone closed the page here, every tile moving at once and the list held twice
+    async 'Active, Delivered, All on a phone'() {
+      const w = await world({ phone: true })
+      for (let i = 0; i < 120; i++) w.db.put('projects', { id: `d${i}`, data: { ...project(), id: `d${i}`, title: `Old ${i}`, status: 'Delivered' } })
+      await w.pg.goto(BASE); await w.pg.waitForSelector('.ptile', { timeout: 20000 }); await w.pg.waitForTimeout(800)
+      const tiles = () => w.pg.locator('.ptile').count()
+      let moving = 0
+      for (const n of ['All', 'Delivered', 'Active', 'All']) {
+        await w.pg.locator('.home-status button', { hasText: n }).click()
+        for (let i = 0; i < 6; i++) { moving = Math.max(moving, await w.pg.evaluate(() => document.getAnimations().length)); await w.pg.waitForTimeout(60) }
+      }
+      const first = await tiles()
+      const all = await until(async () => { await w.pg.evaluate(() => window.scrollBy(0, 3000)); return await tiles() === 121 })
+      ok('the project list on a phone comes a little at a time, all of it', first <= 48 && moving < 80 && all, `${first} at first, ${moving} moving, whole: ${all}`); return w },
     async 'a change is saved'() {
       const w = await start(); await w.drag()
       ok('a change reaches the server', await until(() => w.order() === 'Bill,Anna,Cleo,Dora'), w.order()); return w },
@@ -177,7 +195,7 @@ async function saving() {
       const w = await start(); w.db.t.projects.delete('p1'); await w.drag(); await w.pg.waitForTimeout(2500)
       ok('a project deleted by a colleague does not come back', !w.db.t.projects.has('p1')); return w },
   }
-  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await turn(fn); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 /* the budget's amounts for someone without Budget, and the trash; each with its database file run and without it */
@@ -507,7 +525,7 @@ async function guarded() {
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
       ok('phone: every amount of the budget is on the screen', out === 0 && await w.pg.locator('.b-amt').first().isVisible(), `${out} cells outside`); return w },
   }
-  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await fn(); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
+  await Promise.all(Object.entries(tests).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => { try { const w = await turn(fn); if (w.db.page.length) ok(`${name}: no error on the page`, false, w.db.page[0]); await w.ctx.close() } catch (e) { ok(name, false, String(e.message).split('\n')[0]) } }))
 }
 
 async function pages(phone) {
@@ -537,7 +555,7 @@ async function pages(phone) {
 }
 
 // ONLY=<part of a test's name> runs just the tests with it
-await Promise.all(process.env.ONLY ? [saving(), guarded()] : [saving(), guarded(), pages(true), pages(false)])
+await Promise.all(process.env.ONLY ? [saving(), guarded()] : [saving(), guarded(), turn(() => pages(true)), turn(() => pages(false))])
 await browser.close()
 server.close()
 if (fails.length) { console.error(`\n${fails.length} failed`); process.exit(1) }

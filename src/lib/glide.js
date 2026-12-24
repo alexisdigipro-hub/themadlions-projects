@@ -58,6 +58,8 @@ export function glassLens(track, from, to, { hide = 'on' } = {}) {
 export function slideOut(box, dir) {
   const old = box?.querySelector(':scope > .glide-in')
   if (!old) return false
+  // a phone never holds two copies of a long page: iPhone Safari runs out of memory and closes it (24 Dec 2026)
+  if (window.matchMedia?.('(max-width: 820px)').matches && old.offsetHeight > window.innerHeight * 3) return false
   box.querySelectorAll(':scope > .glide-ghost').forEach((n) => n.remove())
   const ghost = old.cloneNode(true)
   ghost.querySelectorAll('iframe, video, audio, canvas, object, embed').forEach((n) => n.remove())
