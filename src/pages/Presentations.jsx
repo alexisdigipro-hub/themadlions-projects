@@ -19,6 +19,9 @@ export default function Presentations() {
   const mobile = useIsMobile()
   const [picking, setPicking] = useState(false)
   const [q, setQ] = useState('')
+  // on a computer the presentations stand among the documents (Alex, 24 Dec 2026); this page is for a phone, which has
+  // no Documents, and for whoever may not see Documents
+  if (!mobile && can(user, 'files')) return <Navigate to="/office?k=deck" replace />
   const projects = visibleProjects(state, user)
   const mayEdit = can(user, 'projects', 'edit')
   const decks = projects.filter((p) => slidesOf(p) > 0)
@@ -28,7 +31,6 @@ export default function Presentations() {
   return (
     <div className="decks-page">
       <div className="decks-top">
-        <Link to="/office" className="decks-back" aria-label="Back to Documents" title="Documents">‹</Link>
         <h1>Presentations</h1>
         <span className="decks-count">{decks.length}</span>
         <label className="decks-search"><input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
