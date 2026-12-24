@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js'
 import { uid } from './store.jsx'
+import { fold } from './library.js'
 
 /* Contacts, the administrator's own address book (Alex, 27 Oct 2026): imported from a phone's or a mail program's
    file, seen by administrators only. A contact moved to Crew or Cast (Database) becomes a library entry there, and
@@ -14,31 +15,64 @@ const localWrite = (rows) => { try { localStorage.setItem(LOCAL, JSON.stringify(
 export const emptyContact = () => ({ id: uid(), name: '', phone: '', phone2: '', email: '', company: '', title: '', notes: '' })
 const clean = (c) => ({ ...emptyContact(), ...c, id: c.id || uid() })
 
-/* Lighter to open (Alex, 27 Oct: "the contacts take a while to load"): the first 1000 come with the total, the rest
-   are asked for all at once instead of one page after the other; and the list is kept for this visit, so going back to
-   Contacts shows it at once while a fresh copy comes in behind it */
+/* Lighter to open (Alex, 27 Oct: "the contacts take a while to load", and 24 Dec: "make them as light as you can"): the
+   database hands out 1000 rows at a time, and they are all asked for at once. The list is kept for this visit, so going back to Contacts shows it at once
+   while a fresh copy comes in behind it, and a contact that did not change stays the same object, so its row is not
+   drawn again. Two asks at the same time are one. */
 let memo = null
+let flying = null
+let writes = 0 // a list asked for before a change is not shown over it
 export const cachedContacts = () => memo
 export const keepContacts = (list) => { if (list) memo = list }
 const PAGE_ROWS = 1000
-export async function loadContacts() {
-  if (!supabase) return localRead()
-  const page = (from, count) => supabase.from('address_book').select('id, data', count ? { count: 'exact' } : undefined).order('id').range(from, from + PAGE_ROWS - 1)
-  const fail = (error) => new Error(error.code === '42P01' ? 'Run supabase/address_book.sql in the Supabase SQL Editor to switch Contacts on.' : error.message)
-  const first = await page(0, true)
-  if (first.error) throw fail(first.error)
-  const rest = []
-  for (let from = PAGE_ROWS; from < (first.count || 0); from += PAGE_ROWS) rest.push(page(from))
-  const more = await Promise.all(rest)
-  const bad = more.find((r) => r.error)
-  if (bad) throw fail(bad.error)
-  const all = [first, ...more].flatMap((r) => r.data).map((r) => clean({ ...r.data, id: r.id }))
-  memo = all
-  return all
+const same = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => a[x] === b[x] || (typeof a[x] === 'object' && JSON.stringify(a[x]) === JSON.stringify(b[x]))) }
+async function fetchRows() {
+  const page = (n) => supabase.from('address_book').select('id, data').order('id').range(n * PAGE_ROWS, (n + 1) * PAGE_ROWS - 1)
+  const rows = []
+  // as many pages as the list had last time, two at the first; more only while the last one comes back full
+  for (let from = 0, many = Math.max(2, Math.ceil(((memo?.length || 0) + 1) / PAGE_ROWS)); ; from += many, many = 1) {
+    const got = await Promise.all(Array.from({ length: many }, (_, i) => page(from + i)))
+    const bad = got.find((r) => r.error)?.error
+    if (bad) throw new Error(bad.code === '42P01' ? 'Run supabase/address_book.sql in the Supabase SQL Editor to switch Contacts on.' : bad.message)
+    for (const r of got) rows.push(...r.data)
+    if (got[many - 1].data.length < PAGE_ROWS) return rows.map((r) => ({ ...r.data, id: r.id }))
+  }
+}
+async function fetchContacts() {
+  for (;;) {
+    const at = writes
+    const rows = await fetchRows()
+    if (at !== writes) continue
+    const had = new Map((memo || []).map((c) => [c.id, c]))
+    memo = rows.map((r) => { const c = clean(r), old = had.get(c.id); return old && same(old, c) ? old : c })
+    return memo
+  }
+}
+export function loadContacts() {
+  if (!supabase) return Promise.resolve(localRead())
+  if (!flying) flying = fetchContacts().finally(() => { flying = null })
+  return flying
+}
+/* the list fetched before the page is opened, once the hub is idle (Layout.jsx), only on a computer that uses Contacts */
+const USED = 'tml-ab-used'
+export const contactsUsed = () => { try { return !!localStorage.getItem(USED) } catch { return false } }
+export const markContactsUsed = () => { try { localStorage.setItem(USED, '1') } catch { /* private */ } }
+export const warmContacts = () => { if (!memo) loadContacts().catch(() => {}) }
+
+/* what a search looks through, folded once for each contact and not at every key pressed */
+const folded = new WeakMap()
+export function searchText(c) {
+  let t = folded.get(c)
+  if (t === undefined) { t = fold([c.name, c.phone, c.phone2, c.email, c.company, c.title, c.notes].filter(Boolean).join('\n')); folded.set(c, t) }
+  return t
 }
 
 export async function saveContacts(list) {
   if (!list.length) return
+  writes++
+  try { await putContacts(list) } finally { writes++ }
+}
+async function putContacts(list) {
   if (!supabase) { const m = new Map(localRead().map((c) => [c.id, c])); list.forEach((c) => m.set(c.id, c)); return localWrite([...m.values()]) }
   for (let i = 0; i < list.length; i += 500) {
     const { error } = await supabase.from('address_book').upsert(list.slice(i, i + 500).map((c) => ({ id: c.id, data: c })))
@@ -48,6 +82,10 @@ export async function saveContacts(list) {
 
 export async function removeContacts(ids) {
   if (!ids.length) return
+  writes++
+  try { await dropContacts(ids) } finally { writes++ }
+}
+async function dropContacts(ids) {
   if (!supabase) return localWrite(localRead().filter((c) => !ids.includes(c.id)))
   for (let i = 0; i < ids.length; i += 200) {
     const { error } = await supabase.from('address_book').delete().in('id', ids.slice(i, i + 200))

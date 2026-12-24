@@ -31,7 +31,7 @@ export const contactProjects = (projects, libraryId) => projects.filter((p) => p
 export const locationProjects = (projects, libraryId) => projects.filter((p) => p.locations.some((l) => l.libraryId === libraryId))
 
 // a search finds a word with or without its accents, in any case ("αγγελ" finds "Άγγελος"; Alex, 27 Oct)
-const fold = (x) => (x || '').toString().toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ')
+export const fold = (x) => (x || '').toString().toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ')
 export const matchText = (q, ...fields) => {
   const s = fold(q).trim()
   if (!s) return true
