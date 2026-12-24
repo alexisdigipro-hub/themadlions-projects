@@ -43,8 +43,14 @@ function Paper({ type }) {
 }
 const projectName = (p) => { const { artist, shortTitle } = nameParts(p); return [artist, shortTitle].filter(Boolean).join(' - ') || p.title || 'Untitled' }
 
+/* The last files put up from here, by their pCloud id (an id's bytes never change). pCloud gives a file only once the
+   project records it in the database, a moment after the page has it: a new document opened at once was refused
+   ("You cannot open this file", Alex, 24 Dec 2026). What was just put up is opened from here. */
+const fresh = new Map()
+
 /* The file's bytes, wherever it is kept. */
 async function readBytes(rec) {
+  if (rec.fileid && fresh.has(rec.fileid)) return fresh.get(rec.fileid).slice()
   if (rec.fileid) return new Uint8Array(await (await pcloudBlob(rec.fileid, rec.scope)).arrayBuffer())
   const url = await fileUrl(rec)
   if (!url) throw new Error('Could not reach the file.')
@@ -58,6 +64,7 @@ async function readBytes(rec) {
 async function storeBytes(state, projectId, docId, name, type, bytes) {
   const file = new File([bytes], `${name}.${type}`, { type: typeOf(type).mime })
   const r = await uploadFile({ projectId, id: docId, file, pcloud: pcloudTarget(state, projectId, 'Office') })
+  if (r.fileid) { fresh.set(r.fileid, bytes); if (fresh.size > 5) fresh.delete(fresh.keys().next().value) }
   return { fileid: r.fileid || undefined, scope: r.scope || undefined, path: r.path || '', size: bytes.length }
 }
 

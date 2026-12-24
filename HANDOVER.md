@@ -6,6 +6,11 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: a new document opened with "You cannot open this file")
+- Alex: a new document first said "You cannot open this file"; going out and in again opened it. The pcloud function gives a file only once the project's row in the database records it, and the page asked for it before that write was through. The local build has no such check, so the editors' tests missed it.
+- Office.jsx keeps the last 5 files it put up (`fresh`, by pCloud id) and opens those from memory. Same path for New spreadsheet and Open a file. smoke 'a new file with pCloud' answers as the function does and failed on the version before. No SQL, the function is unchanged.
+- Alex: "no reason for the frames to differ so much in height; the same at the bottom at least". The document, the spreadsheet and the presentation end where the side menu ends (last block of styles.css, as Tasks and Notes do); measured 0 px apart at 1100, 1440 and 1920 in three looks, and on a tablet.
+
 ## Where we stopped (24 Dec 2026: the song player from edge to edge)
 - Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
 - What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
