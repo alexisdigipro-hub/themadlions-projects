@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useIsMobile } from '../components/ui.jsx'
 import { can, canAccessProject, useCurrentUser, useStore } from '../lib/store.jsx'
@@ -14,8 +14,30 @@ import { fmtDate } from '../lib/dates.js'
 // hidden. The page itself still lives at /p/<id>/whiteboard. Flip this to true to bring it back.
 const SHOW_WHITEBOARD = false
 
+// a project's section opened outside its page (Finance's budget slide) gets the same context from ProjectScope
+const ScopeCtx = createContext(null)
 export function useProject() {
-  return useOutletContext()
+  const page = useOutletContext()
+  return useContext(ScopeCtx) || page
+}
+
+export function ProjectScope({ id, slot = null, children }) {
+  const { state, updateProject, update } = useStore()
+  const user = useCurrentUser()
+  const raw = state.projects.find((p) => p.id === id)
+  if (!raw || !canAccessProject(user, id)) return null
+  const ctx = {
+    project: hydrateProject(raw, state.library),
+    user,
+    edit: (fn) => updateProject(id, fn),
+    canEdit: (key) => can(user, key, 'edit') && (!raw.frozen || user?.role === 'admin'),
+    library: state.library,
+    editLibrary: (fn) => update((s) => { fn(s.library); return s }),
+    slot,
+    under: null,
+    sections: [],
+  }
+  return <ScopeCtx.Provider value={ctx}>{children}</ScopeCtx.Provider>
 }
 
 /* A project's tabs on a phone: one row of chips that slides sideways, like Settings' and Home's

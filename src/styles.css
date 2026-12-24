@@ -10604,3 +10604,24 @@ html.pub-est-page .esx-poster .esx-hero { min-height: 100vh; min-height: 100svh;
 
 /* Mail Archive on a computer: a mail out of sight is not drawn (Alex, 24 Dec 2026: "a little lighter"); a phone has had it since 9 Dec */
 @media (min-width: 821px) { .ma-app .ma-row { content-visibility: auto; contain-intrinsic-size: auto 84px; } }
+
+/* a project's budget sliding in from the right over Finance (Alex, 24 Dec 2026; components/BudgetSlide.jsx) */
+.modal-head-slot { display: inline-flex; align-items: center; margin-left: auto; margin-right: 8px; }
+.modal-head-slot .toolbar, .modal-head-slot .toolbar-actions { margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
+html body .modal-backdrop > .modal.sheet-card.sheet-card.budget-slide { animation: budget-slide-in .34s cubic-bezier(.22, .8, .3, 1) both; }
+html body .modal-backdrop > .modal.sheet-card.sheet-card.budget-slide.leaving { animation: budget-slide-out .24s ease-in both; }
+html body .modal-backdrop:has(> .modal.budget-slide.leaving) { opacity: 0; transition: opacity .24s ease-in; pointer-events: none; }
+.budget-slide .modal-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes budget-slide-in { from { transform: translateX(calc(100% + 24px)); } to { transform: none; } }
+@keyframes budget-slide-out { from { transform: none; } to { transform: translateX(calc(100% + 24px)); } }
+@media (min-width: 821px) {
+  html body .modal-backdrop:has(> .modal.budget-slide) { display: flex; align-items: stretch; justify-content: flex-end; padding: 12px; overflow: hidden; }
+  html[data-theme][data-theme] body .modal.budget-slide { width: min(1040px, 100%); max-width: none; max-height: none; height: auto; margin: 0; display: flex; flex-direction: column; }
+  html body .modal.budget-slide .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (prefers-reduced-motion: reduce) { html body .modal-backdrop > .modal.sheet-card.sheet-card.budget-slide, html body .modal-backdrop > .modal.sheet-card.sheet-card.budget-slide.leaving { animation: none; } }
+/* the ⋯ menu of the last line was cut at the table's foot on a phone: it opens over what is under it */
+@media (max-width: 820px) {
+  html[data-theme][data-theme] body .budget-slide .budget-table:has(.b-menu), html[data-theme][data-theme] body .budget-slide .topsheet:has(.b-menu) { overflow: visible; }
+  html[data-theme] body .budget-slide .bulk-bar { bottom: 10px; } /* no tab bar under it here */
+}

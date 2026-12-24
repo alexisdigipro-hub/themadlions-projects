@@ -227,7 +227,8 @@ export function Badge({ color, children, className = '' }) {
   )
 }
 
-export function Modal({ open, title, onClose, children, footer, wide, className = '' }) {
+// headSlot: a ref for a place in the head, before the ×, where the content can put its own buttons
+export function Modal({ open, title, onClose, children, footer, wide, className = '', headSlot }) {
   const self = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -304,6 +305,7 @@ export function Modal({ open, title, onClose, children, footer, wide, className 
       <div ref={card} className={`modal sheet-card ${wide ? 'modal-wide' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
+          {headSlot && <span className="modal-head-slot" ref={headSlot} />}
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             ×
           </button>
