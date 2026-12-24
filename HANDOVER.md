@@ -6,6 +6,9 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
+- Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
+
 ## Where we stopped (24 Dec 2026: a new document opened with "You cannot open this file")
 - Alex: a new document first said "You cannot open this file"; going out and in again opened it. The pcloud function gives a file only once the project's row in the database records it, and the page asked for it before that write was through. The local build has no such check, so the editors' tests missed it.
 - Office.jsx keeps the last 5 files it put up (`fresh`, by pCloud id) and opens those from memory. Same path for New spreadsheet and Open a file. smoke 'a new file with pCloud' answers as the function does and failed on the version before. No SQL, the function is unchanged.
