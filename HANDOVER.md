@@ -6,11 +6,13 @@ Read this first when continuing the work in a new conversation.
 
 
 
-## Where we stopped (24 Dec 2026: Contacts lighter)
-- Alex: "look at the database, the contacts, make them as light as you can". Read as speed: no contact was changed, joined or deleted (1,899 that day). No SQL.
-- addressBook.js: fetchRows asks for the pages of 1000 all at once (the second used to wait for the first), a contact that did not change stays the same object, an answer asked for before a save is asked again; searchText folds a contact once. AddressBook.jsx: Row (memo) with its buttons through `act`, the order is worked out only when the list changes. styles.css: rows out of sight are not drawn (`.ab-group .lrow`). Layout.jsx fetches the list 3 s after the hub opens on a computer that has used Contacts (localStorage tml-ab-used).
-- Measured on 1,899 made-up contacts, each answer waiting 450 ms, processor slowed four times: opening 1.0 s to 0.5 s, a search 0.78 s to 0.36 s of work, a tick 0.61 s to 0.23 s, opening a card 0.65 s to 0.27 s. smoke 'contacts' covers search, star, + Crew, edit, order.
-- Possible, not done: the rule of address_book asks my_ws() and is_admin() once per contact (72 ms a query); written as (select my_ws()) and (select is_admin()) it took 2 ms in a trial that was undone. It touches who may read the contacts, so Alex's yes first.
+## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
+- Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
+- ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.
+- "No amount yet" under the lines (budgetMissing in lib/budget.js): a line with no amount (administrators' own aside), and on a Music Video no food, transport or location. A pill opens the line, its × keeps budget.skip. Never on a Delivered project.
+- hubcmd.budget was right: Finance's tick beside an amount is the button "Mark as collected", the amount is still to collect.
+- No SQL. smoke "a budget's costs, profit and client".
+- Waiting for Alex's word, shown to him as pictures only: the profit against his usual on videos of about the same budget, and Usual team (the people he works with most, added in one go).
 
 ## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
 - Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.
@@ -20,6 +22,12 @@ Read this first when continuing the work in a new conversation.
 - Presentation.jsx takes `studio` and `slot` from the deck editor on a computer: slides at the left, the slide large in the middle, its fields or the Look at the right, Add slide with a drawing of each layout. The phone keeps its long page.
 - Mended in docView, so in Notes too: making a line a list put the cursor before its first word; the checklist button on one line dissolved the whole list (now only that line leaves it); Enter on an empty line leaves a checklist.
 - Tested in the local build on made-up files (write, format, save, download, open again; computer 1600, 1280, 1100 and 390 wide), not on a live document.
+
+## Where we stopped (24 Dec 2026: Contacts lighter)
+- Alex: "look at the database, the contacts, make them as light as you can". Read as speed: no contact was changed, joined or deleted (1,899 that day). No SQL.
+- addressBook.js: fetchRows asks for the pages of 1000 all at once (the second used to wait for the first), a contact that did not change stays the same object, an answer asked for before a save is asked again; searchText folds a contact once. AddressBook.jsx: Row (memo) with its buttons through `act`, the order is worked out only when the list changes. styles.css: rows out of sight are not drawn (`.ab-group .lrow`). Layout.jsx fetches the list 3 s after the hub opens on a computer that has used Contacts (localStorage tml-ab-used).
+- Measured on 1,899 made-up contacts, each answer waiting 450 ms, processor slowed four times: opening 1.0 s to 0.5 s, a search 0.78 s to 0.36 s of work, a tick 0.61 s to 0.23 s, opening a card 0.65 s to 0.27 s. smoke 'contacts' covers search, star, + Crew, edit, order.
+- Possible, not done: the rule of address_book asks my_ws() and is_admin() once per contact (72 ms a query); written as (select my_ws()) and (select is_admin()) it took 2 ms in a trial that was undone. It touches who may read the contacts, so Alex's yes first.
 
 ## Where we stopped (24 Dec 2026: Documents in the hub's look)
 - Alex, on Office > Documents: "this needs freshening up, with the theme we have, and in general". Office.jsx's Library is laid out like Tasks and Notes beside it (.rem-app): kinds (All files, Documents, Spreadsheets, Presentations) and the projects that hold something at the left, with counts; tiles with a small drawn page (Paper) at the right. Nothing made yet: the four ways to start fill the page. Ink, its shades and the accent only: Word's blue, Excel's green and the orange are gone.
