@@ -14,6 +14,9 @@ Read this first when continuing the work in a new conversation.
 - On a phone the choices in + Add have their words again (the round-icon rule of the row reached into the menu).
 - No SQL. smoke 'roardino from a project' on a computer and a phone, made-up data; no ordino was made in the live hub.
 
+## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
+- Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
+
 ## Where we stopped (24 Dec 2026: the iPhone closed Home between Active, Delivered and All)
 - Alex, with Safari's "A problem repeatedly occurred": "it is when I go to All, Delivered, Active". The same as on 8 Dec: that day's fix was undone hours later by "Motion everywhere", whose rules come later in styles.css and put an entrance back on every tile and three pieces in it; the slide also copied the whole list. With 261 projects about 1,600 animations ran at once, and since Home remembers the choice it closed again on every reload.
 - On a phone only: Dashboard.jsx `Grow` draws 24 projects and 24 more as the foot comes near; no slide copy on Home (glide.js: nowhere on a phone for a page over three screens tall); only the first 8 tiles rise (end of styles.css). The computer is unchanged.
