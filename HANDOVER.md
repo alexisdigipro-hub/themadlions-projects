@@ -6,6 +6,7 @@ Read this first when continuing the work in a new conversation.
 
 
 
+<<<<<<< HEAD
 ## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
 - Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
 - ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.
@@ -13,6 +14,16 @@ Read this first when continuing the work in a new conversation.
 - hubcmd.budget was right: Finance's tick beside an amount is the button "Mark as collected", the amount is still to collect.
 - No SQL. smoke "a budget's costs, profit and client".
 - Waiting for Alex's word, shown to him as pictures only: the profit against his usual on videos of about the same budget, and Usual team (the people he works with most, added in one go).
+=======
+## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
+- Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.
+- **lib/office/tools.js** is the one capsule of tools (`.ot-bar`, line icons, panels `.ot-panel` that hang on the body). docView takes `studio: true` from Office.jsx: Style, text colour, alignment and the table's size open as panels, word count and zoom at the foot. **Notes mount the same docView without `studio` and keep their old bar on purpose.**
+- sheetView: number format with examples, fill, alignment, sum, one frame round the chosen cells, Sum / Average / Count at the foot, a sheet renamed in its tab (no browser prompt), readable text on a filled cell in every theme.
+- A document or a spreadsheet is renamed in its head (`.office-name`), saved with the file. An untitled document starts empty with "Start writing".
+- Presentation.jsx takes `studio` and `slot` from the deck editor on a computer: slides at the left, the slide large in the middle, its fields or the Look at the right, Add slide with a drawing of each layout. The phone keeps its long page.
+- Mended in docView, so in Notes too: making a line a list put the cursor before its first word; the checklist button on one line dissolved the whole list (now only that line leaves it); Enter on an empty line leaves a checklist.
+- Tested in the local build on made-up files (write, format, save, download, open again; computer 1600, 1280, 1100 and 390 wide), not on a live document.
+>>>>>>> origin/main
 
 ## Where we stopped (24 Dec 2026: Documents in the hub's look)
 - Alex, on Office > Documents: "this needs freshening up, with the theme we have, and in general". Office.jsx's Library is laid out like Tasks and Notes beside it (.rem-app): kinds (All files, Documents, Spreadsheets, Presentations) and the projects that hold something at the left, with counts; tiles with a small drawn page (Paper) at the right. Nothing made yet: the four ways to start fill the page. Ink, its shades and the accent only: Word's blue, Excel's green and the orange are gone.

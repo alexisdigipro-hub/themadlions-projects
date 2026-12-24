@@ -7,10 +7,15 @@
    formula, a click on another cell puts its address in. */
 import { addr, colName, display, makeEvaluator, parseAddr, readInput } from './formula.js'
 import { MAX_COLS, MAX_ROWS, extent } from './xlsx.js'
+import { ICON, choice, el, toolbar } from './tools.js'
 
 const FILLS = ['', '#fff2cc', '#fde2e1', '#e2f0d9', '#ddebf7', '#ede4f5', '#f2f2f2']
-const DEFAULT_W = 100
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+const DEFAULT_W = 112
+const FILL_NAMES = ['No fill', 'Yellow', 'Red', 'Green', 'Blue', 'Purple', 'Grey']
+const FORMATS = [['', 'General', '1234.5'], ['eur', 'Euro', '€1,234.50'], ['pct', 'Percent', '12%'], ['date', 'Date', '24/12/2026']]
+const ALIGN = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]
+/* a filled cell's words: ink on a light fill, white on a dark one, whatever the hub wears */
+const inkOn = (bg) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(bg || ''); if (!m) return ''; const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16)); return r * 0.3 + g * 0.59 + b * 0.11 > 140 ? '#1b1f27' : '#fff' }
 const clone = (x) => JSON.parse(JSON.stringify(x))
 
 export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
@@ -26,40 +31,29 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
 
   root.replaceChildren()
   root.classList.add('xs')
-  // toolbar
-  const bar = el('div', 'xs-bar')
-  const btn = (label, title, fn, cls = '') => { const b = el('button', `xs-btn ${cls}`, label); b.type = 'button'; b.title = title; b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('click', fn); bar.appendChild(b); return b }
-  const bB = btn('B', 'Bold (Ctrl/Cmd+B)', () => style('b'), 'xs-b')
-  const bI = btn('I', 'Italic (Ctrl/Cmd+I)', () => style('i'), 'xs-i')
-  bar.appendChild(el('span', 'xs-sep'))
-  const bL = btn('⟸', 'Align left', () => style('al', 'left'))
-  const bC = btn('⟺', 'Align centre', () => style('al', 'center'))
-  const bR = btn('⟹', 'Align right', () => style('al', 'right'))
-  bar.appendChild(el('span', 'xs-sep'))
-  const fills = el('span', 'xs-fills')
-  for (const f of FILLS) {
-    const s = el('button', 'xs-fill')
-    s.type = 'button'
-    s.title = f ? 'Fill colour' : 'No fill'
-    s.style.background = f || 'transparent'
-    if (!f) s.textContent = '⌀'
-    s.addEventListener('mousedown', (e) => e.preventDefault())
-    s.addEventListener('click', () => style('bg', f))
-    fills.appendChild(s)
-  }
-  bar.appendChild(fills)
-  bar.appendChild(el('span', 'xs-sep'))
-  const fmtSel = el('select', 'xs-fmt')
-  for (const [v, l] of [['', 'General'], ['eur', '€ 1,234.00'], ['pct', '12%'], ['date', 'Date']]) { const o = el('option', '', l); o.value = v; fmtSel.appendChild(o) }
-  fmtSel.title = 'Number format'
-  fmtSel.addEventListener('change', () => style('fmt', fmtSel.value))
-  bar.appendChild(fmtSel)
-  const bSum = btn('Σ', 'Sum of the cells above (or to the left)', autoSum)
-  bar.appendChild(el('span', 'xs-sep'))
-  const bUndo = btn('↶', 'Undo (Ctrl/Cmd+Z)', () => doUndo())
-  const bRedo = btn('↷', 'Redo', () => doRedo())
-  if (readOnly) bar.querySelectorAll('button, select').forEach((b) => { b.disabled = true })
-  root.appendChild(bar)
+  // the tools, one capsule over the sheet (Alex, 24 Dec 2026), as the document's
+  const { bar, group, tool, panel, destroy: closeTools } = toolbar('Sheet tools')
+  const curCell = () => sheet().cells[addr(sel.c, sel.r)] || {}
+  group()
+  const bFmt = panel(`<span class="ot-word">General</span>${ICON.down}`, 'Number format', (box, close) => {
+    for (const [v, l, eg] of FORMATS) choice(box, { text: l, on: (curCell().fmt || '') === v }, () => { close(); style('fmt', v) }).appendChild(el('small', '', eg))
+  }, 'ot-wide')
+  group()
+  const bB = tool(ICON.bold, 'Bold (Ctrl/Cmd+B)', () => style('b'))
+  const bI = tool(ICON.italic, 'Italic (Ctrl/Cmd+I)', () => style('i'))
+  const bFill = panel(ICON.fill, 'Fill colour', (box, close) => {
+    box.classList.add('ot-swatches')
+    FILLS.forEach((f, i) => choice(box, { cls: `ot-swatch${f ? '' : ' none'}`, title: FILL_NAMES[i], on: (curCell().bg || '') === f }, () => { close(); style('bg', f) }).style.setProperty('--sw', f || 'transparent'))
+  })
+  const bAlign = panel(ICON.left, 'Alignment', (box, close) => {
+    for (const [k, l] of ALIGN) choice(box, { html: ICON[k], text: l, on: curCell().al === k }, () => { close(); style('al', k) })
+  })
+  group()
+  tool(ICON.sum, 'Sum of the cells above (or to the left)', () => autoSum())
+  group()
+  const bUndo = tool(ICON.undo, 'Undo (Ctrl/Cmd+Z)', () => doUndo())
+  const bRedo = tool(ICON.redo, 'Redo', () => doRedo())
+  if (!readOnly) root.appendChild(bar)
 
   // formula bar
   const fx = el('div', 'xs-fx')
@@ -76,12 +70,17 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
   const scroll = el('div', 'xs-scroll')
   scroll.tabIndex = 0
   const table = el('table', 'xs-grid')
-  scroll.appendChild(table)
+  // the chosen cells wear one rounded frame, drawn over them
+  const frame = el('div', 'xs-range')
+  scroll.append(table, frame)
   root.appendChild(scroll)
 
   // sheet tabs
+  const foot = el('div', 'xs-foot')
   const tabs = el('div', 'xs-tabs')
-  root.appendChild(tabs)
+  const stats = el('div', 'xs-stats')
+  foot.append(tabs, stats)
+  root.appendChild(foot)
 
   let rows = 0
   let cols = 0
@@ -151,6 +150,7 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
         const isNum = typeof v === 'number'
         td.className = `${cell.b ? 'b ' : ''}${cell.i ? 'i ' : ''}${typeof v === 'string' && v.startsWith('#') && cell.f != null ? 'err ' : ''}${cell.al ? `al-${cell.al}` : isNum ? 'al-right' : ''}`.trim()
         td.style.background = cell.bg || ''
+        td.style.color = inkOn(cell.bg)
       }
     }
     markSelection()
@@ -162,6 +162,7 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
     const [c1, c2] = [Math.min(sel.c, sel.c2), Math.max(sel.c, sel.c2)]
     for (let r = r1; r <= r2 && r < rows; r++) for (let c = c1; c <= c2 && c < cols; c++) cellEls[r][c].classList.add('sel')
     cellEls[sel.r]?.[sel.c]?.classList.add('xs-cur')
+    drawFrame()
     for (let c = c1; c <= c2; c++) table.querySelector(`th.xs-colh[data-c="${c}"]`)?.classList.add('hsel')
     for (let r = r1; r <= r2; r++) table.querySelector(`th.xs-rowh[data-r="${r}"]`)?.classList.add('hsel')
     const a1 = addr(sel.c, sel.r)
@@ -171,12 +172,38 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
     const cur = cell || {}
     bB.classList.toggle('on', !!cur.b)
     bI.classList.toggle('on', !!cur.i)
-    bL.classList.toggle('on', cur.al === 'left')
-    bC.classList.toggle('on', cur.al === 'center')
-    bR.classList.toggle('on', cur.al === 'right')
-    fmtSel.value = cur.fmt || ''
+    bAlign.innerHTML = ICON[cur.al] || ICON.left
+    bAlign.classList.toggle('on', !!cur.al)
+    bFill.style.setProperty('--sw', cur.bg || 'transparent')
+    bFmt.firstChild.textContent = (FORMATS.find(([v]) => v === (cur.fmt || '')) || FORMATS[0])[1]
+    sumUp(r1, r2, c1, c2)
     bUndo.disabled = readOnly || !undo.length
     bRedo.disabled = readOnly || !redo.length
+  }
+  function drawFrame() {
+    const a = cellEls[Math.min(sel.r, sel.r2)]?.[Math.min(sel.c, sel.c2)]
+    const z = cellEls[Math.min(rows - 1, Math.max(sel.r, sel.r2))]?.[Math.min(cols - 1, Math.max(sel.c, sel.c2))]
+    if (!a || !z) return
+    Object.assign(frame.style, { left: `${a.offsetLeft - 1}px`, top: `${a.offsetTop - 1}px`, width: `${z.offsetLeft + z.offsetWidth - a.offsetLeft + 1}px`, height: `${z.offsetTop + z.offsetHeight - a.offsetTop + 1}px` })
+  }
+  // what the chosen cells come to, at the foot
+  function sumUp(r1, r2, c1, c2) {
+    stats.replaceChildren()
+    if (r1 === r2 && c1 === c2) return
+    const ev = makeEvaluator(wb), s = sheet(), nums = []
+    let full = 0, euro = 0
+    for (const [a1, cell] of Object.entries(s.cells)) {
+      const p = parseAddr(a1)
+      if (!p || p.r < r1 || p.r > r2 || p.c < c1 || p.c > c2) continue
+      const v = cell.f != null ? ev.value(s.name, a1) : cell.v
+      if (v === '' || v == null) continue
+      full++
+      if (typeof v === 'number' && cell.fmt !== 'date') { nums.push(v); if (cell.fmt === 'eur') euro++ }
+    }
+    const sum = nums.reduce((x, y) => x + y, 0), show = (v) => display(Math.round(v * 100) / 100, euro === nums.length ? 'eur' : '')
+    const put = (l, v) => { const x = el('span', '', `${l} `); x.appendChild(el('b', '', v)); stats.appendChild(x) }
+    if (nums.length) { put('Sum', show(sum)); put('Average', show(sum / nums.length)) }
+    if (full) put('Count', String(full))
   }
   function drawTabs() {
     tabs.replaceChildren()
@@ -186,14 +213,29 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
       t.title = readOnly ? s.name : 'Double click to rename'
       t.addEventListener('click', () => { if (i !== si) { commitEdit(); si = i; sel = { r: 0, c: 0, r2: 0, c2: 0 }; build() } })
       if (!readOnly) t.addEventListener('dblclick', () => {
-        const name = prompt('Sheet name', s.name)?.trim()
-        if (!name || wb.sheets.some((x, j) => j !== i && x.name.toLowerCase() === name.toLowerCase())) return
-        remember(); s.name = name.slice(0, 31); drawTabs(); changed()
+        const box = el('input', 'xs-tab-name')
+        box.value = s.name
+        box.maxLength = 31
+        box.setAttribute('aria-label', 'Sheet name')
+        let done = false
+        const finish = (ok) => {
+          if (done) return
+          done = true
+          const name = box.value.trim()
+          if (ok && name && name !== s.name && !wb.sheets.some((x, j) => j !== i && x.name.toLowerCase() === name.toLowerCase())) { remember(); wb.sheets[i].name = name; changed() }
+          drawTabs()
+        }
+        box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false) })
+        box.addEventListener('blur', () => finish(true))
+        t.replaceWith(box)
+        box.focus(); box.select()
       })
       tabs.appendChild(t)
     })
     if (readOnly) return
-    const add = el('button', 'xs-tab xs-tab-add', '+')
+    const add = el('button', 'xs-round')
+    add.innerHTML = ICON.plus
+    add.setAttribute('aria-label', 'New sheet')
     add.type = 'button'
     add.title = 'New sheet'
     add.addEventListener('click', () => {
@@ -207,7 +249,10 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
     })
     tabs.appendChild(add)
     if (wb.sheets.length > 1) {
-      const del = el('button', 'xs-tab xs-tab-del', 'Delete sheet')
+      const del = el('button', 'xs-round del')
+      del.innerHTML = ICON.trash
+      del.title = 'Delete this sheet'
+      del.setAttribute('aria-label', 'Delete this sheet')
       del.type = 'button'
       del.addEventListener('click', () => {
         if (!confirm(`Delete the sheet "${sheet().name}"?`)) return
@@ -382,7 +427,7 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
     const startW = sheet().cols?.[c] || DEFAULT_W
     const colEl = table.querySelectorAll('col')[c + 1]
     const startTable = table.offsetWidth
-    const moveFn = (ev) => { const w = Math.max(30, Math.min(600, startW + ev.clientX - start)); colEl.style.width = `${w}px`; table.style.width = `${startTable + w - startW}px` }
+    const moveFn = (ev) => { const w = Math.max(30, Math.min(600, startW + ev.clientX - start)); colEl.style.width = `${w}px`; table.style.width = `${startTable + w - startW}px`; drawFrame() }
     const up = (ev) => {
       window.removeEventListener('mousemove', moveFn)
       window.removeEventListener('mouseup', up)
@@ -456,7 +501,7 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
   build()
   return {
     getBook: () => { commitEdit(); return clone(wb) },
-    destroy: () => { window.removeEventListener('mouseup', stopDrag); root.replaceChildren(); root.classList.remove('xs') },
+    destroy: () => { closeTools(); window.removeEventListener('mouseup', stopDrag); root.replaceChildren(); root.classList.remove('xs') },
   }
 }
 export { parseAddr }
