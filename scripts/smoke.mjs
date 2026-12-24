@@ -254,6 +254,19 @@ async function guarded() {
       ok(`each of the ${n} fields changes the email`, n === 13 && !lost.length, `lost: ${lost}`)
       await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
       ok('an email goes to every address written in To', await until(() => sent?.to?.join() === 'one@north.gr,two@north.gr,three@north.gr,four@north.gr'), JSON.stringify(sent?.to || '')); return w },
+    async 'amounts beside a total price'() {
+      const w = await open({}, '#/share')
+      await w.pg.getByRole('button', { name: 'New cost estimation' }).first().click()
+      const row = w.pg.locator('.est-edit-row').first()
+      if (!(await row.count())) await w.pg.getByRole('button', { name: 'Add a cost' }).click()
+      await row.locator('input').nth(1).fill('Editing, per episode'); await row.locator('input').nth(2).fill('300')
+      await w.pg.getByLabel('Total price').fill('3600')
+      const lines = () => w.pg.innerText('.est-preview .est-table')
+      await w.pg.waitForTimeout(200); const off = !/300/.test(await lines()); await w.pg.getByLabel('Show amounts').check()
+      const on = await until(async () => /300\.00/.test(await lines()), 3000), total = await w.pg.innerText('.est-preview .est-totals')
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/est.png` })
+      await w.pg.getByLabel('Show amounts').uncheck()
+      ok('an amount shows beside a total price, not added to it, and can be hidden', off && on && /3,600\.00/.test(total) && !/3,900/.test(total) && await until(async () => !/300/.test(await lines()), 3000), `${on} ${total}`); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)

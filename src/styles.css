@@ -10433,3 +10433,7 @@ html[data-theme] body .mail-form { display: flex; flex-direction: column; gap: 1
 .pub.dlv.dlv-estimate .dlv-note.est-intro { max-width: none; width: fit-content; margin: 26px auto 0; text-align: justify; }
 .pub.dlv.dlv-estimate.est-left .dlv-note.est-intro { margin-left: 0; }
 @media (max-width: 520px) { .pub.dlv.dlv-estimate .dlv-note.est-intro { text-align: left; } }
+
+.est-edit-foot .est-edit-show { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+.est-edit-foot .est-edit-show input { margin: 0; }
+.est-edit-foot .est-edit-total { margin-left: auto; }
