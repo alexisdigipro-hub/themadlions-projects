@@ -2061,7 +2061,6 @@ html[data-text-size='120'] .content, html[data-text-size='120'] .sidebar, html[d
 .budget-card-fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 999px; transition: width .3s; }
 .budget-card.warn .budget-card-fill { background: var(--amber); }
 .budget-card.over .budget-card-fill { background: var(--danger); }
-.budget-card-spent { position: absolute; inset: 3px auto 3px 0; background: rgba(0,0,0,.35); border-radius: 999px; }
 
 /* Budget: tick unpaid lines and pay them in one go */
 .budget-table th.pick, .budget-table td.pick { width: 28px; padding-right: 0; }
@@ -8547,9 +8546,9 @@ html[data-theme][data-theme] body .fin-set-stack .fin-settings > h2 { margin: 0 
 html body .modal .modal-body { overflow-x: hidden; }
 
 /* The project's head, slim (Alex, 27 Nov, version G of https://claude.ai/artifact/H6eqCcDbxJyq8ityQTZArz), on a computer:
-   no big picture (it is in the title row), the facts in one grey line beside the buttons, and under a fine line one thin
-   track: the %, the stages as pieces (hover for the name, tap to go), Next at the end. A phone keeps its own. */
-html body .overview .progress .g-facts, html body .overview .progress .g-track { display: none; }
+   no big picture (it is in the title row), the facts in one grey line beside the buttons. The track with
+   the % and the stages left on 24 Dec. A phone keeps its own. */
+html body .overview .progress .g-facts { display: none; }
 @media (min-width: 821px) {
   html body .overview .progress .progress-head { grid-template-columns: minmax(0, 1fr); }
   html body .overview .progress .progress-cover,
@@ -8561,23 +8560,10 @@ html body .overview .progress .g-facts, html body .overview .progress .g-track {
   html body .overview .progress { padding: 12px 16px; }
   html body .overview .progress .progress-top { display: flex; align-items: center; gap: 12px; }
   html body .overview .progress .g-facts { display: block; flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html body .overview .progress .g-track { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-  .g-pct { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .g-pct b { color: var(--text); font-size: 15px; }
-  .g-bar { flex: 1 1 auto; display: flex; gap: 4px; min-width: 120px; }
-  .g-seg { position: relative; height: 6px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; cursor: pointer; }
-  .g-seg:disabled { cursor: default; }
-  .g-seg > i { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 99px; }
-  .g-seg.next { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
-  .g-seg:hover:not(:disabled) { transform: scaleY(1.5); }
-  .g-next { font: inherit; font-size: 13px; color: var(--muted); white-space: nowrap; background: none; border: 0; padding: 4px 0; cursor: pointer; }
-  .g-next em { font-style: normal; font-weight: 600; color: var(--accent); }
-  span.g-next { cursor: default; }
 }
-@media (prefers-reduced-motion: no-preference) { .g-seg { transition: transform .15s ease; } }
 
 /* Version G whole (Alex, 27 Nov: "you did not do G"): on a computer the title row and the Overview's head are one card:
-   back, the picture, the title with its facts under it, Overview | Budget and the buttons; under a fine line the track */
+   back, the picture, the title with its facts under it, Overview | Budget and the buttons */
 @media (min-width: 821px) {
   html[data-theme] body main.content .proj-top .proj-tt { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   html[data-theme] body main.content .proj-top .proj-tt h1.proj-name { flex: none; }
@@ -8588,7 +8574,6 @@ html body .overview .progress .g-facts, html body .overview .progress .g-track {
   html[data-theme][data-theme] body .project:has(.overview) .proj-top::before { display: none; }
   html[data-theme][data-theme] body .overview .panel.progress { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; padding: 0 16px 14px; }
   html[data-theme][data-theme] body .overview .panel.progress .progress-top { display: none; }
-  html[data-theme][data-theme] body .overview .panel.progress .g-track { margin-top: 0; }
 }
 @media (min-width: 821px) { html[data-theme][data-theme] body .project:has(.overview) .proj-top .db-slot { order: 6; } }
 /* a column heading that sorts (Finance > People, a person's jobs) */
@@ -9096,7 +9081,6 @@ html[data-theme][data-theme] body .modal .modal-body .pform-cover-pick { width: 
   html[data-theme][data-theme] body main.content .project:not(:has(.overview)) .proj-top { margin-bottom: 20px; }
   html[data-theme][data-theme] body .overview .progress-mark { margin-bottom: -20px; }
   html[data-theme][data-theme] body .overview .panel.progress { margin-top: 12px; top: calc(var(--proj-top-h, 0px) + 12px); padding: 14px 20px; border: 1px solid var(--line-soft); border-radius: 22px; }
-  html[data-theme][data-theme] body .overview .panel.progress .g-track { border-top: 0; padding-top: 0; }
   html[data-theme][data-theme] body .ov-sec-head h3 { font-size: 16px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
   /* a section of the page (Budget, Run of show) with its title and buttons in one head row */
   .ov-sec-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
@@ -9154,8 +9138,10 @@ html.box-dragging .box-grip { cursor: grabbing; }
 .song-mini-wrap { display: none; }
 @media (min-width: 821px) {
   html[data-theme][data-theme] body .overview .fold:has(> .fold-body > .music-tucked) { display: none; }
-  html[data-theme][data-theme] body .overview .progress .progress-head:has(> .song-mini-wrap) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0; align-items: center; }
-  .progress-head > .song-mini-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 18px; margin-left: 18px; border-left: 1px solid var(--line-soft); }
+  /* the player alone, from edge to edge: the "% done" bar left the computer (Alex, 24 Dec) */
+  html[data-theme][data-theme] body .overview .progress .progress-head:has(> .song-mini-wrap) { grid-template-columns: minmax(0, 1fr); gap: 0; align-items: center; }
+  html[data-theme][data-theme] body .overview .progress .progress-main { display: none; }
+  .progress-head > .song-mini-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .song-mini-wrap > .song-mini { display: flex; flex: 1 1 auto; height: 28px; padding: 0; margin: 0; border: 0; }
   .song-mini-acts, .song-mini-btns { display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .song-mini-btns > .ov-menu-wrap { position: relative; display: inline-flex; }
@@ -9174,11 +9160,12 @@ html.box-dragging .box-grip { cursor: grabbing; }
   html[data-theme][data-theme] body main.content .project .proj-sticky::before { content: ''; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) calc(100% - 26px), transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); opacity: 0; transition: opacity .2s ease; }
   html[data-theme][data-theme] body main.content .project.ov-scrolled .proj-sticky::before { opacity: 1; }
   html[data-theme][data-theme] body main.content .project .proj-sticky .proj-top { position: relative; top: auto; margin: 0; }
-  html[data-theme][data-theme] body .proj-under { display: block; gap: 0; }
+  html[data-theme][data-theme] body .proj-under:not(:empty) { display: block; gap: 0; }
+  html[data-theme][data-theme] body .proj-under:empty { display: none; }
   html[data-theme][data-theme] body .proj-under .panel.progress { position: relative; top: auto; margin: 0; }
   html[data-theme][data-theme] body .proj-under .panel.progress::before { display: none; }
   html[data-theme][data-theme] body .proj-under .panel.progress.stuck { box-shadow: none; }
-  html[data-theme][data-theme] body .project:has(.proj-under:not(:empty)) .overview:not(.proj-under) > .progress-mark { display: none; }
+  html[data-theme][data-theme] body .project:has(.proj-under) .overview:not(.proj-under) > .progress-mark { display: none; }
 }
 @media (min-width: 821px) {
   html[data-theme][data-theme] body main.content .project .proj-sticky::before { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 90%, transparent) calc(100% - 26px), transparent) !important; -webkit-backdrop-filter: blur(22px) !important; backdrop-filter: blur(22px) !important; }
@@ -9974,7 +9961,7 @@ html[data-theme][data-theme] body .tx-acts > :is(.act-round, .more-btn, button.r
   html[data-theme][data-theme] body .overview .stages li:nth-child(4) { animation-delay: .35s; }
   html[data-theme][data-theme] body .overview .stages li:nth-child(5) { animation-delay: .4s; }
   html[data-theme][data-theme] body .overview .stages li:nth-child(n+6) { animation-delay: .45s; }
-  html[data-theme][data-theme] body .overview :is(.pseg > i, .g-seg > i, .progress-fill) { transform-origin: left center; animation: pj-seg .8s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+  html[data-theme][data-theme] body .overview :is(.pseg > i, .progress-fill) { transform-origin: left center; animation: pj-seg .8s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
   html[data-theme][data-theme] body .overview .progress-pct { display: inline-block; animation: pj-pop .5s .1s cubic-bezier(.3, 1.4, .5, 1) backwards; }
   html[data-theme][data-theme] body .overview .ov-acts > * { animation: pj-pop .4s cubic-bezier(.3, 1.4, .5, 1) backwards; }
   html[data-theme][data-theme] body .overview .ov-acts > :nth-child(2) { animation-delay: .04s; }
@@ -10642,6 +10629,24 @@ html[data-theme][data-theme] body .content .docs-tile :is(.docs-del:focus-visibl
 .docs-del svg { width: 15px; height: 15px; }
 .office-editor-ico .dp { width: 30px; }
 @media (prefers-reduced-motion: reduce) { .docs-start, .docs-tile, .docs-app .dp { transition: none; } .docs-start:hover, .docs-tile:hover, .docs-app :hover > .dp { transform: none; } }
+
+/* The Budget's money at a glance (Alex, 24 Dec 2026): Costs, To pay only while something is owed, Profit with its share;
+   the client's payments on a line of their own; what may be missing at the foot of the lines */
+.budget-card-stats strong small { margin-left: 7px; font-size: 14px; font-weight: 600; opacity: .75; }
+.budget-card .bc-owed { color: var(--amber); }
+.budget-card .bc-done { font-weight: 600; }
+.budget-card-fill.bc-part { opacity: .35; }
+.bc-client { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.bc-client-t { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 15px; }
+.bc-client-t > span { white-space: nowrap; }
+.bc-client-t b { font-weight: 700; }
+.bc-rest { color: var(--amber); font-weight: 600; }
+.bc-pays { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bc-pays li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 4px 16px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.bc-pays li > .muted { flex: 1 1 auto; min-width: 0; }
+.bc-pays li svg { display: block; width: 17px; height: 17px; }
+.b-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 4px 2px; }
+.b-missing > .muted { margin-right: 4px; }
 
 /* ---------- Inside a document, a spreadsheet and a presentation (Alex, 24 Dec 2026: "it is still 1990 in here; clearer,
    fresher, 2027") ----------

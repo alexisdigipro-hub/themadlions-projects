@@ -9,10 +9,11 @@ import { fmtDate } from '../../lib/dates.js'
 import { projectWorkDate } from '../../components/WorkLog.jsx'
 import { can, useCurrentUser, useStore } from '../../lib/store.jsx'
 import PaymentModal, { BulkPaymentModal } from '../../components/PaymentModal.jsx'
-import { claimOf, lineBalance, lineEstimate, lineTotal, lineVat, linePaid, payeeOf, syncLineWorklog, dropLineWorklog, dropLineMoney } from '../../lib/budget.js'
+import { claimOf, lineBalance, lineEstimate, lineTotal, lineVat, linePaid, budgetMissing, usualExpense, payeeOf, syncLineWorklog, dropLineWorklog, dropLineMoney } from '../../lib/budget.js'
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
+import ClientPay from '../../components/ClientPay.jsx'
 import { ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
 
 // line icons for the Budget's + and ⋯ menus (Alex, 8 Dec: "gather the menus into the buttons")
@@ -51,8 +52,9 @@ export function budgetTotals(project) {
 }
 
 /* The project's Budget (what the client pays) as one card: the amount itself, editable in
-   place, and under it how much of it the lines already commit and how much is paid out. */
-function BudgetCard({ cap, total, spent, editable, onCap }) {
+   place, what the lines cost, what is still to pay (only while something is) and the profit, then
+   what the client has given (Alex, 24 Dec 2026: Committed and Paid said the same thing twice). */
+function BudgetCard({ project, cap, total, toPay, toConfirm, editable, onCap }) {
   const [val, setVal] = useState(cap ? String(cap) : '')
   useEffect(() => { setVal(cap ? String(cap) : '') }, [cap])
   const commit = () => {
@@ -61,7 +63,8 @@ function BudgetCard({ cap, total, spent, editable, onCap }) {
     if (n !== (cap || '')) onCap(n)
   }
   const pct = cap ? Math.min(100, Math.round((total / cap) * 100)) : 0
-  const spentPct = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0
+  const paidPct = cap ? Math.min(100, Math.round((Math.max(0, total - toPay - toConfirm) / cap) * 100)) : 0
+  const margin = cap ? Math.round(((cap - total) / cap) * 100) : 0
   const over = cap && total > cap
   const tone = !cap ? '' : over ? 'over' : pct >= 90 ? 'warn' : 'ok'
   return (
@@ -77,22 +80,25 @@ function BudgetCard({ cap, total, spent, editable, onCap }) {
             <span className="budget-card-amount">{cap ? money(cap) : '—'}</span>
           )}
         </div>
-        {cap ? (
+        {cap || total ? (
           <div className="budget-card-stats">
-            <div><span className="budget-card-label">Committed</span><strong>{money(total)}</strong></div>
-            <div><span className="budget-card-label">Paid</span><strong>{money(spent)}</strong></div>
-            <div><span className="budget-card-label">{over ? 'Over by' : 'Left'}</span><strong className="budget-card-left">{money(Math.abs(cap - total))}</strong></div>
+            <div><span className="budget-card-label">Costs</span><strong>{money(total)}</strong></div>
+            {toPay > 0 && <div><span className="budget-card-label">To pay</span><strong className="bc-owed">{money(toPay)}</strong></div>}
+            {toConfirm > 0 && <div><span className="budget-card-label">To confirm</span><strong className="bc-owed">{money(toConfirm)}</strong></div>}
+            {total > 0 && !toPay && !toConfirm && <div><span className="budget-card-label">To pay</span><strong className="bc-done"><i className="b-ok" />All paid</strong></div>}
+            {cap ? <div><span className="budget-card-label">{over ? 'Loss' : 'Profit'}</span><strong className="budget-card-left">{money(Math.abs(cap - total))}<small>{Math.abs(margin)}%</small></strong></div> : null}
           </div>
         ) : (
-          <span className="muted small">Set the amount and you see what the lines commit and what is left.</span>
+          <span className="muted small">Set the amount and you see the costs and the profit.</span>
         )}
       </div>
       {cap ? (
-        <div className="budget-card-bar" title={`${pct}% committed${spent ? ` · ${spentPct}% paid` : ''}`}>
-          <div className="budget-card-fill" style={{ width: `${pct}%` }} />
-          {spent > 0 && <div className="budget-card-spent" style={{ width: `${spentPct}%` }} />}
+        <div className="budget-card-bar" title={`Costs are ${Math.round((total / cap) * 100)}% of the budget${toPay ? `, ${money(toPay)} still to pay` : ''}`}>
+          <div className="budget-card-fill bc-part" style={{ width: `${pct}%` }} />
+          <div className="budget-card-fill" style={{ width: `${paidPct}%` }} />
         </div>
       ) : null}
+      <ClientPay project={project} />
     </section>
   )
 }
@@ -255,6 +261,16 @@ function BudgetPage({ slotOver }) {
   const t0 = budgetTotals(project)
   const t = { ...t0, act: t0.act + budget.lines.filter(selfPaid).reduce((a, l) => a + lineEstimate(l), 0) }
 
+  // what is still owed, VAT included like the costs beside it; a fee its owner says is paid waits for a Confirm
+  const withVat = (l, n) => n * (1 + Number(l.vatPct || 0) / 100)
+  const owing = budget.lines.filter((l) => !l.txId)
+  const toPay = owing.filter((l) => !selfPaid(l)).reduce((a, l) => a + withVat(l, lineBalance(l)), 0)
+  const toConfirm = owing.filter(selfPaid).reduce((a, l) => a + withVat(l, lineBalance(l)), 0)
+  // what the budget may be forgetting: a pill opens the line to fill in, its × says it is not needed here
+  const missing = admin && editable ? budgetMissing(project, (state.users || []).filter((u) => u.role === 'admin').map((u) => u.id)) : []
+  const fill = (m) => setDraft(m.line ? { ...m.line, kind: kindOf(m.line, project.contacts) } : { ...emptyLine(), category: '', ...(m.key === 'location' ? { kind: 'location' } : { kind: 'expense', description: usualExpense(m.key, expenseTypes) }) })
+  const notNeeded = (key) => edit((p) => { p.budget.skip = [...new Set([...(p.budget.skip || []), key])] })
+
   // whom a line can pay: a teammate is a fee, so only an administrator picks one (a refund line keeps its own)
   const payTeam = admin ? team : team.filter((u) => u.id === draft?.memberId)
   const save = () => {
@@ -385,14 +401,14 @@ function BudgetPage({ slotOver }) {
         </DbBar>
       )}
 
-      {!shown.length && admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
+      {!shown.length && admin && (editable || budget.cap) && <BudgetCard project={project} cap={Number(budget.cap) || 0} total={t.total} toPay={toPay} toConfirm={toConfirm} editable={editable} onCap={setCap} />}
 
       {!shown.length ? (
         null /* no empty notice (Alex, 8 Dec): the box shows only the amount card until a line comes */
       ) : (
         <article className="sheet topsheet">
           {/* the amount card and the lines are one frame (Alex, 8 Dec) */}
-          {admin && (editable || budget.cap) && <BudgetCard cap={Number(budget.cap) || 0} total={t.total} spent={t.act} editable={editable} onCap={setCap} />}
+          {admin && (editable || budget.cap) && <BudgetCard project={project} cap={Number(budget.cap) || 0} total={t.total} toPay={toPay} toConfirm={toConfirm} editable={editable} onCap={setCap} />}
           <header className="sheet-head b-print-only">
             <div>
               <div className="sheet-brand">{project.producer || 'THEMADLIONS'}</div>
@@ -469,6 +485,18 @@ function BudgetPage({ slotOver }) {
               ))}
             </tbody>
           </table>
+
+          {missing.length > 0 && (
+            <div className="b-missing no-print">
+              <span className="muted small">No amount yet</span>
+              {missing.map((m) => (
+                <span key={m.key} className="blw-chip">
+                  <button type="button" onClick={() => fill(m)} title={`Add the amount for ${m.label}`}>{m.label}</button>
+                  <button type="button" className="blw-x" onClick={() => notNeeded(m.key)} aria-label={`${m.label} is not needed here`} title="Not needed here"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                </span>
+              ))}
+            </div>
+          )}
 
           {admin && !(editable || budget.cap) && <table className="table budget-totals">
             <tbody>

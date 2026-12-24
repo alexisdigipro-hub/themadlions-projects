@@ -260,7 +260,7 @@ export default function Overview() {
   const stickPanel = useRef(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
-    const proj = stickPanel.current?.closest('.project')
+    const proj = stickMark.current?.closest('.project')
     const top = proj?.querySelector('.proj-top')
     let ro = null
     if (proj && top && typeof ResizeObserver !== 'undefined') {
@@ -372,7 +372,9 @@ export default function Overview() {
     </>
   )
 
-  const progressCard = (
+  // on a computer the "27% done" bar is gone and the song player has the card from edge to edge; a project without a
+  // player has no card there (Alex, 24 Dec: "take this out, it has no point"). A phone keeps its progress card.
+  const progressCard = (mobile || (isMusicVideo && can(user, 'music'))) && (
       <section ref={stickPanel} className={`panel progress${stuck ? ' stuck' : ''}`}>
         <div className="progress-head">
           <div className="progress-cover">
@@ -424,19 +426,6 @@ export default function Overview() {
               {facts.map((f) => <span key={f.k} className={`pfact${f.soon ? ' soon' : ''}`}><b>{f.v}</b>{f.l}</span>)}
               {next && (next.manual ? <span className="pfact next">Next<b>{next.label}</b></span> : <button type="button" className="pfact next" onClick={() => goStage(next)}>Next<b>{next.label}</b><span aria-hidden="true">›</span></button>)}
             </div>
-            <div className="g-track">
-              <span className="g-pct"><b>{pct}%</b> done</span>
-              <div className="g-bar">
-                {stages.map((st) => (
-                  <button key={st.key} type="button" className={`g-seg${st.done >= 1 ? ' done' : st.done > 0 ? ' part' : ''}${next && st.key === next.key ? ' next' : ''}`} style={{ flexGrow: st.weight || 1 }}
-                    title={`${st.label}: ${st.done >= 1 ? 'done' : st.manual ? (canEdit('projects') ? 'tap when done' : 'not yet') : `${Math.round(st.done * 100)}%`}`} aria-label={st.label}
-                    disabled={st.manual && !canEdit('projects')}
-                    onClick={() => (st.manual ? edit((p) => { const k = st.key.slice(7); p.customStages = { ...(p.customStages || {}), [k]: !p.customStages?.[k] } }) : goStage(st))}>
-                    <i style={{ width: `${Math.round(Math.min(1, st.done) * 100)}%` }} />
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
           {isMusicVideo && can(user, 'music') && (hasSong
             ? <div className="song-mini-wrap"><SongPlayer mini project={project} edit={edit} editable={false} /><span className="song-mini-acts" ref={setSongActs} /></div>
@@ -450,7 +439,7 @@ export default function Overview() {
     <div className="overview" ref={ovRef}>
       {slot && createPortal(<span className="g-slot-acts">{ovActs}</span>, slot)}
       <span ref={stickMark} className="progress-mark" aria-hidden="true" />
-      {under ? createPortal(progressCard, under) : progressCard}
+      {under && progressCard ? createPortal(progressCard, under) : progressCard}
 
       {/* the song first, above the ordino (Alex, 10 Oct) */}
       {/* one song box (Alex, 27 Oct: "the audio is there twice"): with the Script section on and a song uploaded it is the
