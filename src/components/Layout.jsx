@@ -14,6 +14,7 @@ import { remote } from '../lib/supabase.js'
 import Guard from './Guard.jsx'
 import SaveStatus from './SaveStatus.jsx'
 import DataAlerts from './DataAlerts.jsx'
+import ReminderAsk from './ReminderAsk.jsx'
 import { listenSwipes, swipeTabs } from '../lib/swipeTabs.js'
 import { applyTeamLook, localLook } from '../lib/teamLook.js'
 import { useArrowPages } from '../lib/arrowTabs.js'
@@ -314,6 +315,7 @@ export default function Layout() {
 
       <main className="content">
         {remote && !viewAs && user?.role === 'admin' && <DataAlerts />}
+        {remote && !viewAs && user?.role === 'admin' && state.finance?.settings?.invoiceReminders?.on === true && <ReminderAsk />}
         <Guard at={pathname}>
           <Suspense fallback={null}>
             <Outlet />

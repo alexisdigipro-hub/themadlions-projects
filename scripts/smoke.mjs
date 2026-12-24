@@ -356,6 +356,63 @@ async function guarded() {
       await w.pg.keyboard.press('Escape'); await w.pg.getByRole('button', { name: /New invoice/i }).first().click()
       await w.pg.getByLabel('Pick a saved client').selectOption({ label: 'Panic Tapes' })
       ok('a new invoice takes the months its client pays in', listed && await until(async () => await w.pg.getByRole('button', { name: '5 months', exact: true }).getAttribute('aria-pressed') === 'true', 4000), `listed ${listed}`); return w },
+    // the reminder that leaves by itself (24 Dec): off until it is turned on, one email a client and day, nothing for a draft or a paid one
+    async 'payment reminders'() { for (const phone of [false, true]) {
+      const w = await world({ phone }), day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), on = phone ? 'on a phone' : 'on a computer'
+      const inv = (id, dueDate, status, clientId, name) => w.db.put('finance', { id, kind: 'invoice', data: { id, number: `10000004${id}`, date: '2026-10-01', dueDate, status, clientId, currency: 'EUR', vatPct: 0, recipient: { name }, projectTitle: `Song ${id}`, lines: [{ description: 'Video', unitPrice: 1000 }] } })
+      w.db.put('finance', { id: `settings:${WS}`, kind: 'settings', data: { currency: 'EUR', invoiceClients: [{ id: 'c1', name: 'North Records', address: '', vatNo: '', email: '', phone: '', notes: '' }, { id: 'c2', name: 'South Records', email: 'bills@south.gr' }] } })
+      inv('04', day(3), 'sent', 'c1', 'North Records'); inv('05', day(3), 'sent', 'c1', 'North Records'); inv('06', day(3), 'draft', 'c1', 'North Records'); inv('07', day(4), 'paid', 'c1', 'North Records'); inv('08', day(5), 'sent', 'c2', 'South Records')
+      const kept = () => w.db.t.finance.get(`settings:${WS}`).data
+      const menu = async (n) => { await w.pg.getByRole('button', { name: 'Clients, services, company' }).click({ timeout: 20000 }); await w.pg.getByRole('menuitem', { name: n }).click() }
+      const shot = async (n) => { if (process.env.SHOTS) { await w.pg.waitForTimeout(700); await w.pg.screenshot({ path: `${process.env.SHOTS}/reminders-${n}-${phone ? 'm' : 'd'}.png` }) } }
+      await w.pg.goto(`${BASE}#/invoices`); await menu('Payment reminders')
+      const list = async () => (await w.pg.locator('.rmd-list').first().innerText()).replace(/\s+/g, ' ')
+      const said = await list(), body = await w.pg.frameLocator('.deliv-email-frame').locator('body').textContent()
+      ok(`payment reminders ${on}: one email for a client's two invoices, no draft, no paid one`, await w.pg.locator('.rmd-list li').count() === 2 && /#404, #405/.test(said) && !/#406|#407/.test(said) && /#1000000404/.test(body) && /#1000000405/.test(body), said)
+      ok(`and it says who has no address ${on}`, /North Records.*No finance email.*South Records.*bills@south\.gr/.test(said), said)
+      ok(`off to start ${on}`, await w.pg.getByRole('button', { name: 'Off', exact: true }).getAttribute('aria-pressed') === 'true' && !kept().invoiceReminders)
+      await shot('window')
+      await w.pg.getByRole('button', { name: 'Add email' }).click(); await w.pg.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      await w.pg.locator('.inv-pay-mails').getByLabel('To 1', { exact: true }).click(); await w.pg.keyboard.type('pay@north.gr, boss@north.gr '); await shot('client')
+      await w.pg.getByRole('button', { name: 'Save client' }).click()
+      ok(`a client keeps more than one finance email ${on}`, await until(() => kept().invoiceClients[0].payEmails?.join() === 'pay@north.gr,boss@north.gr'), JSON.stringify(kept().invoiceClients[0]))
+      await w.pg.keyboard.press('Escape'); await menu('Payment reminders')
+      ok(`and the reminder goes to both ${on}`, /pay@north\.gr, boss@north\.gr/.test(await list()), await list())
+      await w.pg.getByRole('button', { name: 'On', exact: true }).click(); await w.pg.getByRole('button', { name: 'Save', exact: true }).click()
+      ok(`turned on by hand, with my own address in Cc ${on}`, await until(() => kept().invoiceReminders?.on === true && kept().invoiceReminders.cc.join() === 'nina@example.com'), JSON.stringify(kept().invoiceReminders || ''))
+      if (!phone) { ok('no page error in the reminders', !w.db.page.length, w.db.page.join()); await w.ctx.close() } else return w } },
+    // still unpaid two days later (25 Dec): the hub asks, shows the email, and sends only on Send; never twice
+    async 'an unpaid invoice asks'() { for (const phone of [false, true]) {
+      const w = await world({ phone }), day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), on = phone ? 'on a phone' : 'on a computer', calls = [], mails = []
+      const rows = [{ invoice_id: 'i4', kind: 'client', n: 1, status: 'sent', at: `${day(-3)}T09:00:00Z`, sent_to: ['pay@north.gr'] }]
+      const head = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+      await w.ctx.route((u) => /\/(invoice_reminders|reminder_\w+|send-email)$/.test(u.pathname), async (route) => {
+        const q = route.request(), name = new URL(q.url()).pathname.split('/').pop(), json = (o) => route.fulfill({ status: 200, contentType: 'application/json', headers: head, body: JSON.stringify(o) })
+        if (q.method() === 'OPTIONS') return json({})
+        if (name === 'invoice_reminders') return json(rows)
+        const b = q.postDataJSON()
+        if (name === 'send-email') { mails.push(b); return json({ ok: true }) }
+        calls.push(name)
+        if (name === 'reminder_again') { rows.unshift(...b.p_ids.map((id) => ({ invoice_id: id, kind: 'again', n: 2, status: 'sent', at: new Date().toISOString(), sent_to: b.p_to }))); return json(b.p_ids) }
+        if (name === 'reminder_later') rows.unshift(...b.p_ids.map((id) => ({ invoice_id: id, kind: 'later', n: 1, status: 'sent', at: new Date().toISOString(), sent_to: [] })))
+        return json(null)
+      })
+      const inv = (id, dueDate, status, clientId, name) => w.db.put('finance', { id, kind: 'invoice', data: { id, number: `100000040${id[1]}`, date: '2026-10-01', dueDate, status, clientId, currency: 'EUR', vatPct: 0, recipient: { name }, projectTitle: `Song ${id}`, lines: [{ description: 'Video', unitPrice: 1000 }] } })
+      w.db.put('finance', { id: `settings:${WS}`, kind: 'settings', data: { currency: 'EUR', invoiceReminders: { on: true, cc: ['me@tml.gr'] }, invoiceClients: [{ id: 'c1', name: 'North Records', payEmails: ['pay@north.gr', 'boss@north.gr'] }, { id: 'c2', name: 'South Records', payEmails: ['a@south.gr'] }] } })
+      inv('i4', day(-3), 'sent', 'c1', 'North Records'); inv('i5', day(-1), 'sent', 'c1', 'North Records'); inv('i6', day(-9), 'paid', 'c1', 'North Records'); inv('i7', day(-4), 'sent', 'c2', 'South Records')
+      await w.pg.goto(BASE); const asks = w.pg.locator('.rmd-ask'); await asks.first().waitFor({ timeout: 20000 })
+      const north = asks.filter({ hasText: 'North' }), said = await north.innerText()
+      ok(`an unpaid invoice asks ${on}: the one two days late, not yesterday's or the paid one`, await asks.count() === 2 && /#404,/.test(said) && !/#405|#406/.test(said), said)
+      const shot = async (n) => { if (process.env.SHOTS) { await w.pg.waitForTimeout(700); await w.pg.screenshot({ path: `${process.env.SHOTS}/ask-${n}-${phone ? 'm' : 'd'}.png` }) } }
+      await shot('card')
+      await asks.filter({ hasText: 'South' }).getByRole('button', { name: 'Not now' }).click()
+      ok(`Not now takes the question away ${on}`, await until(async () => await asks.count() === 1) && calls.join() === 'reminder_later', calls.join())
+      await north.getByRole('button', { name: 'See and send' }).click()
+      const body = await w.pg.frameLocator('.deliv-email-frame').locator('body').textContent(); await shot('mail')
+      ok(`the email is seen first, the second one's words ${on}`, /Επανέρχομαι/.test(body) && !mails.length, body.slice(0, 200))
+      await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
+      ok(`and it leaves once, to the client's finance people with me in Cc ${on}`, await until(async () => await asks.count() === 0) && mails.length === 1 && mails[0].to.join() === 'pay@north.gr,boss@north.gr' && mails[0].cc.join() === 'me@tml.gr' && mails[0].copyMe === false && calls.slice(1).join() === 'reminder_again,reminder_again_done', JSON.stringify([calls, mails.map((m) => [m.to, m.cc, m.copyMe])]))
+      if (!phone) { ok('no page error in the question', !w.db.page.length, w.db.page.join()); await w.ctx.close() } else return w } },
     async 'the lines of an invoice'() {
       const w = await open({}, '#/invoices')
       await w.pg.getByRole('button', { name: /New invoice/i }).first().click({ timeout: 20000 })

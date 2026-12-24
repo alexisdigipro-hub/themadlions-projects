@@ -8,7 +8,7 @@ const split = (x) => (Array.isArray(x) ? x.join(',') : String(x || '')).replace(
 
 /* To and Cc alike (Alex, 24 Dec: "why can't I put more emails up here"): a line for each address, + or Enter for the
    next; a comma, a space or a pasted list makes its own lines, so what is seen is what it is sent to */
-function Addresses({ label, list, setList, hint }) {
+export function Addresses({ label, list, setList, hint }) {
   const box = useRef(null)
   const [at, setAt] = useState(-1) // the line being written
   // the next line has the cursor before the next letter is typed
@@ -55,7 +55,7 @@ function Addresses({ label, list, setList, hint }) {
 }
 
 /* a text as tall as its words, never cut */
-function Grow({ value, wide, ...rest }) {
+export function Grow({ value, wide, ...rest }) {
   const el = useRef(null)
   useLayoutEffect(() => { const t = el.current; t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px` }, [value, wide])
   return <textarea ref={el} rows={1} value={value} {...rest} />
@@ -63,7 +63,7 @@ function Grow({ value, wide, ...rest }) {
 
 /* the email as it will arrive; what is typed changes it in place, so it neither blinks nor jumps back to its top.
    No scripts run in it (sandbox) */
-function Preview({ html }) {
+export function Preview({ html }) {
   const el = useRef(null)
   const [first] = useState(html)
   const put = () => {
@@ -81,7 +81,7 @@ function Preview({ html }) {
    Gmail, Apple Mail or Outlook), Copy link, or Send: the hub sends it itself, so it arrives exactly as it looks.
    With `fields` every part of it is edited beside the preview (the invoice's: subject, greeting, button, amount,
    bank account, closing); build(values) makes { subject, html, text }. */
-export default function EmailWindow({ build, start = {}, base, onKeep, fields = [], link = '', to: toStart = '', cc: ccStart = '', ccHint = 'optional', title = 'Email', onClose, onSent }) {
+export default function EmailWindow({ build, start = {}, base, onKeep, fields = [], link = '', to: toStart = '', cc: ccStart = '', ccHint = 'optional', title = 'Email', copyMe: copyStart = true, sender = sendEmail, onClose, onSent }) {
   const toast = useToast()
   const [v, setV] = useState(start)
   const mail = useMemo(() => build(v), [build, v])
@@ -112,7 +112,7 @@ export default function EmailWindow({ build, start = {}, base, onKeep, fields = 
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
   }
-  const [copyMe, setCopyMe] = useState(true)
+  const [copyMe, setCopyMe] = useState(copyStart)
   const [sending, setSending] = useState(false)
   const send = async () => {
     const to = [...new Set(split(tos))], cc = [...new Set(split(ccs))].filter((x) => !to.includes(x))
@@ -120,7 +120,7 @@ export default function EmailWindow({ build, start = {}, base, onKeep, fields = 
     const bad = [...to, ...cc].find((x) => !EMAIL.test(x))
     if (bad) { toast(`"${bad}" is not an email address.`, 'error'); return }
     setSending(true)
-    try { await sendEmail({ to, cc, copyMe, mail }); toast(`Sent to ${to.join(', ')}${cc.length ? ` · Cc ${cc.join(', ')}` : ''}`, 'ok'); onSent?.(); onClose() } catch (e) { toast(e.message, 'error') }
+    try { await sender({ to, cc, copyMe, mail }); toast(`Sent to ${to.join(', ')}${cc.length ? ` · Cc ${cc.join(', ')}` : ''}`, 'ok'); onSent?.(); onClose() } catch (e) { toast(e.message, 'error') }
     setSending(false)
   }
   const copyIt = async () => {

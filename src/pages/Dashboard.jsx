@@ -590,7 +590,7 @@ export default function Dashboard() {
 
   return (
     <>
-      {user?.role === 'admin' && <DueInvoices max={3} invoices={state.finance?.invoices} onOpen={() => navigate('/invoices')} />}
+      {user?.role === 'admin' && <DueInvoices max={3} invoices={state.finance?.invoices} clients={state.finance?.settings?.invoiceReminders?.on === true ? state.finance.settings.invoiceClients || [] : null} onOpen={() => navigate('/invoices')} />}
       {team.length > 0 && (
         <section className={`panel team-strip-panel${mobile ? (teamOpen ? ' team-open' : ' team-dots') : ''}`}>
           <div className="team-strip-head muted small">
