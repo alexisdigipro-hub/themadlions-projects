@@ -205,7 +205,8 @@ async function guarded() {
   const task = { id: 'k1', title: 'Call the venue', status: 'todo', assigneeId: ME, assignee: 'Nina Rossi' }
   const tests = {
     // + Add > Roardino in a project (24 Dec): made from the project, saved as the window closes, shown there and in the Outbox
-    ...Object.fromEntries([false, true].map((phone) => [`roardino from a project, ${phone ? 'phone' : 'computer'}`, async () => {
+    // (the phone after the computer, not beside it: each holds two frames of the ordino maker, and the check's machine is small)
+    async 'roardino from a project'() { for (const phone of [false, true]) {
       const on = phone ? 'phone' : 'computer', w = await world({ phone }), rows = new Map(), shot = async (n) => { if (process.env.SHOTS) { await w.pg.waitForTimeout(700); await w.pg.screenshot({ path: `${process.env.SHOTS}/roardino-${n}-${on}.png` }) } }
       let down = false
       const head = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
@@ -242,9 +243,12 @@ async function guarded() {
       await w.pg.locator('.deliv-row').getByRole('button', { name: 'Edit' }).click(); await title.waitFor({ timeout: 15000 }); await close()
       await until(async () => !(await w.pg.locator('.roardino-win').count()))
       await w.pg.evaluate(() => { window.location.hash = '#/share?tab=roardino' })
+      await w.pg.waitForSelector('.roardino-page:not(.in-modal) iframe', { timeout: 15000 })
       ok(`roardino, ${on}: and in its Roardino tab, with no reload`, await until(async () => (await w.pg.frameLocator('.roardino-page:not(.in-modal) iframe').locator('.otile, .orow').count()) === 1)); await shot('tab')
-      return w
-    }])),
+      if (phone) return w
+      if (w.db.page.length) ok(`roardino, ${on}: no error`, false, w.db.page[0])
+      await w.ctx.close()
+    } },
     async 'no Budget, file run'() {
       const w = await world({ who, sql: true }); const d = w.db.p(); w.db.put('projects', { id: 'p1', data: { ...d, tasks: [task] } })
       const sent = []; w.pg.on('response', async (r) => { if (r.url().includes('project')) sent.push(await r.text().catch(() => '')) })
