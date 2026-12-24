@@ -6,6 +6,16 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: an invoice reminds its client by itself)
+- Alex: "the day an invoice is due an email leaves from us, reminding them nicely", to the client's finance addresses (more than one), him in Cc; two days later "it asks me" whether to send again, and again two days after that. Three emails in all, then the questions stop. Paid stops everything.
+- **Off until Alex says so.** Finance > Invoices > ⋯ > Payment reminders: Off / On, Cc, what leaves next, the first email's text, what was sent. It is `finance.settings.invoiceReminders` ({on, cc, amounts, subject, message, messageMany, closing}); a client's addresses are `payEmails` (the client's form), else its email.
+- The email (look, texts, who, when) is `supabase/functions/invoice-reminders/reminder.js`, read by the app and by the Edge Function, so the preview is what leaves; frame.js is the hub's email frame, also used by lib/deliveryEmail.js. Change either and the function must be deployed again (index.ts, reminder.js, frame.js, verify_jwt off: it checks the key in public.reminder_hook).
+- Look (Alex): the letter is what counts, large; invoices, amounts and the bank account small under it. The third email gives his phone, the one on his hub profile.
+- The clock: pg_cron `invoice-reminders` every hour 6 to 15 UTC, the function waits for 9:00 in Athens. An invoice is claimed in `invoice_reminders` before anything leaves, so nothing leaves twice; a failure is tried again the next hour. The 2nd and 3rd leave only from the card (ReminderAsk.jsx, on every page, administrators): See and send, Not now, It's paid. He is also asked by email, and told within 7 days of a due date when a client has no address.
+- By hand: body `{dry:true, today:'2027-01-01'}` says what would leave, `{test:true, today}` sends that day's email only to Alex, marked [ΔΟΚΙΜΗ], and logs nothing.
+- SQL: supabase/invoice_reminders.sql (safe to re-run). smoke: 'payment reminders', 'an unpaid invoice asks'.
+- First due: 1 Jan 2027, PANIK #404 and #405. Open: Alex's yes to the three emails and the phone, the test email to him, then On.
+
 ## Where we stopped (24 Dec 2026: Roardino in a project's + Add, and in the Outbox's Everything)
 - Alex, on a project's + Add: "add a roardino here too, which shows here and in the Outbox, where they are all gathered". Read as the ordino maker (Outbox > Roardino), not the social network.
 - + Add > Add Roardino (Overview.jsx) opens the ordino maker in a window (RoardinoWindow in RoardinoPage.jsx, frame `?add=1&project=`): the project's first ordino is made from it (title, cover, day, call, place, people) and opens. A project that has one: the pill says Roardino and opens its ordinos, never a second copy. Needs Roardino (view) and Ordino (edit).

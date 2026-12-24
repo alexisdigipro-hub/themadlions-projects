@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useToast } from './ui.jsx'
 import { useCurrentUser, useStore } from '../lib/store.jsx'
-import { INVOICE_STATUS, amountInWords, defaultInvoiceProfile, emptyClient, emptyInvoice, emptyService, invoiceHasInlineImages, invoiceNumberText, invoiceTotals, packInvoice, unpackCompany, money, moneyBgn } from '../lib/invoice.js'
+import { INVOICE_STATUS, amountInWords, defaultInvoiceProfile, emptyClient, emptyInvoice, emptyService, invoiceHasInlineImages, invoiceNumberText, invoiceTotals, packInvoice, money, moneyBgn, withInvoiceCompany } from '../lib/invoice.js'
 import { downloadInvoicePdf, invoiceFilename, previewInvoicePdf } from '../lib/invoicePdf.js'
 import { invoiceUrl, publishShare, tokenOf } from '../lib/shares.js'
 import { invoiceEmail, invoiceEmailSaved, invoiceEmailStart, invoiceEmailToSave } from '../lib/deliveryEmail.js'
-import EmailWindow from './EmailWindow.jsx'
+import EmailWindow, { Addresses } from './EmailWindow.jsx'
+import InvoiceReminders from './InvoiceReminders.jsx'
+import { reminderSaid, useReminders } from '../lib/reminders.js'
+import { EMAIL } from '../../supabase/functions/invoice-reminders/reminder.js'
 import MoreMenu from './MoreMenu.jsx'
 import { fmtDate, toISODate } from '../lib/dates.js'
 import { DUE_MONTHS, dueMonths, monthsAfter, withDate } from '../lib/invoiceDue.js'
@@ -46,6 +49,8 @@ export function InvoicesTab({ inYear, yearText = '' }) {
   const [draft, setDraft] = useState(null)
   const [isNew, setIsNew] = useState(false)
   const [panel, setPanel] = useState('') // '' | 'profile' | 'clients' | 'services'
+  const reminded = useReminders()
+  const remindersOn = state.finance.settings.invoiceReminders?.on === true
   const [stmt, setStmt] = useState(null) // the client whose statement is open (Alex, 2 Dec)
   const [shareBusy, setShareBusy] = useState('') // the invoice whose link is being made; only its button waits
   const [emailing, setEmailing] = useState(null) // { inv, url }: the invoice as an email (Alex, 28 Oct)
@@ -99,8 +104,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
   // The stamp is applied to every invoice: an invoice made before a stamp was uploaded still gets
   // the current one when it prints, so Alex can upload once and it shows on all of them.
   const withCompany = (inv) => {
-    const co = unpackCompany(inv.company, state.finance.settings.invoiceImages)
-    return { ...inv, projectTitle: inv.projectTitle || pName(inv.projectId), company: { ...co, stamp: co.stamp || profile.stamp, logo: co.logo || logo, headerImage: co.headerImage || profile.headerImage } }
+    return withInvoiceCompany(inv, state)
   }
   // invoices saved before 2 Dec carry their pictures inside: moved out once, the first time Finance > Invoices opens
   useEffect(() => {
@@ -150,6 +154,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
         <MoreMenu label="Clients, services, company" items={[
           { label: 'Clients', onClick: () => setPanel('clients') },
           { label: 'Services', onClick: () => setPanel('services') },
+          { label: 'Payment reminders', note: remindersOn ? 'on' : 'off', onClick: () => setPanel('reminders') },
           { label: 'Company & stamp', note: profile.stamp ? '' : 'no stamp yet', onClick: () => setPanel('profile') },
         ]} />
         <Button variant="primary" onClick={startNew}>New invoice</Button>
@@ -159,7 +164,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
         <p className="notice">No stamp &amp; signature uploaded yet. <Button size="sm" variant="ghost" onClick={() => setPanel('profile')}>Add it</Button></p>
       )}
 
-      <DueInvoices invoices={allInvoices} onOpen={edit} />
+      <DueInvoices invoices={allInvoices} clients={remindersOn ? clients : null} onOpen={edit} />
 
       {allInvoices.length > 0 && !invoices.length ? (
         <Empty title="Nothing here">No invoice matches {yearText || 'this'}{show !== 'all' ? `, ${show}` : ''}{q ? `, "${q}"` : ''}. Change the year at the top, or the filter.</Empty>
@@ -181,7 +186,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
                 <button type="button" className="inv-tile-main" onClick={() => edit(inv)}>
                   <span className="inv-tile-top"><strong title={inv.number}>#{shortNo(inv.number)}</strong><span className={`inv-badge s-${inv.status}`}>{INVOICE_STATUS.find(([v]) => v === inv.status)?.[1] || 'Draft'}</span><b className="inv-tile-sum">{money(t.total, inv.currency)}</b></span>
                   <span className="inv-tile-sub">{[inv.recipient?.name, pName(inv.projectId)].filter(Boolean).join(' · ') || '—'}</span>
-                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date ? fmtDate(inv.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>
+                  <span className={`inv-tile-sub small ${over ? 'over' : ''}`}>{inv.date ? fmtDate(inv.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{inv.dueDate ? ` · ${over ? 'overdue since' : 'due'} ${fmtDate(inv.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}{reminderSaid(reminded.log[inv.id]) ? ` · ${reminderSaid(reminded.log[inv.id])}` : ''}</span>
                 </button>
                 <div className="inv-tile-acts">
                   <Act icon="mail" label={shareBusy === inv.id ? 'Making the email…' : 'Email'} className={`act-round${shareBusy === inv.id ? ' act-wait' : ''}`} onClick={() => shareInvoice(inv)} />
@@ -214,6 +219,7 @@ export function InvoicesTab({ inYear, yearText = '' }) {
       <Modal open={panel === 'services'} title="Services" wide onClose={() => setPanel('')}>
         <ServicesManager />
       </Modal>
+      {panel === 'reminders' && <InvoiceReminders log={reminded.log} company={withCompany(emptyInvoice(profile)).company} onClients={() => setPanel('clients')} onClose={() => setPanel('')} />}
       {emailing && (() => {
         const inv = withCompany(emailing.inv)
         const total = money(invoiceTotals(inv).total, inv.currency)
@@ -493,10 +499,13 @@ function ClientsManager({ onStatement }) {
   const set = (k, v) => setD((o) => ({ ...o, [k]: v }))
   const save = () => {
     if (!d.name.trim()) return toast('Give the client a name.', 'error')
+    const payEmails = [...new Set((d.payEmails || []).map((x) => x.trim()).filter(Boolean))], bad = payEmails.find((x) => !EMAIL.test(x))
+    if (bad) return toast(`"${bad}" is not an email address.`, 'error')
+    const c = { ...d, payEmails }
     update((s) => {
       const list = s.finance.settings.invoiceClients ? [...s.finance.settings.invoiceClients] : []
-      const i = list.findIndex((x) => x.id === d.id)
-      if (i >= 0) list[i] = d; else list.push(d)
+      const i = list.findIndex((x) => x.id === c.id)
+      if (i >= 0) list[i] = c; else list.push(c)
       s.finance.settings = { ...s.finance.settings, invoiceClients: list }
       return s
     })
@@ -510,7 +519,7 @@ function ClientsManager({ onStatement }) {
         <>
           {clients.map((c) => (
             <div key={c.id} className="inv-card">
-              <div><strong>{c.name}</strong><div className="muted small">{[c.vatNo && `VAT ${c.vatNo}`, c.email, c.phone, c.payMonths && `pays in ${c.payMonths} month${c.payMonths === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</div>{c.address && <div className="muted small">{c.address}</div>}</div>
+              <div><strong>{c.name}</strong><div className="muted small">{[c.vatNo && `VAT ${c.vatNo}`, c.email, c.payEmails?.length && `finance: ${c.payEmails.join(', ')}`, c.phone, c.payMonths && `pays in ${c.payMonths} month${c.payMonths === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</div>{c.address && <div className="muted small">{c.address}</div>}</div>
               <div className="row-actions"><button onClick={() => onStatement?.(c)}>Statement</button><button onClick={() => setD({ ...c })}>Edit</button><Confirm onConfirm={() => remove(c.id)} label="Delete">×</Confirm></div>
             </div>
           ))}
@@ -525,6 +534,11 @@ function ClientsManager({ onStatement }) {
             <Field label="VAT No"><Input value={d.vatNo} onChange={(e) => set('vatNo', e.target.value)} /></Field>
             <Field label="Email"><Input value={d.email} onChange={(e) => set('email', e.target.value)} /></Field>
             <Field label="Phone"><Input value={d.phone} onChange={(e) => set('phone', e.target.value)} /></Field>
+          </div>
+          <div className="field inv-pay-mails">
+            <span className="field-label">Finance emails</span>
+            <div className="mf-box"><Addresses label="To" list={d.payEmails?.length ? d.payEmails : ['']} setList={(f) => setD((o) => ({ ...o, payEmails: typeof f === 'function' ? f(o.payEmails?.length ? o.payEmails : ['']) : f }))} hint="accounts@company.com" /></div>
+            <span className="field-hint">Payment reminders go here, to one or more people. Left empty, they go to the client's Email above.</span>
           </div>
           <div className="field inv-due">
             <span className="field-label">Pays in</span>
