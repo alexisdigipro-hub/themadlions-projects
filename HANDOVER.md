@@ -6,6 +6,13 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (25 Dec 2026: the Lab as a wall of drawings, RoarTransfer Studio out of it)
+- Alex: "take RoarTransfer Studio out of the Lab" (it lives inside roartransfer.com, no need to name it as a separate one) and, on the cards, "not so packed, fresher, let them look different".
+- **Studio out**: the Lab (card, article, texts, order, JSON-LD), the home page's Lab posters (EN and el/), fresh.js's apps menu, Studio's Lab order and page visits, site-seo.mjs, sitemap, llms. lab/roarstudio/ still existed: it is now only a redirect to https://roartransfer.com/studio/, its pictures deleted (in git). Studio (admin) keeps its private tiles with the app's Admin link. site_settings.lab_order still names it, which the page ignores.
+- **The wall** (lab/index.html `.lcs` / `.lc`): each app is drawn as the one thing it makes (an envelope, a script page, four storyboard frames, a ticket with the call time) on its own colour, inline SVG 800x500 sliced to the tile, so keep what matters inside x 130..670, y 65..435. RoarTransfer, RoarRef, RoarPhotos and Zoom use pictures in lab/cards/. Widths go by nth-child (7+5, 4+4+4, 5+7, 4+4+4, 7+5, 6+6), so the order dragged in Studio keeps the rhythm; a phone has one across, then two. A new app needs a drawing and a colour no other has. The screenshots wait in the sheet that opens.
+- **The live lab/index.html had moved ahead of the one here** (tabs, plugins, sheet, since 12 Dec); it was copied back, so public/site is the source again for that page. Still only in themadlions-site: lab/plugins/ (the .pkg), pricing, terms, refunds, privacy, store, the footer's company line. Never copy public/site over them.
+- No SQL.
+
 ## Where we stopped (24 Dec 2026: an invoice reminds its client by itself)
 - Alex: "the day an invoice is due an email leaves from us, reminding them nicely", to the client's finance addresses (more than one), him in Cc; two days later "it asks me" whether to send again, and again two days after that. Three emails in all, then the questions stop. Paid stops everything.
 - **Off until Alex says so.** Finance > Invoices > ⋯ > Payment reminders: Off / On, Cc, what leaves next, the first email's text, what was sent. It is `finance.settings.invoiceReminders` ({on, cc, amounts, subject, message, messageMany, closing}); a client's addresses are `payEmails` (the client's form), else its email.
