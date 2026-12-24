@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate } from 'react-router-dom'
 import { useIsMobile, useToast } from '../components/ui.jsx'
@@ -33,6 +33,35 @@ async function call(action, body = {}, { raw = false } = {}) {
   const out = await res.json().catch(() => null)
   if (!res.ok || !out || out.error) throw new Error(out?.error || `The archive answered ${res.status}.`)
   return out
+}
+
+/* What was already fetched stays in memory for the visit (Alex, 24 Dec 2026: "make it a little lighter"): coming back to
+   the archive, or to a folder seen before, shows at once and is asked again quietly. Any change to mails empties it.
+   Two asks for the same thing at the same time are one. Nothing of this is written on the device. */
+const FRESH = 5 * 60 * 1000 // the folders' and the senders' counts are not asked again for this long
+const newKept = (who) => ({ who, lists: new Map(), years: null, senders: new Map(), mails: new Map(), flying: new Map() })
+let kept = newKept('')
+const keptFor = (who) => { if (kept.who !== who) kept = newKept(who); return kept }
+const hold = (map, key, value, most) => { map.delete(key); map.set(key, value); while (map.size > most) map.delete(map.keys().next().value) }
+const forget = () => { kept = { ...newKept(kept.who), mails: kept.mails } } // the mails themselves never change
+function ask(action, body = {}) {
+  const { flying } = kept
+  const key = `${action} ${JSON.stringify(body)}`
+  if (!flying.has(key)) {
+    const p = call(action, body).finally(() => { if (flying.get(key) === p) flying.delete(key) })
+    flying.set(key, p)
+  }
+  return flying.get(key)
+}
+const START = { q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 }
+const listAsk = (f, email, folder) => ({ ...f, email, folder, offset: 0, limit: PAGE })
+const USED = 'tml-ma-used'
+/* the first list fetched before the page is opened, once the hub is idle (Layout.jsx), only on a computer that uses it */
+export function warmArchive(who) {
+  const k = keptFor(who)
+  const first = listAsk(START, '', '')
+  if (!k.lists.size) ask('list', first).then((out) => { if (kept === k && !k.lists.size) hold(k.lists, JSON.stringify(first), { rows: out.rows, total: out.total || 0 }, 12) }).catch(() => {})
+  if (!k.years) ask('years').then((y) => { if (kept === k && !k.years) k.years = { list: y.years || [], at: Date.now() } }).catch(() => {})
 }
 
 const short = (iso) => {
@@ -194,8 +223,11 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
   const [sure, setSure] = useState(0)
   useEffect(() => {
     let live = true
-    setMail(null); setErr(''); setImages(false); setSure(0)
-    call('get', { fileid: row.pc_fileid }).then((m) => live && setMail(m)).catch((e) => live && setErr(e.message))
+    const had = kept.mails.get(row.pc_fileid)
+    setMail(had || null); setErr(''); setImages(false); setSure(0)
+    if (had) return undefined
+    const { mails } = kept
+    call('get', { fileid: row.pc_fileid }).then((m) => { hold(mails, row.pc_fileid, m, 8); if (live) setMail(m) }).catch((e) => live && setErr(e.message))
     return () => { live = false }
   }, [row.pc_fileid])
   const [pdf, setPdf] = useState(null) // { url, name, blob }
@@ -524,12 +556,43 @@ function FullRead({ rows, open, setOpen, onGone, onMark, onMove }) {
     </div>, document.body)
 }
 
+/* one mail of the list: drawn again only when something of its own changes, not with every press on the page.
+   `act` never changes; it calls the page's newest functions */
+const Row = memo(function Row({ r, open, picked, selecting, mobile, act }) {
+  const k = kindOf(r.email)
+  const name = r.from_name || r.from_addr || 'Unknown'
+  return (
+    <li
+      data-ma={r.id}
+      className={`rem-task ma-row ${open ? 'on' : ''} ${selecting ? 'selecting' : ''} ${picked ? 'picked' : ''} ${r.seen ? '' : 'unread'}`}
+      style={{ '--k1': k.color, '--k2': k.c2 }}
+      draggable={!mobile}
+      onDragStart={(e) => act.dragStart(r, e)}
+      onDragEnd={() => act.dragEnd()}
+      onMouseDown={(e) => { if (e.shiftKey) e.preventDefault() }}
+      onClick={(e) => act.tap(r, e)}
+      onContextMenu={(e) => act.rowMenu(r, e)}
+    >
+      <span className="ma-lead" onClick={(e) => act.tickTap(r, e)} role="checkbox" aria-checked={picked} aria-label="Select">
+        <Face name={name} />
+        <span className={`ma-tick ${picked ? 'on' : ''}`} aria-hidden="true" />
+      </span>
+      <div className="rem-task-main">
+        <div className="rem-task-title ma-row-top">{!r.seen && <span className="ma-dot" aria-label="Unread" />}<b className="ma-from">{name}</b>{r.flagged && <span className="ma-star" aria-label="Starred">★</span>}<span className="ma-date">{short(r.sent_at)}</span></div>
+        <div className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</div>
+        <div className="rem-task-meta"><span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(where(r))}</span></div>
+      </div>
+    </li>
+  )
+})
+
 export default function MailArchive() {
   const user = useCurrentUser()
   const mobile = useIsMobile()
   const toast = useToast()
+  keptFor(user?.id || '')
   const [jobs, setJobs] = useState([])
-  const [years, setYears] = useState([])
+  const [years, setYears] = useState(() => kept.years?.list || [])
   const [senders, setSenders] = useState(null) // everyone who wrote, with how many (Alex, 12 Dec 2026)
   const [sq, setSq] = useState('')
   const [sMore, setSMore] = useState(false)
@@ -538,13 +601,15 @@ export default function MailArchive() {
   const [allSure, setAllSure] = useState(0) // Delete all of one sender asks twice
   const [at, setAt] = useState('')
   const [unfold, setUnfold] = useState(new Set())
-  const [f, setF] = useState({ q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 })
+  const [f, setF] = useState(START)
   const [pickOn, setPickOn] = useState(false)
   const [selOn, setSelOn] = useState(false)
   const [sel, setSel] = useState(new Set())
   const [selSure, setSelSure] = useState(0)
   const [fromName, setFromName] = useState('')
   const [rows, setRows] = useState(null)
+  const shown = useRef('') // which list the rows are of
+  const quiet = useRef(0) // a change to mails throws away a quiet ask still on its way
   const [total, setTotal] = useState(0)
   const [err, setErr] = useState('')
   const [more, setMore] = useState(false)
@@ -558,40 +623,56 @@ export default function MailArchive() {
   const dragging = useRef(null)
   const [email, folder] = at ? [at.slice(0, at.indexOf('|')), at.slice(at.indexOf('|') + 1)] : ['', '']
 
-  const reloadYears = useCallback(() => call('years').then((y) => setYears(y.years || [])).catch(() => {}), [])
+  const reloadYears = useCallback(() => { const k = kept; return ask('years').then((y) => { if (kept === k) k.years = { list: y.years || [], at: Date.now() }; setYears(y.years || []) }).catch(() => {}) }, [])
   useEffect(() => {
     if (user?.role !== 'admin') return
     call('jobs').then((j) => setJobs(j.jobs || [])).catch(() => {})
-    reloadYears()
+    if (!kept.years || Date.now() - kept.years.at > FRESH) reloadYears()
+    try { localStorage.setItem(USED, '1') } catch { /* private window */ }
   }, [user?.role, reloadYears])
 
-  const load = useCallback(async (from = 0) => {
+  const load = useCallback(async (from = 0, silent = false) => {
     const n = ++asked.current
-    if (!from) setErr('')
+    const q = quiet.current
+    const body = { ...listAsk(f, email, folder), offset: from }
+    if (!from && !silent) setErr('')
     try {
-      const out = await call('list', { ...f, email, folder, offset: from, limit: PAGE })
-      if (n !== asked.current) return
+      const out = await ask('list', body)
+      if (n !== asked.current || (silent && q !== quiet.current)) return
       setTotal(out.total || 0)
+      if (!from) shown.current = JSON.stringify(body)
       setRows((old) => (from ? [...(old || []), ...out.rows] : out.rows))
-    } catch (e) { if (n === asked.current) setErr(e.message) }
+    } catch (e) { if (n === asked.current && !silent) setErr(e.message) }
   }, [f, email, folder])
   useEffect(() => {
     if (user?.role !== 'admin') return undefined
-    setRows(null); setSel(new Set()); setSelSure(0); anchor.current = null
+    shown.current = ''; setRows(null); setSel(new Set()); setSelSure(0); anchor.current = null
     // a phone shows only the search (Alex, 8 Dec): nothing is asked until something is typed
     if (mobile && !f.q.trim()) { setRows([]); setTotal(0); return undefined }
-    const t = setTimeout(() => load(0), f.q ? 350 : 0)
+    const key = JSON.stringify(listAsk(f, email, folder))
+    const had = kept.lists.get(key)
+    if (had) { shown.current = key; setErr(''); setRows(had.rows); setTotal(had.total) }
+    const t = setTimeout(() => load(0, !!had), f.q ? 350 : 0)
     return () => clearTimeout(t)
-  }, [load, f.q, user?.role, mobile])
+  }, [load, f, email, folder, user?.role, mobile])
+  useEffect(() => { if (rows && shown.current) hold(kept.lists, shown.current, { rows: rows.slice(0, PAGE), total }, 12) }, [rows, total])
 
   const tree = useMemo(() => treeOf(years), [years])
   const foldersOf = useCallback((em) => flatOf(tree.find((a) => a.email === em)?.nodes || []), [tree])
+  /* the senders are the heaviest answer: asked only while their section is unfolded, and after the mails have come */
+  const [shut, setShut] = useState(readShut)
+  const sendersOpen = !shut.has('#senders')
+  const listIn = rows !== null || !!err
   useEffect(() => {
-    if (user?.role !== 'admin' || mobile) return undefined
+    if (user?.role !== 'admin' || mobile || !sendersOpen) return undefined
+    const had = kept.senders.get(email)
+    if (had) { setSenders(had.list); if (Date.now() - had.at < FRESH) return undefined }
+    if (!listIn) return undefined
     let live = true
-    call('senders', { email }).then((r) => live && setSenders(r.senders || [])).catch(() => live && setSenders((o) => o || []))
+    const k = kept
+    ask('senders', { email }).then((r) => { if (!live) return; if (kept === k) hold(k.senders, email, { list: r.senders || [], at: Date.now() }, 6); setSenders(r.senders || []) }).catch(() => live && setSenders((o) => o || []))
     return () => { live = false }
-  }, [email, user?.role, mobile, sTick])
+  }, [email, user?.role, mobile, sTick, sendersOpen, listIn])
   useEffect(() => { setAllSure(0) }, [f.from])
   const senderList = useMemo(() => {
     if (!senders) return []
@@ -619,12 +700,15 @@ export default function MailArchive() {
   const oneAcct = (list) => (list.length && list.every((r) => r.email === list[0].email) ? list[0].email : '')
 
   /* ---- what is done to mails: one place, used by the bar, the right click, the reader, the keys and a drop ---- */
+  const changed = () => { forget(); quiet.current++ }
   const patchRows = (ids, patch) => {
+    kept.lists.clear(); kept.flying.clear(); quiet.current++ // read and starred change no count
     const set = new Set(ids)
     setRows((r) => (r || []).map((x) => (set.has(x.id) ? { ...x, ...patch } : x)))
     setOpen((o) => (o && set.has(o.id) ? { ...o, ...patch } : o))
   }
   const dropRows = (ids) => {
+    changed()
     const set = new Set(ids)
     setRows((r) => (r || []).filter((x) => !set.has(x.id)))
     setTotal((t) => Math.max(0, t - ids.length))
@@ -656,7 +740,7 @@ export default function MailArchive() {
     if (folder && folder !== to) dropRows(moved)
     else patchRows(moved, { vfolder: to })
     setSel(new Set())
-    reloadYears(); reloadSenders()
+    changed(); reloadYears(); reloadSenders()
     toast(moved.length === go.length ? `Moved ${moved.length} to ${leafName(to)}.` : `Moved ${moved.length} of ${go.length}.`, moved.length === go.length ? 'ok' : 'error')
   }
   const removeIds = async (ids) => {
@@ -672,7 +756,7 @@ export default function MailArchive() {
       }
     } catch (e) { toast(e.message, 'error') }
     setBusy('')
-    reloadYears(); reloadSenders()
+    changed(); reloadYears(); reloadSenders()
     toast(gone.length === ids.length ? `Deleted ${gone.length} from the archive.` : `Deleted ${gone.length} of ${ids.length}.`, gone.length === ids.length ? 'ok' : 'error')
   }
   /* Delete all of the sender shown (Alex, 12 Dec 2026: "delete the useless ones"): asks twice, then takes every mail of
@@ -805,15 +889,20 @@ export default function MailArchive() {
   }
   useEffect(() => {
     const h = (e) => keys.current?.(e)
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
+    // heard before the side menu's own arrows (lib/arrowTabs.js), which took ↑ ↓ to another page instead of another mail
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
   }, [])
 
-  if (user?.role !== 'admin') return <Navigate to="/" replace />
   const set = (patch) => { setF((o) => ({ ...o, ...patch })); setOpen(null) }
   const pick = (key) => { setAt(key); setF((o) => ({ ...o, year: '' })); setOpen(null) }
   const fold = (k) => setUnfold((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x })
   const working = jobs.filter((j) => j.state !== 'done')
+  /* the rows' and the side's way to the newest functions of the page */
+  const now = useRef(null)
+  now.current = { tap, tickTap, rowMenu, dragStart, dragEnd: () => { dragging.current = null; setOver('') }, drop }
+  const act = useMemo(() => Object.fromEntries(['tap', 'tickTap', 'rowMenu', 'dragStart', 'dragEnd'].map((k) => [k, (...a) => now.current[k](...a)])), [])
+  const sideDrop = useMemo(() => ({ over, can: (n) => now.current.drop.can(n), hover: (k) => now.current.drop.hover(k), put: (n) => now.current.drop.put(n) }), [over])
   const gone = (id) => { dropRows([id]); reloadYears(); reloadSenders() }
   const selIds = [...sel]
   const allSeen = picked.length > 0 && picked.every((r) => r.seen)
@@ -825,10 +914,10 @@ export default function MailArchive() {
   const k0 = email ? kindOf(email) : null
   const appRef = useRef(null)
   const panes = usePanes(appRef)
-  const [shut, setShut] = useState(readShut)
   const toggleShut = (key) => setShut((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); try { localStorage.setItem('tml-ma-shut', JSON.stringify([...n])) } catch { /* private window */ } return n })
   const title = at === '' ? 'Everything' : folder ? leafName(folder) : k0.name
-  const side = (
+  /* drawn again only when something in it changes; what it calls only sets state, or goes through `now` */
+  const side = useMemo(() => (
     <aside className="rem-side ma-side">
       <nav className="rem-smart">
         <button type="button" className={`rem-row ${at === '' ? 'on' : ''}`} style={{ '--lc': 'var(--accent)' }} onClick={() => pick('')}>
@@ -845,7 +934,7 @@ export default function MailArchive() {
                 <Sign email={a.email} /><span className="ma-acct-txt"><span className="ma-acct-kind">{k.name}</span><span className="ma-acct-mail">{a.email}</span></span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
               </button>
             </div>
-            <div className="ma-fold-body"><div className="ma-fold-in"><nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={drop} /></nav></div></div>
+            <div className="ma-fold-body"><div className="ma-fold-in"><nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={sideDrop} /></nav></div></div>
           </section>
         )
       })}
@@ -862,9 +951,9 @@ export default function MailArchive() {
           </div></div>
         </section>
       )}
-      {senders && senders.length > 0 && (
+      {(!senders || senders.length > 0) && (
         <section className={`ma-senders ma-acct ${shut.has('#senders') ? 'shut' : ''}`}>
-          <button type="button" className="ma-sec-head" aria-expanded={!shut.has('#senders')} onClick={() => toggleShut('#senders')}><span className="ma-acct-fold">{CHEV}</span>Senders<span className="ma-sec-n">{senders.length.toLocaleString('en-GB')}</span>{f.from ? <span className="ma-sec-on">1</span> : null}</button>
+          <button type="button" className="ma-sec-head" aria-expanded={!shut.has('#senders')} onClick={() => toggleShut('#senders')}><span className="ma-acct-fold">{CHEV}</span>Senders{senders && <span className="ma-sec-n">{senders.length.toLocaleString('en-GB')}</span>}{f.from ? <span className="ma-sec-on">1</span> : null}</button>
           <div className="ma-fold-body"><div className="ma-fold-in">
             <label className="ma-snd-find"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg><input type="search" placeholder="Find a sender" value={sq} onChange={(e) => setSq(e.target.value)} aria-label="Find a sender" /></label>
             {senderList.slice(0, sMore || sq ? 400 : 40).map((x) => {
@@ -878,12 +967,14 @@ export default function MailArchive() {
               )
             })}
             {!sq && !sMore && senderList.length > 40 && <button type="button" className="ma-snd-more" onClick={() => setSMore(true)}>Show all {senderList.length.toLocaleString('en-GB')}</button>}
-            {sq && senderList.length === 0 && <div className="ma-snd-none">No sender by that name</div>}
+            {!senders && <div className="ma-skel list"><i /><i /><i /></div>}
+            {sq && senders && senderList.length === 0 && <div className="ma-snd-none">No sender by that name</div>}
           </div></div>
         </section>
       )}
     </aside>
-  )
+  ), [all, at, tree, unfold, shut, sideDrop, yearList, most, f.year, f.from, senders, senderList, sMore, sq]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (user?.role !== 'admin') return <Navigate to="/" replace />
 
   const selBar = (sel.size > 0 || selOn) && (
     <div className="ma-selbar">
@@ -929,35 +1020,7 @@ export default function MailArchive() {
           <div key={g.m} className="rem-section">
             <div className="rem-group-title ma-month">{g.m}</div>
             <ul className="rem-tasks">
-              {g.rows.map((r) => {
-                const k = kindOf(r.email)
-                const name = r.from_name || r.from_addr || 'Unknown'
-                const on = sel.has(r.id)
-                return (
-                  <li
-                    key={r.id}
-                    data-ma={r.id}
-                    className={`rem-task ma-row ${open?.id === r.id && !sel.size ? 'on' : ''} ${sel.size || selOn ? 'selecting' : ''} ${on ? 'picked' : ''} ${r.seen ? '' : 'unread'}`}
-                    style={{ '--k1': k.color, '--k2': k.c2 }}
-                    draggable={!mobile}
-                    onDragStart={(e) => dragStart(r, e)}
-                    onDragEnd={() => { dragging.current = null; setOver('') }}
-                    onMouseDown={(e) => { if (e.shiftKey) e.preventDefault() }}
-                    onClick={(e) => tap(r, e)}
-                    onContextMenu={(e) => rowMenu(r, e)}
-                  >
-                    <span className="ma-lead" onClick={(e) => tickTap(r, e)} role="checkbox" aria-checked={on} aria-label="Select">
-                      <Face name={name} />
-                      <span className={`ma-tick ${on ? 'on' : ''}`} aria-hidden="true" />
-                    </span>
-                    <div className="rem-task-main">
-                      <div className="rem-task-title ma-row-top">{!r.seen && <span className="ma-dot" aria-label="Unread" />}<b className="ma-from">{name}</b>{r.flagged && <span className="ma-star" aria-label="Starred">★</span>}<span className="ma-date">{short(r.sent_at)}</span></div>
-                      <div className="ma-subj">{r.has_files && <span className="ma-clip" aria-label="With files">📎</span>}{r.subject || 'No subject'}</div>
-                      <div className="rem-task-meta"><span className="ma-row-where"><Sign email={r.email} /> {k.name} · {folderName(where(r))}</span></div>
-                    </div>
-                  </li>
-                )
-              })}
+              {g.rows.map((r) => <Row key={r.id} r={r} open={open?.id === r.id && !sel.size} picked={sel.has(r.id)} selecting={sel.size > 0 || selOn} mobile={mobile} act={act} />)}
             </ul>
           </div>
         ))}

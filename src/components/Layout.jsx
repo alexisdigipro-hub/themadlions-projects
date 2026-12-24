@@ -75,6 +75,15 @@ export default function Layout() {
         .catch(() => {})
     }, 20000)
   }, [user?.role, viewAs, state.settings?.pcloudAutoBackup, state.users.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Mail Archive waits about four seconds for its first answer (24 Dec 2026): on a computer where it has been opened
+     before, its first list is fetched quietly once the hub has settled, once per visit, so the page opens with it */
+  useEffect(() => {
+    if (!remote || viewAs || user?.role !== 'admin' || !window.matchMedia('(min-width: 821px)').matches) return undefined
+    try { if (!localStorage.getItem('tml-ma-used')) return undefined } catch { return undefined }
+    const id = user.id
+    const t = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => import('../pages/MailArchive.jsx').then((m) => m.warmArchive(id)).catch(() => {})), 4000)
+    return () => clearTimeout(t)
+  }, [user?.id, user?.role, viewAs])
   // The phone's header height as --topbar-h, so a bar that sticks under it (a project's tabs)
   // sits flush whatever the logo and text size make it. 0 on a computer, where it is hidden.
   const topbarRef = useRef(null)

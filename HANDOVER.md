@@ -6,6 +6,14 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: Mail Archive lighter)
+- Alex: "the mail archive in the hub, make it a little lighter". Read as speed: no mail and no data was touched. The logs showed his own opening that evening waiting 3.9 s for the list.
+- MailArchive.jsx keeps what it fetched in memory for the visit (kept: lists, years, senders, the last 8 mails; nothing on the device, any change to mails empties it): coming back shows at once and the list is asked again quietly; counts are reused for 5 minutes. On a computer where the page has been opened before (localStorage tml-ma-used), Layout.jsx fetches the first list about 4 s after the hub opens (warmArchive).
+- The senders (147 KB, the heaviest answer) are asked only while their section is unfolded, after the mails. A row (Row, memo) and the side are drawn again only when they change; rows out of sight are not drawn on a computer either.
+- Measured on a made-up archive of 23,141 mails with the logs' waits: first opening 4.5 s to 0.4 s (once fetched ahead), coming back 4.4 s to 0.1 s, opening a mail with 800 rows loaded 1.8 s to 0.7 s (processor slowed four times).
+- Found and mended: up and down in the archive went to another page of the menu (arrowTabs.js heard them first); they go through the mails again.
+- Not done: the first answer of the server itself is still slow when nothing is fetched ahead (a cold start and a cold index in RoarMe's database); an index on roarmail_archive would help. The archive holds 23,141 mails, about 21 GB in pCloud; deleting any is Alex's word only.
+
 ## Where we stopped (24 Dec 2026: the estimate's opening note)
 - The opening note of a cost estimation runs edge to edge, as the lines under it (.est-intro, end of styles.css); the PDF already did. The PDF keeps the line breaks of the note and the terms (wrapText).
 - With a total price, the lines' amounts show to the client only when the estimate's Show amounts is on (data.showAmounts, off to start: "to be seen when we want"); they are not added to the total.
