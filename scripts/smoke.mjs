@@ -358,6 +358,19 @@ async function guarded() {
         if (phone) return w
         await w.ctx.close()
       } },
+    async 'the song player fills its card'() {
+      for (const phone of [false, true]) for (const kind of ['song', 'empty', 'ad']) {
+        const w = await world({ phone }), on = `${phone ? 'phone' : 'computer'}, ${kind}`
+        w.db.put('projects', { id: 'p1', data: { ...w.db.p(), category: kind === 'ad' ? 'Ad' : 'Music Video', music: { tracks: kind === 'song' ? [{ id: 's1', name: 'Night Drive.mp3', url: 'x', duration: 200, peaks: [] }] : [], sections: [] } } })
+        await w.pg.goto(`${BASE}#/p/p1`); await w.pg.locator('.proj-top h1, .ph2-tt h1').first().waitFor({ timeout: 20000 }); await w.pg.waitForTimeout(1200)
+        if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/player-${phone ? 'm' : 'd'}-${kind}.png` })
+        const at = await w.pg.evaluate(() => { const b = (q) => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return r?.width ? [Math.round(r.left), Math.round(r.right)] : null }; return { card: b('.panel.progress'), play: b('.song-mini .play'), row: b('.song-mini-wrap'), pct: b('.progress-pct'), gap: Math.round((document.querySelector('.overview .fold .panel')?.getBoundingClientRect().top || 0) - (document.querySelector('.proj-top')?.getBoundingClientRect().bottom || 0)) } })
+        if (phone) ok(`${on}: the progress stays`, !!at.pct, JSON.stringify(at))
+        else if (kind === 'ad') ok(`${on}: no empty card and no gap in its place`, !at.card && at.gap < 24, JSON.stringify(at))
+        else ok(`${on}: the player runs edge to edge, no % bar`, at.card && !at.pct && at.play[0] - at.card[0] < 30 && at.card[1] - at.row[1] < 30, JSON.stringify(at))
+        ok(`${on}: no error`, !w.db.page.length, w.db.page.join())
+        if (!(phone && kind === 'ad')) await w.ctx.close(); else return w
+      } },
     async 'documents'() {
       const w = await world()
       const doc = (id, name, type) => ({ id, name, type, path: 'x', size: 9000, createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:00Z', updatedByName: 'Nina Rossi' })
