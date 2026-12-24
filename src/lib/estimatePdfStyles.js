@@ -8,6 +8,7 @@
 import { lineAmount, showGroupSum, showLineAmount } from './estimate.js'
 import { lookOf, mix } from './estimateLook.js'
 import PHOTO from '../assets/estimate-pdf.webp'
+export { PHOTO }
 
 export const PDF_STYLES = [['classic', 'Classic'], ['poster', 'Poster'], ['magazine', 'Magazine'], ['cards', 'Cards']]
 
@@ -20,7 +21,7 @@ const FONTS_OF = {
   cards: ['Inter+Tight:wght@400;500;600', [`400 12px ${TIGHT}`, `500 40px ${TIGHT}`, `600 14px ${TIGHT}`]],
 }
 const late = (ms) => new Promise((r) => { setTimeout(r, ms) })
-async function loadFonts(style, text) {
+export async function loadStyleFonts(style, text = 'A') {
   const [q, faces] = FONTS_OF[style], id = `pdf-font-${style}`
   if (!document.getElementById(id)) {
     const l = document.createElement('link')
@@ -118,8 +119,8 @@ function book(bg) {
   return b
 }
 
-/* the words and numbers all three say */
-function facts(d, t, groups, cur) {
+/* the words and numbers all three say, here and on the client's page (components/EstimateStyled.jsx) */
+export function estimateFacts(d, t, groups, cur) {
   const L = lookOf(d)
   const greek = /[\u0370-\u03ff\u1f00-\u1fff]/.test(`${d.intro || ''}${d.terms || ''}`)
   const w = greek
@@ -388,8 +389,8 @@ function cards(f, img, colour, PH) {
 
 /* The pages of one of the three looks: [{ canvas, width, height }] */
 export async function renderStyle(style, d, t, groups, cur) {
-  const f = facts(d, t, groups, cur)
-  const [img] = await Promise.all([loadPhoto(PHOTO), loadFonts(style, `${JSON.stringify(f.list)}${f.title}${f.intro}${f.terms.join('')}${f.client}${f.excluded.join('')}ΑΩαωάώ€0123456789`)])
+  const f = estimateFacts(d, t, groups, cur)
+  const [img] = await Promise.all([loadPhoto(PHOTO), loadStyleFonts(style, `${JSON.stringify(f.list)}${f.title}${f.intro}${f.terms.join('')}${f.client}${f.excluded.join('')}ΑΩαωάώ€0123456789`)])
   const colour = '#e2aa06'
   if (style === 'poster') return poster(f, img, colour)
   // the photo gives up some of its height when that keeps everything on one page

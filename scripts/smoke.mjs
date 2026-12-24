@@ -276,6 +276,9 @@ async function guarded() {
       }
       ok('the estimate has four PDF looks', new Set(Object.values(pdf).filter(Boolean)).size === 4, Object.entries(pdf).map(([k, v]) => `${k} ${v?.length}`).join())
       await w.pg.locator('.est-preview').getByRole('button', { name: 'Page', exact: true }).click()
+      ok('the page wears the look of the PDF', await until(async () => /3,600/.test(await w.pg.innerText('.est-preview .esx-cards', { timeout: 500 }).catch(() => '')), 3000))
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/page-Cards.png` })
+      await w.pg.locator('.est-preview').getByRole('button', { name: 'Classic', exact: true }).click()
       await w.pg.getByLabel('Show amounts').uncheck()
       ok('an amount shows beside a total price, not added to it, and can be hidden', off && on && /3,600\.00/.test(total) && !/3,900/.test(total) && await until(async () => !/300/.test(await lines()), 3000), `${on} ${total}`); return w },
     async 'budget on a phone'() {
