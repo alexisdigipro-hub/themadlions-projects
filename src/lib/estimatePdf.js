@@ -298,8 +298,9 @@ export function renderPages(d, t, groups, cur) {
     if (d.terms) {
       ctx.fillStyle = MUTED
       ctx.font = `700 14.5px ${font}`
-      // Centred, but wrapping across the full content width (Alex).
-      for (const l of termsLines) { ctx.fillText(l, PAGE_W / 2, y); y += 19 }
+      // from the left edge across the full width, as the opening note (Alex, 24 Dec; centred before)
+      ctx.textAlign = 'left'
+      for (const l of termsLines) { ctx.fillText(l, MARGIN, y); y += 19 }
     }
     ctx.textAlign = 'left'
   }

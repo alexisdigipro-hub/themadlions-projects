@@ -10437,3 +10437,6 @@ html[data-theme] body .mail-form { display: flex; flex-direction: column; gap: 1
 .est-edit-foot .est-edit-show { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
 .est-edit-foot .est-edit-show input { margin: 0; }
 .est-edit-foot .est-edit-total { margin-left: auto; }
+/* the payment terms too (Alex, 24 Dec): each line starts at the left edge and may run to the right one */
+.pub.dlv.dlv-estimate .dlv-say .dlv-note.est-terms { max-width: none; margin-left: 0; margin-right: 0; text-align: justify; }
+@media (max-width: 520px) { .pub.dlv.dlv-estimate .dlv-say .dlv-note.est-terms { text-align: left; } }
