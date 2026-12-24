@@ -1,5 +1,5 @@
 import { ListSearch } from '../components/DbTools.jsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useKept } from '../lib/kept.js'
 import { useArrowTabs } from '../lib/arrowTabs.js'
 import { Link, Navigate } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { ReceiptView } from '../components/Receipt.jsx'
 import { Grip, moveItem, useDragSort } from '../components/DragSort.jsx'
 import { FinancePinGate, FinancePinSettings } from '../components/FinancePin.jsx'
 import { safeUrl } from '../lib/safeUrl.js'
+import BudgetSlide from '../components/BudgetSlide.jsx'
 
 /* The tabs, a glass capsule like the Database's (Alex, 10 Oct): Overview, Invoices (back in Finance, out
    of the side menu), Transactions, Team, then the year and Settings on their own at the end. Recurring
@@ -45,6 +46,8 @@ function FinancePage({ start }) {
   const me = useCurrentUser()
   const toast = useToast()
   const fin = state.finance
+  const [budgetOf, setBudgetOf] = useState('') // Projects: the project whose budget has slid in
+  const closeBudget = useCallback(() => setBudgetOf(''), [])
   const tabsRow = useRef(null) // ← / → step through the tabs on a computer (Alex, 27 Oct)
   // the tabs' row and the Overview's four tiles stay at the top while the rest scrolls under them (Alex, 29 Oct), on a
   // computer: once their place has scrolled away they sit on a glass band (.stuck)
@@ -623,7 +626,8 @@ function FinancePage({ start }) {
               <span data-l="To collect">{tot('toCollect') ? money(tot('toCollect'), cur) : ''}</span><span data-l="To pay" className="over">{tot('toPay') ? money(tot('toPay'), cur) : ''}</span>
             </div>
             {!list.length ? <Empty title="Nothing here">{prOpen ? 'Every project of this year is settled both ways.' : 'No project has its shoot day in this year.'}</Empty> : list.map((r) => (
-              <Link key={r.p.id} to={`/p/${r.p.id}/budget`} className="fp-row" style={{ '--pc': r.p.color }}>
+              <Link key={r.p.id} to={`/p/${r.p.id}/budget`} className="fp-row" style={{ '--pc': r.p.color }}
+                onClick={(e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setBudgetOf(r.p.id) }}>
                 <span className="fp-name"><strong>{r.p.title}</strong><span className="muted small">{[r.date ? fmtDate(r.date) : ''].filter(Boolean).join(' · ')}</span></span>
                 <span data-l="Fee">{r.fee ? money(r.fee, cur) : ''}</span>
                 <span data-l="Costs">{r.costs ? money(r.costs, cur) : ''}</span>
@@ -636,6 +640,8 @@ function FinancePage({ start }) {
                 <span data-l="To pay" className="over">{r.toPay ? money(r.toPay, cur) : ''}</span>
               </Link>
             ))}
+            {/* a project's budget slides in over the list and its × leaves one where one was (Alex, 24 Dec) */}
+            {budgetOf && <BudgetSlide key={budgetOf} id={budgetOf} onClosed={closeBudget} />}
           </div>
         )
       })()}

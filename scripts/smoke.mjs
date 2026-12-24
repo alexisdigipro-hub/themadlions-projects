@@ -331,6 +331,33 @@ async function guarded() {
       await w.pg.locator('.est-preview').getByRole('button', { name: 'Classic', exact: true }).click()
       await w.pg.getByLabel('Show amounts').uncheck()
       ok('an amount shows beside a total price, not added to it, and can be hidden', off && on && /3,600\.00/.test(total) && !/3,900/.test(total) && await until(async () => !/300/.test(await lines()), 3000), `${on} ${total}`); return w },
+    async 'a budget slides over Finance'() {
+      for (const phone of [false, true]) {
+        const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/slide-${n}-${on}.png` }) }
+        w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, cap: 3000 } } })
+        // enough projects to scroll the list
+        for (let k = 2; k < 26; k++) w.db.put('projects', { id: `p${k}`, data: { ...d, id: `p${k}`, title: `Film ${k}`, startDate: `2026-11-${String(k).padStart(2, '0')}` } })
+        await w.pg.goto(BASE + '#/finance'); await w.pg.locator('.finance .fin-head, .finance .db-top').first().waitFor({ timeout: 20000 }); await w.pg.locator('.finance').getByText('Projects', { exact: true }).first().click()
+        const place = () => w.pg.evaluate(() => `${window.location.hash} ${Math.round(Math.max(window.scrollY, document.querySelector('.shell > .content')?.scrollTop || 0))} ${document.querySelectorAll('.fp-row').length}`)
+        const row = w.pg.locator('.fp-row', { hasText: 'Film 12' }); await shot('list'); await row.scrollIntoViewIfNeeded({ timeout: 5000 }); await w.pg.waitForTimeout(500)
+        const was = await place()
+        await row.click(); await w.pg.locator('.budget-slide .budget-table tbody tr').first().waitFor({ timeout: 15000 }); await w.pg.waitForTimeout(600)
+        const vw = phone ? 390 : 1440; let box; await until(async () => { box = await w.pg.locator('.budget-slide').boundingBox(); return box.x + box.width <= vw + 1 }) // the slide has come to rest
+        ok(`${on}: a project in Finance slides in its budget, on the screen`, await w.pg.locator('.budget-slide .budget-table tbody tr').count() === 4 && box.x >= 0 && box.x + box.width <= vw + 1 && !(await w.pg.$('.proj-top, .project-head')), JSON.stringify(box))
+        await shot('open')
+        await w.pg.locator('.budget-slide .b-dots').last().click(); await w.pg.waitForTimeout(300); await shot('menu')
+        const cut = await w.pg.evaluate(() => [...document.querySelectorAll('.b-menu .ov-menu-row')].filter((x) => { const r = x.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !x.contains(at) }).length)
+        ok(`${on}: the last line's menu is seen whole`, cut === 0, `${cut} rows cut`)
+        await w.pg.locator('.b-menu').getByText('Edit').click(); await w.pg.getByLabel('Notes').fill('from Finance'); await w.pg.waitForTimeout(500); await shot('line')
+        await w.pg.getByRole('button', { name: 'Save line' }).click()
+        ok(`${on}: a line changed there is saved`, await until(() => w.db.t.projects.get('p12').data.budget.lines.some((l) => l.notes === 'from Finance')))
+        await w.pg.locator('.budget-slide > .modal-head').getByRole('button', { name: 'Close' }).click()
+        ok(`${on}: its × leaves Finance as it was`, await until(async () => !(await w.pg.$('.budget-slide')), 3000) && await place() === was, `${was} / ${await place()}`)
+        await shot('closed')
+        if (w.db.page.length) ok(`${on}: no error on the page`, false, w.db.page[0])
+        if (phone) return w
+        await w.ctx.close()
+      } },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       await w.pg.locator('.b-amt').first().waitFor({ timeout: 15000 })
