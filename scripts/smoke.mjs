@@ -265,6 +265,17 @@ async function guarded() {
       await w.pg.waitForTimeout(200); const off = !/300/.test(await lines()); await w.pg.getByLabel('Show amounts').check()
       const on = await until(async () => /300\.00/.test(await lines()), 3000), total = await w.pg.innerText('.est-preview .est-totals')
       if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/est.png` })
+      // the PDF beside the page, in each of its four looks
+      const pdf = {}
+      await w.pg.locator('.est-preview').getByRole('button', { name: 'PDF', exact: true }).click()
+      for (const k of ['Classic', 'Poster', 'Magazine', 'Cards']) {
+        const was = await w.pg.locator('.est-pdf-pages img').first().getAttribute('src', { timeout: 500 }).catch(() => '')
+        await w.pg.locator('.est-preview').getByRole('button', { name: k, exact: true }).click()
+        await until(async () => { pdf[k] = await w.pg.locator('.est-pdf-pages img').first().getAttribute('src', { timeout: 500 }).catch(() => ''); return pdf[k] && pdf[k] !== was }, 14000)
+        if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/pdf-${k}.png` })
+      }
+      ok('the estimate has four PDF looks', new Set(Object.values(pdf).filter(Boolean)).size === 4, Object.entries(pdf).map(([k, v]) => `${k} ${v?.length}`).join())
+      await w.pg.locator('.est-preview').getByRole('button', { name: 'Page', exact: true }).click()
       await w.pg.getByLabel('Show amounts').uncheck()
       ok('an amount shows beside a total price, not added to it, and can be hidden', off && on && /3,600\.00/.test(total) && !/3,900/.test(total) && await until(async () => !/300/.test(await lines()), 3000), `${on} ${total}`); return w },
     async 'budget on a phone'() {

@@ -17,6 +17,7 @@
 
 import { amount, lineAmount, showGroupSum, showLineAmount, upper } from './estimate.js'
 import { fontFamily, lookOf, mix } from './estimateLook.js'
+import { renderStyle } from './estimatePdfStyles.js'
 
 const PAGE_W = 595.28 // A4 in points
 const PAGE_H = 841.89
@@ -387,11 +388,19 @@ export function buildPdf(pages, size = { width: PAGE_W, height: PAGE_H }) {
   return out
 }
 
+/* The pages in the look the estimate has (look.pdf): the classic one here, or Poster, Magazine, Cards. Also what the
+   editor's preview shows, so what is seen there is the file itself. */
+export async function estimatePages(d, t, groups, cur) {
+  const style = lookOf(d).pdf
+  if (['poster', 'magazine', 'cards'].includes(style)) return renderStyle(style, d, t, groups, cur)
+  try { await document.fonts.ready } catch { /* draw with whatever is loaded */ }
+  return renderPages(d, t, groups, cur)
+}
+
 /* Draws the estimate, turns each page into a PDF page, and saves it — no print dialog, no
    server round trip, no library to fetch. */
 export async function downloadEstimatePdf(d, t, groups, cur, filename) {
-  try { await document.fonts.ready } catch { /* draw with whatever is loaded */ }
-  const canvasPages = renderPages(d, t, groups, cur)
+  const canvasPages = await estimatePages(d, t, groups, cur)
   const pages = []
   for (const p of canvasPages) pages.push({ bytes: await canvasToJpegBytes(p.canvas), width: p.width, height: p.height })
   const bytes = buildPdf(pages)

@@ -12,6 +12,7 @@ export const LOOK_DEFAULT = {
   logo: true, logoImg: '', logoSize: 100, company: true,
   kicker: 'Cost estimation', covers: 'What it covers', subtotals: true,
   excludedTitle: 'Not included in the price',
+  pdf: 'classic', // the PDF's look: classic, poster, magazine, cards (lib/estimatePdfStyles.js)
   frame: false, // the box around the page (Alex, 20 Oct: off, so more text fits side to side)
 }
 

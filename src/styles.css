@@ -10440,3 +10440,8 @@ html[data-theme] body .mail-form { display: flex; flex-direction: column; gap: 1
 /* the payment terms too (Alex, 24 Dec): each line starts at the left edge and may run to the right one */
 .pub.dlv.dlv-estimate .dlv-say .dlv-note.est-terms { max-width: none; margin-left: 0; margin-right: 0; text-align: justify; }
 @media (max-width: 520px) { .pub.dlv.dlv-estimate .dlv-say .dlv-note.est-terms { text-align: left; } }
+
+/* the estimate's PDF in the preview: its real pages, one under the other */
+.est-pdf-pages { display: grid; gap: 14px; }
+.est-pdf-pages img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.est-preview-head { flex-wrap: wrap; }
