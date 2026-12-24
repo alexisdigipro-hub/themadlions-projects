@@ -409,7 +409,7 @@ async function guarded() {
       ok(`Not now takes the question away ${on}`, await until(async () => await asks.count() === 1) && calls.join() === 'reminder_later', calls.join())
       await north.getByRole('button', { name: 'See and send' }).click()
       const body = await w.pg.frameLocator('.deliv-email-frame').locator('body').textContent(); await shot('mail')
-      ok(`the email is seen first, the second one's words ${on}`, /Επανέρχομαι/.test(body) && !mails.length, body.slice(0, 200))
+      ok(`the email is seen first, the second one's words ${on}`, /Σε συνέχεια/.test(body) && !mails.length, body.slice(0, 200))
       await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
       ok(`and it leaves once, to the client's finance people with me in Cc ${on}`, await until(async () => await asks.count() === 0) && mails.length === 1 && mails[0].to.join() === 'pay@north.gr,boss@north.gr' && mails[0].cc.join() === 'me@tml.gr' && mails[0].copyMe === false && calls.slice(1).join() === 'reminder_again,reminder_again_done', JSON.stringify([calls, mails.map((m) => [m.to, m.cc, m.copyMe])]))
       if (!phone) { ok('no page error in the question', !w.db.page.length, w.db.page.join()); await w.ctx.close() } else return w } },
