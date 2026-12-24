@@ -481,15 +481,20 @@ async function guarded() {
       ok('a document ends where the side menu ends', await until(async () => await ends() === 0, 3000), `${await ends()} px`)
       await until(() => w.db.p().docs?.length === 1)
       await w.pg.locator('.xd-page').click(); await w.pg.keyboard.type('Harbour'); await w.pg.locator('.act', { hasText: 'Save' }).click()
-      ok('pCloud: what is written is saved', await until(() => files.size > 1 && w.db.p().docs?.[0]?.fileid === 901), JSON.stringify(w.db.p().docs))
-      const first = files.get(901)
+      ok('pCloud: what is written is saved', await until(() => w.db.p().docs?.[0]?.fileid > 900), JSON.stringify(w.db.p().docs))
+      const first = files.get(w.db.p().docs[0].fileid)
       ok('pCloud: a new spreadsheet opens at once', await make('New spreadsheet') && !await w.pg.locator('.office-error').isVisible())
       ok('pCloud: a file from the computer opens at once', await make('', { name: 'Brief.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: first }) && await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent())))
       ok('pCloud: nothing was refused', refused === 0, `${refused}`)
       await until(() => w.db.p().docs?.length === 3)
-      const one = w.db.p().docs[0].id; raws = 0
-      await w.pg.reload(); await w.pg.evaluate((id) => { window.location.hash = `#/office/p1/${id}` }, one)
-      ok('pCloud: and it is read from there after a reload', await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent().catch(() => ''))) && raws > 0, `${raws}`); return w },
+      // saved from another computer meanwhile: the copy this one kept still points at the version that is gone
+      const one = w.db.p().docs[0].id, harbour = async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent({ timeout: 300 }).catch(() => ''))
+      await w.pg.evaluate((id) => { window.location.hash = `#/office/p1/${id}` }, one); await until(harbour); await w.pg.waitForTimeout(5600) // the copy is kept 5 s after the last change
+      files.set(950, first)
+      w.db.put('projects', { id: 'p1', data: { ...w.db.p(), docs: w.db.p().docs.map((d) => (d.id === one ? { ...d, fileid: 950, updatedAt: new Date(Date.now() + 60000).toISOString() } : d)) } })
+      await w.ctx.route('**/rpc/bootstrap', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.fallback() }) // the server answers after the kept copy shows
+      raws = 0; await w.pg.reload()
+      ok('pCloud: after a reload the newest version opens, whatever this device had kept', await until(harbour, 20000) && raws > 0, `${raws} read, ${refused} refused, ${await w.pg.locator('.office-error').textContent({ timeout: 300 }).catch(() => 'no error shown')}`); return w },
     async 'contacts'() {
       const w = await world(), book = w.db.t.address_book
       for (let i = 0; i < 2099; i++) { const id = `k${String(i).padStart(4, '0')}`; w.db.put('address_book', { id, data: { id, name: `${['Άγγελος', 'Mira', 'Leo'][i % 3]} ${i}`, phone: `69${10000000 + i}`, company: ['Gaffer', 'Artist', ''][i % 3], ...(i === 7 ? { notes: 'Οδηγεί φορτηγό' } : {}) } }) }
