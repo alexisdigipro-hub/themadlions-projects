@@ -75,6 +75,8 @@ export function DeckEditor() {
   const { pid } = useParams()
   const { state, updateProject, update } = useStore()
   const user = useCurrentUser()
+  const mobile = useIsMobile()
+  const [slot, setSlot] = useState(null) // the deck's own buttons, in the top row
   const raw = state.projects.find((p) => p.id === pid)
   if (!raw || !canAccessProject(user, pid)) return <Navigate to="/office/decks" replace />
   const project = hydrateProject(raw, state.library)
@@ -85,6 +87,19 @@ export function DeckEditor() {
     canEdit: (key) => can(user, key, 'edit') && (!project.frozen || user?.role === 'admin'),
     library: state.library,
     editLibrary: (fn) => update((s) => { fn(s.library); return s }),
+  }
+  if (!mobile) {
+    return (
+      <div className="office-editor deck-studio">
+        <div className="office-editor-head">
+          <Link to={can(user, 'files') ? '/office?k=deck' : '/office/decks'} className="decks-back" aria-label="Back to Presentations" title="Presentations">‹</Link>
+          <span className="office-editor-title"><strong>{project.title}</strong><small>Presentation</small></span>
+          <Link to={`/p/${project.id}`} className="act" title="Open project">Open project</Link>
+          <span className="deck-slot" ref={setSlot} />
+        </div>
+        <div className="office-frame deck-frame"><Presentation ctx={ctx} studio slot={slot} /></div>
+      </div>
+    )
   }
   return (
     <div className="decks-page deck-editor-page">
