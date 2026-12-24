@@ -73,7 +73,7 @@ async function world({ phone = false, who = {}, sql = false } = {}) {
     if (u.pathname.startsWith('/auth/v1/user')) return json(user)
     if (u.pathname.startsWith('/auth/')) return json(session)
     if (u.pathname.endsWith('/rpc/bootstrap')) return json({ ...member, ...who })
-    if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }])
+    if (u.pathname.endsWith('/rpc/team_members')) return json([{ ...member, ...who }, ...(db.team || [])])
     const fn = u.pathname.split('/rpc/')[1]
     if (fns[fn]) return json(Number(u.searchParams.get('offset') || 0) > 0 ? [] : fns[fn](q.postDataJSON() || {}))
     if (u.pathname.endsWith('/address_book') && m === 'GET') { const off = Number(u.searchParams.get('offset') || 0); return json([...t.address_book.values()].slice(off, off + 1000)) }
@@ -405,6 +405,34 @@ async function guarded() {
         ok(`${on}: a payment taken back is owed again`, await until(async () => /to come/.test(await card()) && txs().filter((x) => x.status === 'paid').length === 2), await card())
         const wide = await w.pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         ok(`${on}: nothing wider than the screen`, wide <= 1 && !w.db.page.length, `${wide} ${w.db.page[0] || ''}`)
+        if (phone) return w
+        await w.ctx.close()
+      } },
+    async 'the usual profit and the usual team'() {
+      for (const phone of [false, true]) {
+        const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/usual-${n}-${on}.png` }) }
+        w.db.put('library', { id: 'c2', kind: 'contact', data: { kind: 'crew', name: 'Zoe Hart', role: 'Assistant', dept: 'Production' } })
+        w.db.put('projects', { id: 'p1', data: { ...d, startDate: '2026-12-20', budget: { ...d.budget, cap: 2500, lines: [line('l0', 'Camera Operator', { vendor: 'Mia Stone', estimate: 830 })] } } })
+        w.db.team = [{ ...member, user_id: '33333333-3333-4333-8333-333333333333', name: 'Ivo Reed', email: 'ivo@example.com', role: 'member' }]
+        // eight films, Ivo of the team on three: Leo on all (one at another price), Zoe on four, Mia on all but here already, Tom on eight but nowhere in the hub
+        for (let k = 1; k < 9; k++) {
+          const l = (n, who, job, e) => line(`${k}${n}`, job, { vendor: who, category: job, estimate: e })
+          w.db.put('projects', { id: `q${k}`, data: { ...d, id: `q${k}`, title: `Film ${k}`, startDate: `2026-10-0${k}`, budget: { ...d.budget, cap: 2400, lines: [l(1, 'Leo Martin', 'Gaffer', k === 8 ? 300 : 200), l(2, 'Mia Stone', 'Camera Operator', 500), l(3, 'Tom', 'Extras', 260), ...(k < 5 ? [l(4, 'Zoe Hart', 'Assistant', 75)] : []), ...(k < 4 ? [{ ...l(5, 'Ivo Reed', 'Focus Puller', 0), memberId: w.db.team[0].user_id, estimate: 5 }] : [])] } } })
+        }
+        await w.pg.goto(`${BASE}#/p/p1/budget`); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1200)
+        const u = (await w.pg.locator('.bc-usual').innerText()).replace(/\s+/g, ' ')
+        // costs 960 to 1,060 of 2,400: 56.9% in the middle
+        ok(`${on}: what stays here against what usually does`, /You keep 67% here, usually 57% 8 videos of about €2,500/.test(u), u); await shot('profit')
+        await w.pg.getByLabel('Usual team').click(); const win = w.pg.locator('.modal', { hasText: 'Usual team' }); await win.waitFor(); await w.pg.waitForTimeout(400); await shot('team')
+        const rows = (await win.locator('.ut-row').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()), ticks = await win.locator('.ut-row.on').count()
+        ok(`${on}: the usual people with their usual job and amount`, rows.join('|') === 'Leo Martin Gaffer · on 8 of your last 8 videos €200|Zoe Hart Assistant · on 4 of your last 8 videos €75|Ivo Reed Focus Puller · on 3 of your last 8 videos €5' && ticks === 1, `${ticks} ${rows.join('|')}`)
+        await win.locator('.ut-row').nth(1).click(); await win.locator('.ut-row').nth(2).click(); await win.getByRole('button', { name: 'Add 3 people · €280' }).click()
+        ok(`${on}: added together, in the budget and in the crew, once`, await until(() => { const p = w.db.p(); return p.budget.lines.map((l) => `${l.vendor} ${l.estimate}`).slice(1).join() === 'Leo Martin 200,Zoe Hart 75,Ivo Reed 5' && p.budget.lines.slice(1).every((l) => p.contacts.filter((c) => c.libraryId && (l.memberId ? c.memberId === l.memberId : c.id === l.contactId)).length === 1) }), JSON.stringify(w.db.p().budget.lines))
+        ok(`${on}: a teammate gets it in their My Finance`, await until(() => [...w.db.t.worklog.values()].some((r) => { const j = r.data || r; return j.projectId === 'p1' && j.amount === 5 && j.date === '2026-12-20' && j.status === 'pending' })), JSON.stringify([...w.db.t.worklog.values()].filter((r) => (r.data || r).projectId === 'p1')))
+        await win.waitFor({ state: 'detached' }); await w.pg.waitForTimeout(400); await shot('added')
+        await w.pg.getByLabel('Usual team').click(); ok(`${on}: whoever is in is not offered again`, await until(async () => /Nobody to add/.test(await win.innerText().catch(() => ''))))
+        const wide = await w.pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        ok(`${on}: the usual fits the screen`, wide <= 1 && !w.db.page.length, `${wide} ${w.db.page[0] || ''}`)
         if (phone) return w
         await w.ctx.close()
       } },

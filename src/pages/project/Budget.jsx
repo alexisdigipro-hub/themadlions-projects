@@ -13,6 +13,7 @@ import { claimOf, lineBalance, lineEstimate, lineTotal, lineVat, linePaid, budge
 import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
+import UsualTeam, { UsualProfit } from '../../components/UsualTeam.jsx'
 import ClientPay from '../../components/ClientPay.jsx'
 import { ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
 
@@ -23,6 +24,7 @@ const B_I = {
   more: <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>,
   line: ic(<><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>),
   receipt: ic(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>),
+  team: ic(<><circle cx="9" cy="8" r="3.2" /><path d="M3 19c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6" /><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M17.5 13.8c2.1.7 3.5 2.6 3.5 5.2" /></>),
   edit: ic(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></>),
   undo: ic(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></>),
   trash: ic(<><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>),
@@ -99,6 +101,7 @@ function BudgetCard({ project, cap, total, toPay, toConfirm, editable, onCap }) 
         </div>
       ) : null}
       <ClientPay project={project} />
+      {cap ? <UsualProfit project={project} cap={cap} total={total} /> : null}
     </section>
   )
 }
@@ -198,6 +201,7 @@ function BudgetPage({ slotOver }) {
   const [pay, setPay] = useState(null) // line
   const [addReceipt, setAddReceipt] = useState(false)
   const [viewReceipt, setViewReceipt] = useState(null)
+  const [usual, setUsual] = useState(false)
   const [menu, setMenu] = useState('') // 'add' or a line's id: the small menus of the + and of each line's ⋯ (Alex, 8 Dec)
   const [armed, setArmed] = useState('') // Unpay and Delete ask for a second tap inside the menu
   // lines ticked for one payment together; only lines with money still owed can be ticked
@@ -394,8 +398,9 @@ function BudgetPage({ slotOver }) {
       {canAdd && (
         <DbBar slot={slot} className="no-print">
           <div className="toolbar-actions">
-            {/* two round buttons (Alex, 8 Dec): + adds a line, the receipt adds a receipt */}
+            {/* round buttons (Alex, 8 Dec): + adds a line, the people add the usual team, the receipt adds a receipt */}
             <button type="button" className="ov-round b-plus" onClick={() => setDraft({ ...emptyLine(), kind: 'crew', category: '' })} aria-label="Add line" title="Add line">{B_I.plus}</button>
+            {admin && editable && <button type="button" className="ov-round b-plus" onClick={() => setUsual(true)} aria-label="Usual team" title="Usual team">{B_I.team}</button>}
             <button type="button" className="ov-round b-plus b-rcpt" onClick={() => setAddReceipt(true)} aria-label="Add receipt" title="Add receipt">{B_I.receipt}</button>
           </div>
         </DbBar>
@@ -517,6 +522,7 @@ function BudgetPage({ slotOver }) {
         </div>
       )}
 
+      {usual && <UsualTeam project={project} newLine={emptyLine} onClose={() => setUsual(false)} />}
       {addReceipt && <ReceiptModal project={project} groups={BUDGET_GROUPS} onClose={() => setAddReceipt(false)} />}
       {viewReceipt && <ReceiptView receipt={viewReceipt} onClose={() => setViewReceipt(null)} />}
       {pay && <PaymentModal project={project} line={budget.lines.find((l) => l.id === pay.id) || pay} onClose={() => setPay(null)} />}

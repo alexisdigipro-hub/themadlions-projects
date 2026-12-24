@@ -145,3 +145,50 @@ export function budgetMissing(project, free = []) {
     ...(project.category === 'Music Video' ? USUAL.filter(([, , re]) => !re.test(text)).map(([key, label]) => ({ key, label })) : []),
   ].filter((m) => !skip.includes(m.key))
 }
+
+/* The profit a project usually leaves (Alex, 24 Dec 2026): his other projects of the same kind, shot already, whose
+   budget is within a quarter of this one's. mid is the middle one, lo to hi the middle half; under five say nothing. */
+export function usualProfit(project, projects, day = today()) {
+  const cap = Number(project.budget?.cap) || 0
+  if (!cap) return null
+  const kept = (projects || []).flatMap((p) => {
+    const c = Number(p.budget?.cap) || 0
+    if (p.id === project.id || p.category !== project.category || !p.startDate || p.startDate > day || Math.abs(c - cap) > cap / 4) return []
+    const cost = (p.budget.lines || []).reduce((a, l) => a + lineTotal(l), 0)
+    return cost > 0 ? [((c - cost) / c) * 100] : []
+  }).sort((a, b) => a - b)
+  if (kept.length < 5) return null
+  const at = (q) => { const i = (kept.length - 1) * q, k = Math.floor(i); return Math.round(kept[k] + ((kept[k + 1] ?? kept[k]) - kept[k]) * (i - k)) }
+  return { n: kept.length, lo: at(0.25), mid: at(0.5), hi: at(0.75) }
+}
+
+/* The people he works with most (Alex, 24 Dec 2026), from the last 20 budgets of the same kind of project: whoever was
+   paid on three or more, with the job and the amount they had most often (the newest on a tie). Ticked from six up.
+   A teammate must be active and not an administrator, anyone else must be in the project or in the library. */
+export function usualTeam(project, state, day = today()) {
+  const last = (state.projects || []).filter((p) => p.id !== project.id && p.category === project.category && p.startDate && p.startDate <= day && p.budget?.lines?.some((l) => lineEstimate(l) > 0))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate)).slice(0, 20)
+  const users = (state.users || []).filter((u) => u.active !== false)
+  const same = (x) => plain(x).replace(/\s+/g, ' ').trim()
+  const seen = new Map()
+  for (const p of last) for (const l of p.budget.lines) {
+    if (!(lineEstimate(l) > 0) || l.reimburse || l.locationId) continue
+    const name = payeeOf(l), key = l.memberId || same(name)
+    if (!key) continue
+    const e = seen.get(key) || { key, name, memberId: l.memberId || '', on: new Set(), lines: [] }
+    e.on.add(p.id); e.lines.push(l); seen.set(key, e)
+  }
+  const most = (list, of) => { const n = new Map(); list.forEach((x) => n.set(of(x), (n.get(of(x)) || 0) + 1)); const top = Math.max(...n.values()); return list.filter((x) => n.get(of(x)) === top)[0] }
+  const here = new Set((project.budget?.lines || []).flatMap((l) => [l.memberId, same(payeeOf(l))]).filter(Boolean))
+  const people = [...seen.values()].filter((e) => e.on.size >= 3).flatMap((e) => {
+    const user = e.memberId ? users.find((u) => u.id === e.memberId && u.role !== 'admin') : null
+    const contact = e.memberId ? null : (project.contacts || []).find((c) => same(c.name) === e.key)
+    const lib = e.memberId || contact ? null : (state.library?.contacts || []).find((c) => ['crew', 'cast'].includes(c.kind) && same(c.name) === e.key)
+    const name = (user || contact || lib)?.name
+    if (!name || here.has(e.key) || here.has(same(name))) return []
+    const job = most(e.lines, (l) => same(l.category))
+    const usual = most(e.lines.filter((l) => same(l.category) === same(job.category)), (l) => lineEstimate(l))
+    return [{ key: e.key, name, user, contact, lib, category: String(job.category || '').replace(/\s+/g, ' ').trim(), amount: lineEstimate(usual), vatPct: usual.vatPct ?? '', n: e.on.size, usual: e.on.size >= 6 }]
+  }).sort((a, b) => b.n - a.n)
+  return { of: last.length, people }
+}

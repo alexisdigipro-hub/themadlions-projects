@@ -6,6 +6,12 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: the usual profit and the usual team, in a project's Budget)
+- Alex saw both as pictures and said to make them. components/UsualTeam.jsx, the rules in lib/budget.js, administrators only.
+- **Usual** (usualProfit), under the client's line: the share that stays here against the middle one of his other projects of the same category, shot already, with a budget within a quarter of this one's; the pale band is the middle half, amber when this one is under it. Nothing is said under five such projects.
+- **Usual team** (usualTeam), the people button beside the + : from the last 20 budgets of the same category, whoever was paid on three or more, with the job and the amount they had most often; ticked from six up. Whoever is in the budget is left out, administrators too. Each becomes a line as if made by hand (a teammate gets it in My Finance, one from the library joins the project's crew).
+- No SQL. smoke 'the usual profit and the usual team'.
+
 ## Where we stopped (24 Dec 2026: the song player from edge to edge)
 - Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
 - What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
@@ -16,7 +22,6 @@ Read this first when continuing the work in a new conversation.
 - "No amount yet" under the lines (budgetMissing in lib/budget.js): a line with no amount (administrators' own aside), and on a Music Video no food, transport or location. A pill opens the line, its × keeps budget.skip. Never on a Delivered project.
 - hubcmd.budget was right: Finance's tick beside an amount is the button "Mark as collected", the amount is still to collect.
 - No SQL. smoke "a budget's costs, profit and client".
-- Waiting for Alex's word, shown to him as pictures only: the profit against his usual on videos of about the same budget, and Usual team (the people he works with most, added in one go).
 
 ## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
 - Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.
