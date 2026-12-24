@@ -358,6 +358,19 @@ async function guarded() {
         if (phone) return w
         await w.ctx.close()
       } },
+    async 'documents'() {
+      const w = await world()
+      const doc = (id, name, type) => ({ id, name, type, path: 'x', size: 9000, createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:00Z', updatedByName: 'Nina Rossi' })
+      w.db.put('projects', { id: 'p1', data: { ...w.db.p(), docs: [doc('d1', 'Statement', 'docx'), doc('d2', 'Schedule', 'xlsx')], deck: { slides: [{ id: 's1' }] } } })
+      await w.pg.goto(`${BASE}#/office`); await w.pg.locator('.docs-tile').first().waitFor({ timeout: 20000 })
+      const n = () => w.pg.locator('.docs-tile').count()
+      ok('documents, spreadsheets and presentations on one page', await n() === 3, String(await n()))
+      await w.pg.getByRole('button', { name: /^Spreadsheets/ }).click()
+      ok('and one kind at a time', await until(async () => await n() === 1 && await w.pg.getByText('Schedule', { exact: true }).isVisible()), String(await n()))
+      await w.pg.locator('.docs-tile').hover(); await w.pg.locator('.docs-del').click()
+      ok('the bin asks first', w.db.p().docs.length === 2)
+      await w.pg.locator('.docs-del').click()
+      ok('and then deletes that one', await until(() => w.db.p().docs.map((d) => d.id).join() === 'd1'), w.db.p().docs.map((d) => d.id).join()); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       await w.pg.locator('.b-amt').first().waitFor({ timeout: 15000 })

@@ -6,6 +6,13 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: Documents in the hub's look)
+- Alex, on Office > Documents: "this needs freshening up, with the theme we have, and in general". Office.jsx's Library is laid out like Tasks and Notes beside it (.rem-app): kinds (All files, Documents, Spreadsheets, Presentations) and the projects that hold something at the left, with counts; tiles with a small drawn page (Paper) at the right. Nothing made yet: the four ways to start fill the page. Ink, its shades and the accent only: Word's blue, Excel's green and the orange are gone.
+- The project menu that ran out of the screen's right edge at 1440 px is gone with the old filter row; the address keeps the choice (/office?k=xlsx&p=<project>).
+- Presentations stand among the documents on a computer: /office/decks goes to /office?k=deck. A phone (no Documents there since 8 Dec) and whoever lacks Files keep the old page. A deck has no date of its own, so decks come after the documents.
+- A sheet's chosen cell was squashed to 14 px: its class `act` was also the round buttons'; it is `xs-cur` now.
+- The editor's head has the round back, Download and Save as Act. smoke 'documents' covers the kinds and the bin. No SQL. The live hub held no document and no presentation that day.
+
 ## Where we stopped (24 Dec 2026: ready commands for Claude)
 - Alex: "map the hub, and whatever else helps, for more direct communication, access and management" from his Claude project. **supabase/hub_commands.sql, applied by Claude 24 Dec, nothing for Alex to run**: functions in a schema of their own, `hubcmd`, called through the Supabase connector (`select hubcmd.help()`). The app does not use them; no member, visitor or share link can call them.
 - Reading: brief, find, project, projects, budget, owed, invoices, client, events, tasks. Changing: task_add, task_set, event_add, project_new, project_set, contact_add, pay, invoice_new, invoice_set. A changing one only previews until p_go => true; each write is in the activity log as "<admin> · Claude". None deletes, none sends an email. Money, email and deletions always wait for Alex's yes.

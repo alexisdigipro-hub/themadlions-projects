@@ -156,12 +156,12 @@ export function mountSheet(root, book, { onChange, readOnly = false } = {}) {
     markSelection()
   }
   function markSelection() {
-    table.querySelectorAll('.sel, .act').forEach((x) => x.classList.remove('sel', 'act'))
+    table.querySelectorAll('.sel, .xs-cur').forEach((x) => x.classList.remove('sel', 'xs-cur'))
     table.querySelectorAll('.hsel').forEach((x) => x.classList.remove('hsel'))
     const [r1, r2] = [Math.min(sel.r, sel.r2), Math.max(sel.r, sel.r2)]
     const [c1, c2] = [Math.min(sel.c, sel.c2), Math.max(sel.c, sel.c2)]
     for (let r = r1; r <= r2 && r < rows; r++) for (let c = c1; c <= c2 && c < cols; c++) cellEls[r][c].classList.add('sel')
-    cellEls[sel.r]?.[sel.c]?.classList.add('act')
+    cellEls[sel.r]?.[sel.c]?.classList.add('xs-cur')
     for (let c = c1; c <= c2; c++) table.querySelector(`th.xs-colh[data-c="${c}"]`)?.classList.add('hsel')
     for (let r = r1; r <= r2; r++) table.querySelector(`th.xs-rowh[data-r="${r}"]`)?.classList.add('hsel')
     const a1 = addr(sel.c, sel.r)
