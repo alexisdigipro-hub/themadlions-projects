@@ -6,6 +6,11 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: a new document opened with "You cannot open this file")
+- Alex: a new document first said "You cannot open this file"; going out and in again opened it. The pcloud function gives a file only once the project's row in the database records it, and the page asked for it before that write was through. The local build has no such check, so the editors' tests missed it.
+- Office.jsx keeps the last 5 files it put up (`fresh`, by pCloud id) and opens those from memory. Same path for New spreadsheet and Open a file. smoke 'a new file with pCloud' answers as the function does and failed on the version before. No SQL, the function is unchanged.
+- Alex: "no reason for the frames to differ so much in height; the same at the bottom at least". The document, the spreadsheet and the presentation end where the side menu ends (last block of styles.css, as Tasks and Notes do); measured 0 px apart at 1100, 1440 and 1920 in three looks, and on a tablet.
+
 ## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
 - Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.
 - **lib/office/tools.js** is the one capsule of tools (`.ot-bar`, line icons, panels `.ot-panel` that hang on the body). docView takes `studio: true` from Office.jsx: Style, text colour, alignment and the table's size open as panels, word count and zoom at the foot. **Notes mount the same docView without `studio` and keep their old bar on purpose.**

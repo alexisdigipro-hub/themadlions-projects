@@ -371,6 +371,50 @@ async function guarded() {
       ok('the bin asks first', w.db.p().docs.length === 2)
       await w.pg.locator('.docs-del').click()
       ok('and then deletes that one', await until(() => w.db.p().docs.map((d) => d.id).join() === 'd1'), w.db.p().docs.map((d) => d.id).join()); return w },
+    // pCloud as the function answers it: a file is given only once the project in the database records it (Alex, 24 Dec: a new document opened with "You cannot open this file")
+    async 'a new file with pCloud'() {
+      const w = await world()
+      const files = new Map(), head = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+      let raws = 0, refused = 0
+      w.db.t.workspaces.get(WS).settings.storage = 'pcloud'
+      await w.ctx.route('**/functions/v1/pcloud', async (route) => {
+        const q = route.request(), json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: head, body: JSON.stringify(o) })
+        if (q.method() === 'OPTIONS') return json({})
+        if (/multipart/.test(q.headers()['content-type'] || '')) {
+          const raw = q.postDataBuffer(), at = raw.indexOf('name="file"'), from = raw.indexOf('\r\n\r\n', at) + 4
+          if (at < 0) return json({ ok: true })
+          const id = 900 + files.size
+          files.set(id, raw.subarray(from, raw.indexOf(`\r\n--${q.headers()['content-type'].split('boundary=')[1]}`, from)))
+          return json({ ok: true, fileid: id })
+        }
+        const b = q.postDataJSON() || {}
+        if (b.action === 'raw') raws++
+        if (!(w.db.p().docs || []).some((d) => d.fileid === b.fileid)) { if (b.action === 'raw') refused++; return json({ error: 'You cannot open this file.' }, 403) }
+        if (b.action === 'raw') return route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: head, body: files.get(b.fileid) })
+        return json({ ok: true })
+      })
+      const make = async (what, pick) => {
+        await w.pg.goto(`${BASE}#/office`); await w.pg.locator('.docs-start').first().waitFor({ timeout: 20000 })
+        if (pick) await w.pg.locator('input[type=file]').first().setInputFiles(pick)
+        else await w.pg.locator('.docs-start', { hasText: what }).click()
+        await w.pg.locator('.modal-foot .btn-primary').click()
+        return until(() => w.pg.locator('.xd-page, .xs-grid').first().isVisible())
+      }
+      const why = async () => (await w.pg.locator('.office-error').textContent().catch(() => '')) || ''
+      ok('pCloud: a new document opens at once', await make('New document') && !await w.pg.locator('.office-error').isVisible(), await w.pg.locator('.office-error').isVisible() ? await why() : '')
+      const ends = () => w.pg.evaluate(() => Math.round(document.querySelector('.shell > .sidebar').getBoundingClientRect().bottom - document.querySelector('.office-editor').lastElementChild.getBoundingClientRect().bottom))
+      ok('a document ends where the side menu ends', await until(async () => await ends() === 0, 3000), `${await ends()} px`)
+      await until(() => w.db.p().docs?.length === 1)
+      await w.pg.locator('.xd-page').click(); await w.pg.keyboard.type('Harbour'); await w.pg.locator('.act', { hasText: 'Save' }).click()
+      ok('pCloud: what is written is saved', await until(() => files.size > 1 && w.db.p().docs?.[0]?.fileid === 901), JSON.stringify(w.db.p().docs))
+      const first = files.get(901)
+      ok('pCloud: a new spreadsheet opens at once', await make('New spreadsheet') && !await w.pg.locator('.office-error').isVisible())
+      ok('pCloud: a file from the computer opens at once', await make('', { name: 'Brief.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: first }) && await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent())))
+      ok('pCloud: nothing was refused', refused === 0, `${refused}`)
+      await until(() => w.db.p().docs?.length === 3)
+      const one = w.db.p().docs[0].id; raws = 0
+      await w.pg.reload(); await w.pg.evaluate((id) => { window.location.hash = `#/office/p1/${id}` }, one)
+      ok('pCloud: and it is read from there after a reload', await until(async () => /Harbour/.test(await w.pg.locator('.xd-page').textContent().catch(() => ''))) && raws > 0, `${raws}`); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       await w.pg.locator('.b-amt').first().waitFor({ timeout: 15000 })
