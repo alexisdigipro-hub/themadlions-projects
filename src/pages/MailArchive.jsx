@@ -39,13 +39,12 @@ async function call(action, body = {}, { raw = false } = {}) {
    the archive, or to a folder seen before, shows at once and is asked again quietly. Any change to mails empties it.
    Two asks for the same thing at the same time are one. Nothing of this is written on the device. */
 const FRESH = 5 * 60 * 1000 // the folders' and the senders' counts are not asked again for this long
-const newKept = (who) => ({ who, lists: new Map(), years: null, senders: new Map(), mails: new Map(), flying: new Map() })
+const newKept = (who) => ({ who, lists: new Map(), years: null, senders: new Map(), mails: new Map(), flying: new Map(), coming: new Map(), turn: 0 })
 let kept = newKept('')
 const keptFor = (who) => { if (kept.who !== who) kept = newKept(who); return kept }
 const hold = (map, key, value, most) => { map.delete(key); map.set(key, value); while (map.size > most) map.delete(map.keys().next().value) }
-const forget = () => { kept = { ...newKept(kept.who), mails: kept.mails } } // the mails themselves never change
-function ask(action, body = {}) {
-  const { flying } = kept
+const forget = () => { kept = { ...newKept(kept.who), mails: kept.mails, coming: kept.coming } } // the mails themselves never change
+function ask(action, body = {}, flying = kept.flying) {
   const key = `${action} ${JSON.stringify(body)}`
   if (!flying.has(key)) {
     const p = call(action, body).finally(() => { if (flying.get(key) === p) flying.delete(key) })
@@ -55,6 +54,23 @@ function ask(action, body = {}) {
 }
 const START = { q: '', year: '', files: false, oldest: false, unread: false, starred: false, threads: false, promos: '', day: '', sort: 'date', from: '', field: 'all', exact: false, since: '', until: '', minSize: 0 }
 const listAsk = (f, email, folder) => ({ ...f, email, folder, offset: 0, limit: PAGE })
+/* a mail, once: the one the pointer rests on, or the next one of the list, is on its way before it is opened */
+const LIGHT = 2e6 // a heavier mail is fetched only when it is opened
+function mailOf(fileid) {
+  const { mails, coming } = kept // a mark or a delete leaves these alone
+  if (mails.has(fileid)) return Promise.resolve(mails.get(fileid))
+  return ask('get', { fileid }, coming).then((m) => { hold(mails, fileid, m, 20); return m })
+}
+/* the same for a list: a folder, a year or a sender under the pointer */
+function listAhead(body) {
+  const key = JSON.stringify(body)
+  const k = kept, turn = k.turn
+  if (k.lists.has(key)) return
+  ask('list', body).then((out) => { if (kept === k && k.turn === turn && !k.lists.has(key)) hold(k.lists, key, { rows: out.rows, total: out.total || 0 }, 24) }).catch(() => {})
+}
+let resting = 0
+const rest = (fn) => { clearTimeout(resting); resting = setTimeout(fn, 90) }
+const unrest = () => clearTimeout(resting)
 const USED = 'tml-ma-used'
 /* the first list fetched before the page is opened, once the hub is idle (Layout.jsx), only on a computer that uses it */
 export function warmArchive(who) {
@@ -116,7 +132,7 @@ function treeOf(counts) {
   }
   return out
 }
-function Tree({ nodes, at, open, onPick, onFold, drop, depth = 0 }) {
+function Tree({ nodes, at, open, onPick, onFold, onRest, drop, depth = 0 }) {
   return nodes.map((n) => (
     <div key={n.key}>
       <div
@@ -127,11 +143,11 @@ function Tree({ nodes, at, open, onPick, onFold, drop, depth = 0 }) {
         onDrop={(e) => { e.preventDefault(); drop?.hover(''); if (drop?.can(n)) drop.put(n) }}
       >
         {n.kids.length ? <button type="button" className={`ma-chev ${open.has(n.key) ? 'open' : ''}`} aria-label={n.name} onClick={() => onFold(n.key)}>›</button> : <span className="ma-chev" />}
-        <button type="button" className="rem-row-pick" onClick={() => onPick(n.key)}>
+        <button type="button" className="rem-row-pick" onClick={() => onPick(n.key)} onMouseEnter={() => onRest(n.key)} onMouseLeave={unrest}>
           <span className="grow">{n.name}</span><span className="rem-count">{(open.has(n.key) || !n.kids.length ? n.own : n.all).toLocaleString('en-GB')}</span>
         </button>
       </div>
-      {n.kids.length > 0 && open.has(n.key) && <Tree nodes={n.kids} at={at} open={open} onPick={onPick} onFold={onFold} drop={drop} depth={depth + 1} />}
+      {n.kids.length > 0 && open.has(n.key) && <Tree nodes={n.kids} at={at} open={open} onPick={onPick} onFold={onFold} onRest={onRest} drop={drop} depth={depth + 1} />}
     </div>
   ))
 }
@@ -226,8 +242,7 @@ function Reader({ row, onGone, onClose, onMark, onMove }) {
     const had = kept.mails.get(row.pc_fileid)
     setMail(had || null); setErr(''); setImages(false); setSure(0)
     if (had) return undefined
-    const { mails } = kept
-    call('get', { fileid: row.pc_fileid }).then((m) => { hold(mails, row.pc_fileid, m, 8); if (live) setMail(m) }).catch((e) => live && setErr(e.message))
+    mailOf(row.pc_fileid).then((m) => live && setMail(m)).catch((e) => live && setErr(e.message))
     return () => { live = false }
   }, [row.pc_fileid])
   const [pdf, setPdf] = useState(null) // { url, name, blob }
@@ -572,6 +587,8 @@ const Row = memo(function Row({ r, open, picked, selecting, mobile, act }) {
       onMouseDown={(e) => { if (e.shiftKey) e.preventDefault() }}
       onClick={(e) => act.tap(r, e)}
       onContextMenu={(e) => act.rowMenu(r, e)}
+      onMouseEnter={() => { if (!mobile && r.size < LIGHT) rest(() => mailOf(r.pc_fileid).catch(() => {})) }}
+      onMouseLeave={unrest}
     >
       <span className="ma-lead" onClick={(e) => act.tickTap(r, e)} role="checkbox" aria-checked={picked} aria-label="Select">
         <Face name={name} />
@@ -655,7 +672,7 @@ export default function MailArchive() {
     const t = setTimeout(() => load(0, !!had), f.q ? 350 : 0)
     return () => clearTimeout(t)
   }, [load, f, email, folder, user?.role, mobile])
-  useEffect(() => { if (rows && shown.current) hold(kept.lists, shown.current, { rows: rows.slice(0, PAGE), total }, 12) }, [rows, total])
+  useEffect(() => { if (rows && shown.current) hold(kept.lists, shown.current, { rows: rows.slice(0, PAGE), total }, 24) }, [rows, total])
 
   const tree = useMemo(() => treeOf(years), [years])
   const foldersOf = useCallback((em) => flatOf(tree.find((a) => a.email === em)?.nodes || []), [tree])
@@ -702,7 +719,7 @@ export default function MailArchive() {
   /* ---- what is done to mails: one place, used by the bar, the right click, the reader, the keys and a drop ---- */
   const changed = () => { forget(); quiet.current++ }
   const patchRows = (ids, patch) => {
-    kept.lists.clear(); kept.flying.clear(); quiet.current++ // read and starred change no count
+    kept.lists.clear(); kept.flying.clear(); kept.turn++; quiet.current++ // read and starred change no count
     const set = new Set(ids)
     setRows((r) => (r || []).map((x) => (set.has(x.id) ? { ...x, ...patch } : x)))
     setOpen((o) => (o && set.has(o.id) ? { ...o, ...patch } : o))
@@ -788,6 +805,14 @@ export default function MailArchive() {
     setOpen(r)
     if (!r.seen) mark([r.id], { seen: true })
   }
+  /* with a mail open, the next one of the list comes quietly (the arrows, the phone's slide) */
+  useEffect(() => {
+    if (!open || !rows) return undefined
+    const next = rows[rows.findIndex((r) => r.id === open.id) + 1]
+    if (!next || next.size >= LIGHT) return undefined
+    const t = setTimeout(() => mailOf(next.pc_fileid).catch(() => {}), 500)
+    return () => clearTimeout(t)
+  }, [open?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const download = async (r) => {
     try {
       const res = await call('eml', { fileid: r.pc_fileid }, { raw: true })
@@ -896,11 +921,13 @@ export default function MailArchive() {
 
   const set = (patch) => { setF((o) => ({ ...o, ...patch })); setOpen(null) }
   const pick = (key) => { setAt(key); setF((o) => ({ ...o, year: '' })); setOpen(null) }
+  const restAt = (key) => rest(() => { const i = key.indexOf('|'); listAhead(listAsk({ ...now.current.f, year: '' }, key.slice(0, i), key.slice(i + 1))) })
+  const restOn = (patch) => rest(() => { const n = now.current; listAhead(listAsk({ ...n.f, ...patch }, n.email, n.folder)) })
   const fold = (k) => setUnfold((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x })
   const working = jobs.filter((j) => j.state !== 'done')
   /* the rows' and the side's way to the newest functions of the page */
   const now = useRef(null)
-  now.current = { tap, tickTap, rowMenu, dragStart, dragEnd: () => { dragging.current = null; setOver('') }, drop }
+  now.current = { tap, tickTap, rowMenu, dragStart, dragEnd: () => { dragging.current = null; setOver('') }, drop, f, email, folder }
   const act = useMemo(() => Object.fromEntries(['tap', 'tickTap', 'rowMenu', 'dragStart', 'dragEnd'].map((k) => [k, (...a) => now.current[k](...a)])), [])
   const sideDrop = useMemo(() => ({ over, can: (n) => now.current.drop.can(n), hover: (k) => now.current.drop.hover(k), put: (n) => now.current.drop.put(n) }), [over])
   const gone = (id) => { dropRows([id]); reloadYears(); reloadSenders() }
@@ -930,11 +957,11 @@ export default function MailArchive() {
           <section key={a.email} className={`ma-acct ${shut.has(a.email) ? 'shut' : ''}`} style={{ '--k1': k.color, '--k2': k.c2 }}>
             <div className={`ma-acct-head ${at === `${a.email}|` ? 'on' : ''}`}>
               <button type="button" className="ma-acct-fold" aria-expanded={!shut.has(a.email)} aria-label={shut.has(a.email) ? 'Show folders' : 'Hide folders'} title={shut.has(a.email) ? 'Show folders' : 'Hide folders'} onClick={() => toggleShut(a.email)}>{CHEV}</button>
-              <button type="button" className="ma-acct-pick" onClick={() => pick(`${a.email}|`)} title={a.email}>
+              <button type="button" className="ma-acct-pick" onClick={() => pick(`${a.email}|`)} onMouseEnter={() => restAt(`${a.email}|`)} onMouseLeave={unrest} title={a.email}>
                 <Sign email={a.email} /><span className="ma-acct-txt"><span className="ma-acct-kind">{k.name}</span><span className="ma-acct-mail">{a.email}</span></span><span className="rem-count">{a.total.toLocaleString('en-GB')}</span>
               </button>
             </div>
-            <div className="ma-fold-body"><div className="ma-fold-in"><nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} drop={sideDrop} /></nav></div></div>
+            <div className="ma-fold-body"><div className="ma-fold-in"><nav className="rem-lists"><Tree nodes={a.nodes} at={at} open={unfold} onPick={pick} onFold={fold} onRest={restAt} drop={sideDrop} /></nav></div></div>
           </section>
         )
       })}
@@ -944,7 +971,7 @@ export default function MailArchive() {
           <div className="ma-fold-body"><div className="ma-fold-in">
           <button type="button" className={`rem-row ${!f.year ? 'on' : ''}`} onClick={() => set({ year: '' })}><span className="grow">All years</span></button>
           {yearList.map(([y, n]) => (
-            <button key={y} type="button" className={`rem-row ma-year ${String(f.year) === String(y) ? 'on' : ''}`} onClick={() => set({ year: y || '' })}>
+            <button key={y} type="button" className={`rem-row ma-year ${String(f.year) === String(y) ? 'on' : ''}`} onClick={() => set({ year: y || '' })} onMouseEnter={() => restOn({ year: y || '' })} onMouseLeave={unrest}>
               <span className="ma-year-y">{y || 'Undated'}</span><span className="ma-bar"><span style={{ width: `${Math.max(4, (n / most) * 100)}%` }} /></span><span className="rem-count">{n.toLocaleString('en-GB')}</span>
             </button>
           ))}
@@ -959,7 +986,7 @@ export default function MailArchive() {
             {senderList.slice(0, sMore || sq ? 400 : 40).map((x) => {
               const on = f.from && f.from.toLowerCase() === x.addr
               return (
-                <button key={x.addr} type="button" className={`rem-row ma-snd ${on ? 'on' : ''}`} title={x.addr} onClick={() => { if (on) { set({ from: '' }) } else { setFromName(x.name || x.addr); set({ from: x.addr }) } setPickOn(false) }}>
+                <button key={x.addr} type="button" className={`rem-row ma-snd ${on ? 'on' : ''}`} title={x.addr} onMouseEnter={() => restOn({ from: x.addr })} onMouseLeave={unrest} onClick={() => { if (on) { set({ from: '' }) } else { setFromName(x.name || x.addr); set({ from: x.addr }) } setPickOn(false) }}>
                   <Face name={x.name || x.addr} />
                   <span className="ma-snd-txt"><span className="ma-snd-name">{x.name || x.addr}</span>{x.name && <span className="ma-snd-addr">{x.addr}</span>}</span>
                   <span className="rem-count">{Number(x.n).toLocaleString('en-GB')}</span>

@@ -7,6 +7,8 @@ Read this first when continuing the work in a new conversation.
 
 
 ## Where we stopped (24 Dec 2026: Mail Archive lighter)
+- Second round the same evening (Alex: "can it get lighter still?"). His own logs after the first: a mail 0.7 to 0.9 s, a list 0.3 to 0.6 s. On a computer the mail, folder, year or sender the pointer rests on (90 ms) is fetched before the press (mailOf, listAhead in MailArchive.jsx; mails over 2 MB only when opened), and the next mail of the list comes while one is read. The rows' entrance replayed for every row a scroll brought in (content-visibility restarts it): only the first 8 rise now, about a third less drawing work in a scroll. Tests: an arrow to the next mail 0.86 s to 0.07 s, a folder 0.47 s to 0.15 s.
+- Left for his word: the server side of opening a mail (mail-archive's `get` walks the folders of pCloud one by one before it reads the file, about 0.7 s).
 - Alex: "the mail archive in the hub, make it a little lighter". Read as speed: no mail and no data was touched. The logs showed his own opening that evening waiting 3.9 s for the list.
 - MailArchive.jsx keeps what it fetched in memory for the visit (kept: lists, years, senders, the last 8 mails; nothing on the device, any change to mails empties it): coming back shows at once and the list is asked again quietly; counts are reused for 5 minutes. On a computer where the page has been opened before (localStorage tml-ma-used), Layout.jsx fetches the first list about 4 s after the hub opens (warmArchive).
 - The senders (147 KB, the heaviest answer) are asked only while their section is unfolded, after the mails. A row (Row, memo) and the side are drawn again only when they change; rows out of sight are not drawn on a computer either.

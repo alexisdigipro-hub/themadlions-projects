@@ -10604,6 +10604,13 @@ html.pub-est-page .esx-poster .esx-hero { min-height: 100vh; min-height: 100svh;
 
 /* Mail Archive on a computer: a mail out of sight is not drawn (Alex, 24 Dec 2026: "a little lighter"); a phone has had it since 9 Dec */
 @media (min-width: 821px) { .ma-app .ma-row { content-visibility: auto; contain-intrinsic-size: auto 84px; } }
+/* only the first mails rise when the list opens: a row that came into view rose again at every scroll, which was most of
+   what a scroll cost */
+html[data-theme][data-theme] body .ma-page .rem-section .ma-row.ma-row { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme][data-theme] body .ma-app .rem-section:first-child .ma-row.ma-row:nth-child(-n+8) { animation: tk-rise .3s cubic-bezier(.2, .9, .25, 1) backwards; content-visibility: visible; }
+}
+html[data-theme] body .ma-app .rem-section { contain: layout style; }
 
 /* a project's budget sliding in from the right over Finance (Alex, 24 Dec 2026; components/BudgetSlide.jsx) */
 .modal-head-slot { display: inline-flex; align-items: center; margin-left: auto; margin-right: 8px; }
