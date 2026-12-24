@@ -6,6 +6,10 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: the song player from edge to edge)
+- Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
+- What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
+
 ## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
 - Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
 - ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.

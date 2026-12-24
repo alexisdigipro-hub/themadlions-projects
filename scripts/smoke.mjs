@@ -358,6 +358,22 @@ async function guarded() {
         if (phone) return w
         await w.ctx.close()
       } },
+    async 'the song player fills its card'() {
+      for (const phone of [false, true]) for (const kind of ['song', 'empty', 'ad']) {
+        const w = await world({ phone }), on = `${phone ? 'phone' : 'computer'}, ${kind}`
+        w.db.put('projects', { id: 'p1', data: { ...w.db.p(), category: kind === 'ad' ? 'Ad' : 'Music Video', music: { tracks: kind === 'song' ? [{ id: 's1', name: 'Night Drive.mp3', url: 'x', duration: 200, peaks: [] }] : [], sections: [] } } })
+        await w.pg.goto(`${BASE}#/p/p1`); await w.pg.locator('.proj-top h1, .ph2-tt h1').first().waitFor({ timeout: 20000 })
+        const look = () => w.pg.evaluate(() => { const b = (q) => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return r?.width ? [Math.round(r.left), Math.round(r.right)] : null }; return { card: b('.panel.progress'), play: b('.song-mini .play'), row: b('.song-mini-wrap'), pct: b('.progress-pct'), gap: Math.round((document.querySelector('.overview .fold .panel')?.getBoundingClientRect().top || 0) - (document.querySelector('.proj-top')?.getBoundingClientRect().bottom || 0)) } })
+        // looked at until it holds: on a slow machine the page is still drawing, or its boxes still rising
+        const [what, good] = phone ? ['the progress stays', (a) => !!a.pct]
+          : kind === 'ad' ? ['no empty card and no gap in its place', (a) => !a.card && a.gap > 0 && a.gap < 24]
+            : ['the player runs edge to edge, no % bar', (a) => a.card && a.row && !a.pct && a.play[0] - a.card[0] < 30 && a.card[1] - a.row[1] < 30]
+        let at; const held = await until(async () => good(at = await look()))
+        ok(`${on}: ${what}`, held, JSON.stringify(at))
+        if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/player-${phone ? 'm' : 'd'}-${kind}.png` })
+        ok(`${on}: no error`, !w.db.page.length, w.db.page.join())
+        if (!(phone && kind === 'ad')) await w.ctx.close(); else return w
+      } },
     async "a budget's costs, profit and client"() {
       for (const phone of [false, true]) {
         const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/money-${n}-${on}.png` }) }
