@@ -255,6 +255,17 @@ function DelAct({ onConfirm }) {
   return <Act icon="trash" label={armed ? 'Sure? Delete' : 'Delete'} className={`act-del act-round${armed ? ' armed' : ''}`} onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }} />
 }
 
+/* 1 to 12 months to pay; pressing the chosen one takes it off (0) */
+function MonthsPick({ value, onPick, disabled = false }) {
+  return (
+    <div className="est-seg" role="group" aria-label="Months to pay">
+      {DUE_MONTHS.map((n) => (
+        <button key={n} type="button" className={value === n ? 'on' : ''} aria-pressed={value === n} aria-label={`${n} month${n === 1 ? '' : 's'}`} onClick={() => onPick(value === n ? 0 : n)} disabled={disabled}>{n}</button>
+      ))}
+    </div>
+  )
+}
+
 function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, onClose, onSave, onDownload }) {
   if (!draft) return null
   const t = invoiceTotals(draft)
@@ -271,7 +282,8 @@ function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, on
   const pickClient = (id) => {
     const c = clients.find((x) => x.id === id)
     if (!c) return
-    onChange({ ...draft, clientId: id, recipient: { name: c.name, address: c.address, vatNo: c.vatNo } })
+    // the client's own months to pay come with them (Alex, 24 Dec)
+    onChange({ ...draft, clientId: id, recipient: { name: c.name, address: c.address, vatNo: c.vatNo }, ...(c.payMonths && draft.date ? { dueDate: monthsAfter(draft.date, c.payMonths) } : {}) })
   }
   const addService = (id) => {
     const s = services.find((x) => x.id === id)
@@ -295,12 +307,7 @@ function InvoiceEditor({ draft, isNew, projects, clients, services, onChange, on
         <div className="field inv-due">
           <span className="field-label">Payment due</span>
           <div className="inv-due-row">
-            <div className="est-seg" role="group" aria-label="Months to pay">
-              {DUE_MONTHS.map((n) => (
-                <button key={n} type="button" className={months === n ? 'on' : ''} aria-pressed={months === n} aria-label={`${n} month${n === 1 ? '' : 's'}`}
-                  onClick={() => set('dueDate', months === n ? '' : monthsAfter(draft.date, n))} disabled={!draft.date}>{n}</button>
-              ))}
-            </div>
+            <MonthsPick value={months} disabled={!draft.date} onPick={(n) => set('dueDate', n ? monthsAfter(draft.date, n) : '')} />
             <span className="inv-due-w">months after its date</span>
             <Input type="date" value={draft.dueDate || ''} onChange={(e) => set('dueDate', e.target.value)} aria-label="Payment date" />
           </div>
@@ -503,7 +510,7 @@ function ClientsManager({ onStatement }) {
         <>
           {clients.map((c) => (
             <div key={c.id} className="inv-card">
-              <div><strong>{c.name}</strong><div className="muted small">{[c.vatNo && `VAT ${c.vatNo}`, c.email, c.phone].filter(Boolean).join(' · ')}</div>{c.address && <div className="muted small">{c.address}</div>}</div>
+              <div><strong>{c.name}</strong><div className="muted small">{[c.vatNo && `VAT ${c.vatNo}`, c.email, c.phone, c.payMonths && `pays in ${c.payMonths} month${c.payMonths === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</div>{c.address && <div className="muted small">{c.address}</div>}</div>
               <div className="row-actions"><button onClick={() => onStatement?.(c)}>Statement</button><button onClick={() => setD({ ...c })}>Edit</button><Confirm onConfirm={() => remove(c.id)} label="Delete">×</Confirm></div>
             </div>
           ))}
@@ -518,6 +525,11 @@ function ClientsManager({ onStatement }) {
             <Field label="VAT No"><Input value={d.vatNo} onChange={(e) => set('vatNo', e.target.value)} /></Field>
             <Field label="Email"><Input value={d.email} onChange={(e) => set('email', e.target.value)} /></Field>
             <Field label="Phone"><Input value={d.phone} onChange={(e) => set('phone', e.target.value)} /></Field>
+          </div>
+          <div className="field inv-due">
+            <span className="field-label">Pays in</span>
+            <div className="inv-due-row"><MonthsPick value={d.payMonths || 0} onPick={(n) => set('payMonths', n)} /><span className="inv-due-w">months after the invoice</span></div>
+            <span className="field-hint">A new invoice for this client gets its payment date from here. You can still change it there.</span>
           </div>
           <Field label="Notes"><Textarea rows={2} value={d.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
           <div className="row-actions"><Button variant="ghost" onClick={() => setD(null)}>Cancel</Button><Button variant="primary" onClick={save}>Save client</Button></div>

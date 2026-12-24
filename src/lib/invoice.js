@@ -117,7 +117,7 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() +
 
 /* Saved clients and services live in finance.settings (invoiceClients / invoiceServices) so they
    sync like the rest of Finance and need no new table. Picking one fills the invoice. */
-export const emptyClient = () => ({ id: rid(), name: '', address: '', vatNo: '', email: '', phone: '', notes: '' })
+export const emptyClient = () => ({ id: rid(), name: '', address: '', vatNo: '', email: '', phone: '', notes: '', payMonths: 0 })
 export const emptyService = () => ({ id: rid(), name: '', description: '', unitPrice: '', qty: 1 })
 
 /* An invoice's pictures (the stamp, the logo, the header) kept once, not inside every invoice (full service, 2 Dec
