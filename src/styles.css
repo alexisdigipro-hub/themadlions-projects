@@ -6509,6 +6509,8 @@ html.pub-est-page[data-public] body, html.pub-est-page body { background: var(--
 .deliv-credits-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 /* Fill from project and Copy for YouTube in the window: no underline (Alex, 23 Oct) */
 .deliv-credits-head .link, .deliv-credits-foot .link { text-decoration: none; font-weight: 600; }
+/* the floating label lets clicks through to the box, so its button takes them back (24 Dec: Fill from project did nothing) */
+.deliv-credits-head .link { pointer-events: auto; }
 
 /* ---------- Drives, the archive (Alex, 23 Oct: "more understandable, more 2026") ----------
    a line of numbers, the films with their posters and their disks, the shelf in series colours, a disk in a window */
