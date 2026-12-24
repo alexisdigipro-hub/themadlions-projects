@@ -10,6 +10,14 @@ Read this first when continuing the work in a new conversation.
 - Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
 - What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
 
+## Where we stopped (24 Dec 2026: a project's Budget says costs, profit and what the client gave)
+- Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
+- ClientPay.jsx, a line of its own under the bar, administrators only: what the client paid, what is to come, and a window to record a payment or take one back. The numbers are Finance > Projects' own (clientMoney in lib/finance.js); a payment settles the project's open incomes first, splitting one it covers in part.
+- "No amount yet" under the lines (budgetMissing in lib/budget.js): a line with no amount (administrators' own aside), and on a Music Video no food, transport or location. A pill opens the line, its × keeps budget.skip. Never on a Delivered project.
+- hubcmd.budget was right: Finance's tick beside an amount is the button "Mark as collected", the amount is still to collect.
+- No SQL. smoke "a budget's costs, profit and client".
+- Waiting for Alex's word, shown to him as pictures only: the profit against his usual on videos of about the same budget, and Usual team (the people he works with most, added in one go).
+
 ## Where we stopped (24 Dec 2026: inside a document, a spreadsheet, a presentation)
 - Alex, on the open Word editor: "in here, in the documents and the spreadsheets and such, it is still 1990; clearer, nicer, fresher, more 2027". Read as all three editors of Documents. Files, formats and saving are untouched. No SQL.
 - **lib/office/tools.js** is the one capsule of tools (`.ot-bar`, line icons, panels `.ot-panel` that hang on the body). docView takes `studio: true` from Office.jsx: Style, text colour, alignment and the table's size open as panels, word count and zoom at the foot. **Notes mount the same docView without `studio` and keep their old bar on purpose.**
