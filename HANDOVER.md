@@ -6,11 +6,8 @@ Read this first when continuing the work in a new conversation.
 
 
 
-## Where we stopped (24 Dec 2026: the usual profit and the usual team, in a project's Budget)
-- Alex saw both as pictures and said to make them. components/UsualTeam.jsx, the rules in lib/budget.js, administrators only.
-- **Usual** (usualProfit), under the bar: the share that stays here against the middle one of his other projects of the same category, shot already, with a budget within a quarter of this one's; the pale band is the middle half, amber when this one is under it. Nothing is said under five such projects.
-- **Usual team** (usualTeam), the people button beside the + : from the last 20 budgets of the same category, whoever was paid on three or more, with the job and the amount they had most often; ticked from six up. Whoever is in the budget is left out, administrators too. Each becomes a line as if made by hand (a teammate gets it in My Finance, one from the library joins the project's crew).
-- No SQL. smoke 'the usual profit and the usual team'.
+## Where we stopped (24 Dec 2026: an emptied project leaves Documents' list)
+- Alex: "I have deleted the project and it still shows at the left". He had deleted its files; the project itself stands (Delivered) and was not touched. The Library kept the picked project in the list even with nothing in it. Now a project stands there, and can be picked, only while it holds a file or a presentation; otherwise the page is on All projects. In smoke 'documents'. No SQL.
 
 ## Where we stopped (24 Dec 2026: the iPhone closed Home between Active, Delivered and All)
 - Alex, with Safari's "A problem repeatedly occurred": "it is when I go to All, Delivered, Active". The same as on 8 Dec: that day's fix was undone hours later by "Motion everywhere", whose rules come later in styles.css and put an entrance back on every tile and three pieces in it; the slide also copied the whole list. With 261 projects about 1,600 animations ran at once, and since Home remembers the choice it closed again on every reload.
@@ -26,6 +23,12 @@ Read this first when continuing the work in a new conversation.
 ## Where we stopped (24 Dec 2026: the song player from edge to edge)
 - Alex, on the "27% done" bar beside the song player: "take this out, it has no point, put the music player from edge to edge". On a computer a project's Overview has no progress bar: the player (or its empty place) fills the card; a project that is not a Music Video has no card there (Overview.jsx progressCard, `.g-track` gone). The phone's progress card and the % on the Projects page are as they were.
 - What went with it on a computer: tapping a stage to go to its box, and ticking a stage by hand (Editing's First cut, Client approval, Delivered; Settings > progress' own stages). No live project had one ticked that day; the phone still has them. smoke 'the song player fills its card'. No SQL.
+
+## Where we stopped (24 Dec 2026: the usual profit and the usual team, in a project's Budget)
+- Alex saw both as pictures and said to make them. components/UsualTeam.jsx, the rules in lib/budget.js, administrators only.
+- **Usual** (usualProfit), under the bar: the share that stays here against the middle one of his other projects of the same category, shot already, with a budget within a quarter of this one's; the pale band is the middle half, amber when this one is under it. Nothing is said under five such projects.
+- **Usual team** (usualTeam), the people button beside the + : from the last 20 budgets of the same category, whoever was paid on three or more, with the job and the amount they had most often; ticked from six up. Whoever is in the budget is left out, administrators too. Each becomes a line as if made by hand (a teammate gets it in My Finance, one from the library joins the project's crew).
+- No SQL. smoke 'the usual profit and the usual team'.
 
 ## Where we stopped (24 Dec 2026: a project's Budget says costs and profit)
 - Alex: Committed and Paid said the same thing; for him the budget is a record, one amount a person. BudgetCard: Costs, To pay (only while something is owed, else All paid), To confirm (a fee its owner says is paid), Profit with its share. The bar is the costs' share, the unpaid part paler. Costs include VAT, as the lines do, so on a budget with VAT the profit is lower here than in Finance > Projects, which leaves VAT out (two projects that day).
