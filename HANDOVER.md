@@ -6,6 +6,14 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (24 Dec 2026: Roardino in a project's + Add, and in the Outbox's Everything)
+- Alex, on a project's + Add: "add a roardino here too, which shows here and in the Outbox, where they are all gathered". Read as the ordino maker (Outbox > Roardino), not the social network.
+- + Add > Add Roardino (Overview.jsx) opens the ordino maker in a window (RoardinoWindow in RoardinoPage.jsx, frame `?add=1&project=`): the project's first ordino is made from it (title, cover, day, call, place, people) and opens. A project that has one: the pill says Roardino and opens its ordinos, never a second copy. Needs Roardino (view) and Ordino (edit).
+- The window closes only after what was typed is saved ('roardino:flush' / 'roardino:flushed'); with no signal it says so and stays. The Overview's Ordino box shows as it closes.
+- Outbox > Everything lists the ordinos as well (Deliveries.jsx ordinoRows): Edit opens the same window, Copy link and Open once it has been sent, else "Draft, not sent". Duplicate and Delete stay in the Roardino tab, whose kept frame now reads the new ones when it is shown again ('roardino:refresh').
+- On a phone the choices in + Add have their words again (the round-icon rule of the row reached into the menu).
+- No SQL. smoke 'roardino from a project' on a computer and a phone, made-up data; no ordino was made in the live hub.
+
 ## Where we stopped (24 Dec 2026: a new document opened with "You cannot open this file")
 - Alex: a new document first said "You cannot open this file"; going out and in again opened it. The pcloud function gives a file only once the project's row in the database records it, and the page asked for it before that write was through. The local build has no such check, so the editors' tests missed it.
 - Office.jsx keeps the last 5 files it put up (`fresh`, by pCloud id) and opens those from memory. Same path for New spreadsheet and Open a file. smoke 'a new file with pCloud' answers as the function does and failed on the version before. No SQL, the function is unchanged.

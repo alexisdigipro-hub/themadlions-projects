@@ -22,7 +22,7 @@ import Fold, { BoxOrderCtx, useBoxOrder } from '../../components/Fold.jsx'
 import People from './People.jsx'
 import Budget from './Budget.jsx'
 import RunOfShow from './RunOfShow.jsx'
-import RoardinoPage from '../RoardinoPage.jsx'
+import RoardinoPage, { RoardinoWindow } from '../RoardinoPage.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { syncShootDay } from '../../lib/shootDays.js'
 import { ReceiptModal } from '../../components/Receipt.jsx'
@@ -171,6 +171,7 @@ const ADD_ICONS = {
   paste: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2.5" /><path d="M9.5 4.5V3.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v.7" /><path d="M9 10h6M9 13.5h6M9 17h4" /></svg>,
   chat: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a2 2 0 0 1-1-1.7z" /><path d="M8.5 9.5h7M8.5 12.5h4.5" /></svg>,
   notes: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v11.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" /><path d="M14 3.5V8h5M8.5 12.5h7M8.5 16h5" /></svg>,
+  roardino: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15.5" rx="3.5" /><path d="M8 3v4M16 3v4M4 10h16M8 13.5h8M8 16.8h5" /></svg>,
   edit: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>,
   lock: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>,
   unlock: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 7.6-1.8" /></svg>,
@@ -191,6 +192,7 @@ export default function Overview() {
   const [hubApp, setHubApp] = useState(false)
   useEffect(() => { if (!supabase) return; supabase.rpc('hub_has_app').then(({ data }) => setHubApp(data === true), () => {}) }, [])
   const [ordinoOpen, setOrdinoOpen] = useState(false)
+  const [ordinoEdit, setOrdinoEdit] = useState(false) // + Add > Roardino: the ordino maker in a window (Alex, 24 Dec)
   const [receiptOpen, setReceiptOpen] = useState(false)
   // the project's ordinos in Roardino (23 Oct) by date, and the one to name on the button: the next to come, else the last
   const [ordinoDays, setOrdinoDays] = useState([])
@@ -200,7 +202,7 @@ export default function Overview() {
     supabase.from('roardino_ordinos').select('id, day:data->day').eq('project_id', project.id)
       .then(({ data }) => { if (!off) setOrdinoDays((data || []).map((r) => r.day || {}).sort((a, b) => (a.date || '').localeCompare(b.date || ''))) })
     return () => { off = true }
-  }, [project.id])
+  }, [project.id, ordinoEdit]) // and again when Roardino's window closes
   const todayIso = new Date().toISOString().slice(0, 10)
   const nextOrdino = ordinoDays.find((d) => (d.date || '') >= todayIso) || ordinoDays[ordinoDays.length - 1] || {}
   const { state, update } = useStore()
@@ -300,7 +302,7 @@ export default function Overview() {
   const ovRef = useRef(null)
   const boxOrder = useBoxOrder(ovRef)
   const [start, setStart] = useState({ task: 0, song: 0, link: 0, notes: 0, script: 0, paste: 0 })
-  const begin = (k) => setStart((s0) => ({ ...s0, [k]: s0[k] + 1 }))
+  const begin = (k) => k === 'roardino' ? setOrdinoEdit(true) : setStart((s0) => ({ ...s0, [k]: s0[k] + 1 }))
   const isMusicVideo = project.category === 'Music Video'
   const hasSong = !!(project.music?.tracks || []).length
   // the adds in groups, so one + Add holds them all (Alex, 28 Oct: "many buttons, all mixed up")
@@ -309,6 +311,8 @@ export default function Overview() {
     isMusicVideo && can(user, 'music') && canEdit('music') && !hasSong && ['song', 'Upload song'],
     can(user, 'files') && canEdit('files') && !(project.links || []).length && ['link', 'Add link'],
     can(user, 'files') && canEdit('files') && !(project.productionNotes || '').trim() && ['notes', 'Add notes'],
+    // stays after the first one, to change it, send it or make the next day's; needs both Roardino and Ordino (edit)
+    remote && can(user, 'roardino') && canEdit('callsheets') && ['roardino', ordinoDays.length ? 'Roardino' : 'Add Roardino'],
     sections.includes('script') && canEdit('script') && !project.script?.text && !(project.scriptVersions || []).length && ['script', 'Upload script'],
     sections.includes('script') && canEdit('script') && !project.script?.text && !(project.scriptVersions || []).length && ['paste', 'Paste script'],
   ].filter(Boolean)
@@ -337,9 +341,9 @@ export default function Overview() {
                       <>
                         <span className="ab-export-shade" onClick={() => setMenu('')} />
                         <div className="ov-menu ov-menu-add">
-                          {adds.some(([k]) => ['task', 'link', 'notes'].includes(k)) && <>
+                          {adds.some(([k]) => ['task', 'link', 'notes', 'roardino'].includes(k)) && <>
                             <span className="ov-menu-head">Work</span>
-                            <div className="ov-menu-grid">{adds.filter(([k]) => ['task', 'link', 'notes'].includes(k)).map(([k, label]) => <button key={k} type="button" className="add-pill" onClick={() => begin(k)}>{ADD_ICONS[k]}<span>{label}</span></button>)}</div>
+                            <div className="ov-menu-grid">{adds.filter(([k]) => ['task', 'link', 'notes', 'roardino'].includes(k)).map(([k, label]) => <button key={k} type="button" className="add-pill" onClick={() => begin(k)}>{ADD_ICONS[k]}<span>{label}</span></button>)}</div>
                           </>}
                           {adds.some(([k]) => ['song', 'script', 'paste'].includes(k)) && <>
                             <span className="ov-menu-head">Song &amp; script</span>
@@ -465,6 +469,8 @@ export default function Overview() {
       <Modal open={ordinoOpen} title="Ordino" className="ordino-win" onClose={() => setOrdinoOpen(false)}>
         {ordinoOpen && <RoardinoPage project={project.id} see className="in-modal" />}
       </Modal>
+
+      {ordinoEdit && <RoardinoWindow project={project.id} add onClose={() => setOrdinoEdit(false)} />}
 
       {/* the Add receipt box left the page (Alex, 8 Dec) */}
       {receiptOpen && <ReceiptModal project={project} groups={groupPairs(state.settings, project.budget?.lines || [])} onClose={() => setReceiptOpen(false)} />}
