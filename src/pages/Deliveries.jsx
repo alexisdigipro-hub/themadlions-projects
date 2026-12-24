@@ -241,7 +241,7 @@ function DeliveriesPage() {
       payLock: !!d.payLock,
     })
   }
-  const creditsOf = (projectId) => creditsFromProject(state.projects.find((x) => x.id === projectId), state.workspace.name, { users: state.users || [], settings: state.settings, library: state.library })
+  const creditsOf = (projectId) => creditsFromProject(state.projects.find((x) => x.id === projectId), { users: state.users || [], settings: state.settings, library: state.library })
   const pickProject = (projectId) => {
     const p = state.projects.find((x) => x.id === projectId)
     setDraft((d) => ({
@@ -947,7 +947,7 @@ function DeliveriesPage() {
                     {/* the same plain lines the client's Copy gives, for a YouTube description (Alex, 23 Oct) */}
                     {draft.creditsText?.trim() && (
                       <button type="button" className="link small" onClick={async () => {
-                        if (await copyText(youtubeCredits(parseCredits(draft.creditsText, { keepEmpty: true })))) toast('Credits copied for YouTube', 'ok')
+                        if (await copyText(youtubeCredits(parseCredits(draft.creditsText)))) toast('Credits copied for YouTube', 'ok')
                       }}>Copy for YouTube</button>
                     )}
                   </span>

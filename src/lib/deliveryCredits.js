@@ -1,9 +1,8 @@
-/* The credits of a Final Deliverables page (Alex, 23 Oct): written as plain text, one line each, "Role: Name",
-   so they read well and are easy to add to. "Fill from project" writes them from what the project already has: its
-   director and producer, the company, the cast, the team members the project's Budget pays (Alex, 23 Oct: "the rest of
-   the team who worked on it, you can see them in the budget"), each under the line's category, in the order of the
-   categories in Settings > Budget, then the project's crew grouped by role in the order of a film's credits, two
-   people in the same role on one line. Placeholders (a name with TBC in it) and the client's own people stay out. */
+/* The credits of a Final Deliverables page (Alex, 23 Oct): plain text, one line each, "Role: Name", easy to add to.
+   "Fill from project" writes them on Alex's own template (24 Dec: "this is the order"): the lines with a name in
+   TEMPLATE stand as they are on every project and he corrects them by hand; the empty ones take the people the
+   project's Budget pays and its crew. Anyone whose job has no line there comes in a block of their own before Special
+   Thanks, so nobody is lost. Placeholders (a name with TBC in it) and the client's own people stay out. */
 import { budgetCategories, finCatFor, finCatOfLine } from './budgetCats.js'
 import { payeeOf } from './budget.js'
 
@@ -42,7 +41,31 @@ const ownTitle = (role, titles) => {
   return (key && titles.map(asRole).find((t) => t && fold(t) !== fold(role) && jobKey(t) === key)) || role
 }
 
-export function creditsFromProject(project, company = '', { users = [], settings, library } = {}) {
+/* Alex's template: `name` is fixed, `is` says which jobs fill an empty line, '' is an empty line. */
+const TEMPLATE = [
+  { line: 'Directed by Alex Konstantinidis', name: 'Alex Konstantinidis' },
+  { role: 'Creative Director', name: 'Anastasia Panopoulou' },
+  { role: 'Set Designer', name: 'Mariza Liontaki' },
+  { role: 'Dop', name: 'Alex Kayne' },
+  { role: 'Camera operator', is: /^(camera( operator)?|steadicam( operator)?)$/ },
+  { role: 'First Ac', is: /^(focus puller|first ac|1st ac)$/ },
+  { role: 'Productions Asst', is: /^productions? (assistant|assist\.?|asst\.?)$/ },
+  { role: 'Editing by', name: 'Anastasia Poupoulidou' },
+  { role: 'Production House', name: 'THEMADLIONS' },
+  { role: 'Post Production & CGI', name: 'Aibsent Studios' },
+  '',
+  { role: 'Styling', is: /^(styling( director)?|(fashion )?stylist|wardrobe)$/ },
+  { role: 'Grooming', is: /^groom/ },
+  { role: 'Make Up Artist', is: /^make ?-?up/ },
+  { role: 'Hair Stylist', is: /^hair/ },
+]
+const THANKS = 'Special Thanks'
+// one name in Greek or in Latin letters, so the people of the fixed lines are known either way
+const LATIN = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' }
+const latin = (name) => fold(name).replace(/ου/g, 'ou').replace(/[α-ως]/g, (c) => LATIN[c] || c)
+const FIXED = new Set(TEMPLATE.filter((t) => t.name).map((t) => latin(t.name)))
+
+export function creditsFromProject(project, { users = [], settings, library } = {}) {
   if (!project) return ''
   const credit = creditNamer({ users, library })
   // where a person's title is kept: the project's crew, their profile (Position), the company Database
@@ -64,8 +87,6 @@ export function creditsFromProject(project, company = '', { users = [], settings
   }
   add('Director', credit(project.director), 0)
   add('Producer', credit(project.producer), 2)
-  // the company closes the list (Alex, 23 Oct)
-  if (company) add('Production Company', company, 1e9)
   const people = project.contacts || []
   people.filter((c) => c.kind === 'cast').forEach((c) => add(project.category === 'Event' ? 'Talent' : 'Cast', credit(c.name, c), 4))
   // the director and the producers lead, wherever they were filed, the director's assistant straight after the director
@@ -102,15 +123,20 @@ export function creditsFromProject(project, company = '', { users = [], settings
     const rank = lead(role) ?? 1e6 + (DEPT_ORDER.indexOf(c.dept) < 0 ? DEPT_ORDER.length : DEPT_ORDER.indexOf(c.dept)) * 1000 + i
     add(role, credit(c.name, c), rank)
   })
-  // an Editing line always, left empty to fill in when nobody is down for it (Alex, 23 Oct)
-  if (![...groups.keys()].some((k) => /^edit/.test(k))) groups.set('editing', { role: 'Editing', names: [], rank: rankOf('Editing', 999) })
-  return [...groups.values()].sort((a, b) => a.rank - b.rank).map((g) => `${g.role}: ${g.names.join(', ')}`.trimEnd()).join('\n')
+  const found = [...groups.values()].sort((a, b) => a.rank - b.rank)
+  const slotOf = (role) => TEMPLATE.find((t) => t.is?.test(fold(role)))
+  const line = (role, names) => `${role}: ${names.join(', ')}`.trimEnd()
+  const uniq = (names) => names.filter((n, i) => names.findIndex((x) => fold(x) === fold(n)) === i)
+  const top = TEMPLATE.map((t) => (!t ? '' : t.line || line(t.role, t.name ? [t.name] : uniq(found.filter((g) => slotOf(g.role) === t).flatMap((g) => g.names)))))
+  // the jobs with no line on the template; the people of the fixed lines are credited there already
+  const rest = found.filter((g) => !slotOf(g.role)).map((g) => ({ ...g, names: g.names.filter((n) => !FIXED.has(latin(n))) }))
+    .filter((g) => g.names.length).map((g) => line(g.role, g.names))
+  return [...top, '', ...(rest.length ? [...rest, ''] : []), THANKS].join('\n')
 }
 
-// "Role: Name" lines into the page's rows; a line with no role is shown on its own, a role with no name not at all
-// (keepEmpty keeps it, for the window's YouTube copy, where an empty role is a reminder to fill it in)
-export const parseCredits = (text, { keepEmpty = false } = {}) => String(text || '').split('\n').map((l) => l.trim()).filter((l) => l && (keepEmpty || !/^[^:]+:$/.test(l))).map((l) => {
-  if (/^[^:]+:$/.test(l)) return { role: l.slice(0, -1).trim(), name: '' }
+// "Role: Name" lines into the page's rows; a line with no role is shown on its own; a role with no name, or a closing
+// Special Thanks with nobody under it, not at all (the page and the YouTube copy alike: the template has many to fill)
+export const parseCredits = (text) => String(text || '').trimEnd().replace(/(^|\n)\s*special thanks\s*:?$/i, '').split('\n').map((l) => l.trim()).filter((l) => l && !/^[^:]+:$/.test(l)).map((l) => {
   const m = l.match(/^([^:]{1,60}?)\s*(?::|\s[-–]\s)\s*(.+)$/)
   return m ? { role: m[1].trim(), name: m[2].trim() } : { role: '', name: l }
 })
