@@ -10427,3 +10427,9 @@ html[data-theme] body .mail-form { display: flex; flex-direction: column; gap: 1
 .mf-box > .mail-copyme input { margin: 0; }
 .mail-form > .mf-reset { align-self: flex-start; flex: none; }
 @media (max-width: 820px) { .mf-k { width: 62px; } .mf-box > .mf { min-height: 44px; } .mf-box .mf-in { height: 44px; font-size: 16px; } .mf-box > .mf > .mf-k { padding-top: 0; } .mf-box > .mf.mf-cc > .mf-k { padding-top: 12px; } .mf-box > .mf.mf-area > .mf-k { padding-top: 12px; } .mf-box .mf-area .mf-in { padding: 12px 0; } .mf-cc .mail-ccadd { width: 34px; height: 34px; } .mf-addr.ok, .mf-addr.bad { height: 38px; border-radius: 19px; } .mf-box .mf-addr .mf-in { height: 36px; } .mf-x { width: 24px; height: 24px; } .mf-box > .mf.mf-cc { position: relative; gap: 4px; } .mf-cc .mail-ccadd { position: absolute; right: 6px; bottom: 0; } .mf-addr.ok, .mf-addr.bad { gap: 6px; } .mf-box .mf-addr.ok .mf-in, .mf-box .mf-addr.bad .mf-in { font-size: 13px; text-overflow: ellipsis; } }
+
+/* An estimate's opening note runs from edge to edge like the lines and totals under it (Alex, 24 Dec); one short line
+   stays in the middle under the title. On a phone it is only set left, so no gaps open between the words */
+.pub.dlv.dlv-estimate .dlv-note.est-intro { max-width: none; width: fit-content; margin: 26px auto 0; text-align: justify; }
+.pub.dlv.dlv-estimate.est-left .dlv-note.est-intro { margin-left: 0; }
+@media (max-width: 520px) { .pub.dlv.dlv-estimate .dlv-note.est-intro { text-align: left; } }
