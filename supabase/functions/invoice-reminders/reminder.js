@@ -1,7 +1,7 @@
 // The payment reminder (Alex, 24 Dec 2026: "the day an invoice is due an email leaves from us, reminding them nicely").
 // Which invoices, to whom and what it says: plain functions, read by the app (the window with its preview,
 // components/InvoiceReminders.jsx) and by the Edge Function beside this file, so what Alex sees is what leaves.
-import { C, FONT, esc, lines, wrap } from './frame.js'
+import { HUB, esc } from './frame.js'
 
 export const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9α-ω]+/gi, '')
@@ -12,7 +12,7 @@ export const REMINDER_TEXT = {
   subject: 'Υπενθύμιση πληρωμής, {invoices}',
   message: 'Καλημέρα σας,\n\nΕλπίζω να είστε καλά. Σας γράφω για μια μικρή υπενθύμιση: σήμερα, {date}, λήγει το παρακάτω τιμολόγιο.\n\nΘα το βρείτε στο κουμπί παρακάτω. Αν η πληρωμή έχει ήδη γίνει, αγνοήστε αυτό το μήνυμα.',
   messageMany: 'Καλημέρα σας,\n\nΕλπίζω να είστε καλά. Σας γράφω για μια μικρή υπενθύμιση: σήμερα, {date}, λήγουν τα παρακάτω τιμολόγια.\n\nΘα τα βρείτε στα κουμπιά παρακάτω. Αν η πληρωμή έχει ήδη γίνει, αγνοήστε αυτό το μήνυμα.',
-  closing: 'Για οτιδήποτε χρειαστείτε, απαντήστε εδώ και θα σας εξυπηρετήσω αμέσως.\n\nΕυχαριστώ πολύ για τη συνεργασία,\nAlex Konstantinidis\nTHEMADLIONS',
+  closing: 'Για οτιδήποτε χρειαστείτε, απαντήστε εδώ και θα σας εξυπηρετήσω αμέσως.\n\nΕυχαριστώ πολύ για τη συνεργασία,\nAlex Konstantinidis',
 }
 /* the second and the third, which leave only when Alex says so (his words, 25 Dec). {on} "στις 5 Μαρτίου 2027" or "την 1η
    Ιανουαρίου 2027", {since} "τις …" or "την 1η …": the day it was due; {Invoices} as {invoices}, with a capital */
@@ -21,13 +21,13 @@ export const AGAIN_TEXT = [
     subject: '{Invoices}, δεύτερη υπενθύμιση',
     message: 'Καλημέρα σας,\n\nΕπανέρχομαι για το παρακάτω τιμολόγιο, που έληξε {on} και δεν έχουμε δει ακόμα την πληρωμή του.',
     messageMany: 'Καλημέρα σας,\n\nΕπανέρχομαι για τα παρακάτω τιμολόγια, που έληξαν {on} και δεν έχουμε δει ακόμα την πληρωμή τους.',
-    closing: 'Μπορείτε να μου πείτε πότε να την περιμένουμε; Αν λείπει κάτι από τη δική μας πλευρά, πείτε μου να το στείλω αμέσως.\n\nΕυχαριστώ πολύ,\nAlex Konstantinidis\nTHEMADLIONS',
+    closing: 'Μπορείτε να μου πείτε πότε να την περιμένουμε; Αν λείπει κάτι από τη δική μας πλευρά, πείτε μου να το στείλω αμέσως.\n\nΕυχαριστώ πολύ,\nAlex Konstantinidis',
   },
   {
     subject: '{Invoices}, εκκρεμεί η πληρωμή',
     message: 'Καλημέρα σας,\n\nΤο παρακάτω τιμολόγιο παραμένει ανεξόφλητο από {since}.',
     messageMany: 'Καλημέρα σας,\n\nΤα παρακάτω τιμολόγια παραμένουν ανεξόφλητα από {since}.',
-    closing: 'Θα ήθελα να μου επιβεβαιώσετε σήμερα την ημερομηνία πληρωμής. Αν υπάρχει κάποιο θέμα, πάρτε με τηλέφωνο στο +30\u00a06936221010 να το λύσουμε.\n\nΕυχαριστώ,\nAlex Konstantinidis\nTHEMADLIONS',
+    closing: 'Θα ήθελα να μου επιβεβαιώσετε σήμερα την ημερομηνία πληρωμής. Αν υπάρχει κάποιο θέμα, πάρτε με τηλέφωνο στο +30\u00a06936221010 να το λύσουμε.\n\nΕυχαριστώ,\nAlex Konstantinidis',
   },
 ]
 // n 1: the first never left (no address that day), so nothing is called a second reminder
@@ -107,6 +107,52 @@ export function fillWords(group, text) {
   return String(text ?? '').replace(/\{(date|on|since|invoices|Invoices)\}/g, (_, k) => words[k])
 }
 
+/* The look (Alex, 25 Dec: "the weight on the text, the invoice and the amounts small", white, with a picture that says
+   finance: he chose the film strip drawn as a graph). White from edge to edge, no card; the greeting large, thin and bold
+   like the wordmark; the letter; under it the invoices and the account, small. Manrope where the mail program loads
+   fonts (Apple Mail), Helvetica or Arial elsewhere (Gmail, Outlook). The files are in public/mail. */
+const INK = '#111111', GREY = '#7c7c82', LINE = '#e4e4e6', FACE = "'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif"
+const FONTS = [['greek', 'U+0370-03FF'], ['latin', 'U+0000-00FF,U+2000-206F,U+20AC']].map(([k, range]) => `@font-face{font-family:'Manrope';font-weight:200 800;src:url(${HUB}mail/manrope-${k}-wght-normal.woff2) format('woff2');unicode-range:${range};}`).join('')
+const bold = (s) => `<b style="font-weight:700;color:${INK};">${s}</b>`
+
+function page(subject, letter, rows, bank, days) {
+  const parts = letter.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
+  // "Καλημέρα σας," stands as the title; a first paragraph that is more than a greeting stays in the letter
+  const hello = parts[0] && parts[0].length <= 32 && !parts[0].includes('\n') ? parts.shift().replace(/[,.]$/, '').split(' ') : null
+  const marked = (t) => days.reduce((a, d) => a.replace(new RegExp(`(σήμερα, )?${d}`, 'g'), (m) => bold(m.replace(/ /g, '&nbsp;'))), esc(t))
+    .replace(/\+\d\d[\s\u00a0]?\d{10}/g, (n) => `<a href="tel:${n.replace(/[^+\d]/g, '')}" style="color:${INK};text-decoration:none;">${bold(n.replace(/[\s\u00a0]/, '&nbsp;'))}</a>`)
+  const para = (t, i) => {
+    const l = t.split('\n'), last = i === parts.length - 1, sign = last && l.length > 1
+    const inner = l.map((x, k) => (sign && k > 0 ? bold(esc(x)) : marked(x))).join('<br>')
+    return `<p style="margin:${sign ? '34px 0 0' : `0 0 ${last ? 0 : 20}px`};${sign ? `color:${INK};` : ''}">${inner}</p>`
+  }
+  const cell = (style, inner, cls = 'px') => `<tr><td align="left" class="${cls}" style="font-family:${FACE};text-align:left;${style}">${inner}</td></tr>`
+  const line = (r) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="left" valign="middle" style="border-top:1px solid ${LINE};padding:13px 12px 13px 0;font-family:${FACE};font-size:12.5px;line-height:1.5;color:${GREY};">${r.what ? `<span style="font-weight:600;color:${INK};">${esc(r.what)}</span><br>` : ''}${esc(r.no)}${r.sum ? ` · ${esc(r.sum)}` : ''}</td>
+<td align="right" valign="middle" width="100" style="border-top:1px solid ${LINE};padding:13px 0;font-family:${FACE};">${r.url ? `<a href="${esc(r.url)}" target="_blank" style="display:inline-block;padding:9px 17px;font-family:${FACE};font-size:12px;line-height:1.4;font-weight:700;color:#ffffff;background-color:${INK};text-decoration:none;border-radius:999px;white-space:nowrap;">Download</a>` : ''}</td></tr></table>`
+  const of = (k) => bank.find((r) => r[0] === k)?.[1]
+  const names = [of('ACCOUNT NAME'), of('BANK')].filter(Boolean).map(esc).join(' · ')
+  const codes = [['IBAN', of('IBAN')], ['BIC', of('BIC / SWIFT')]].filter((r) => r[1]).map(([k, v]) => `${k} <span style="color:${INK};">${esc(v)}</span>`).join(' · ')
+  return `<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title>
+<style>${FONTS}</style>
+<style>@media (max-width:600px){.px{padding-left:24px !important;padding-right:24px !important;}.top{padding-top:30px !important;}.h{font-size:43px !important;}.t{font-size:18.5px !important;}}</style></head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;"><tr><td align="center">
+<!--[if mso]><table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:720px;width:100%;">
+${cell('padding:44px 40px 0;', `<img src="${HUB}site/wordmark.png" width="200" alt="THEMADLIONS" style="display:block;width:200px;height:auto;border:0;color:${INK};font-size:20px;font-weight:700;">`, 'px top')}
+<tr><td align="center" style="padding:20px 0 16px;"><img src="${HUB}mail/film.jpg" width="720" alt="" style="display:block;width:100%;max-width:720px;height:auto;border:0;"></td></tr>
+${hello ? cell(`padding:0 40px 26px;font-size:58px;line-height:1.08;font-weight:300;letter-spacing:-.045em;color:${INK};`, `${hello.length > 1 ? `${esc(hello.slice(0, -1).join(' '))} ` : ''}<b style="font-weight:800;">${esc(hello[hello.length - 1])}</b>`, 'px h') : ''}
+${cell('padding:0 40px 44px;font-size:21px;line-height:1.55;letter-spacing:-.012em;color:#3a3a3e;', parts.map(para).join('\n'), 'px t')}
+${cell('padding:0 40px;', rows.map(line).join('\n'))}
+${cell(`padding:0 40px 60px;font-size:12px;line-height:1.75;color:${GREY};`, `<div style="border-top:1px solid ${LINE};padding-top:14px;">${[names, codes].filter(Boolean).join('<br>')}</div>`)}
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body></html>`
+}
+
 /* one email for one group; links: { invoice id: its public page } */
 export function reminderEmail(group, links = {}, kept = {}, company = 'THEMADLIONS') {
   const v = reminderSettings(kept), many = group.invoices.length > 1
@@ -115,17 +161,8 @@ export function reminderEmail(group, links = {}, kept = {}, company = 'THEMADLIO
   const co = group.invoices[0]?.company || {}
   const bank = [['ACCOUNT NAME', co.providerName], ['BANK', co.bankName], ['IBAN', co.bankIban], ['BIC / SWIFT', co.bankBic]].filter((r) => r[1])
   const rows = group.invoices.map((inv) => ({ no: `#${inv.number}`, what: what(inv), sum: v.amounts ? amount(owedOn(inv), inv.currency) : '', url: links[inv.id] || '' }))
-  // the letter is the email (Alex, 25 Dec: "the weight on the text, the invoice and the amounts small"): his words large
-  // and from the left, like a letter; under a hairline the invoices, a line each, and the account, small and grey
-  const left = (style, inner) => `<tr><td align="left" style="font-family:${FONT};text-align:left;${style}">${inner}</td></tr>`
   const letter = [message, closing].filter(Boolean).join('\n\n')
-  const line = (r) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" valign="middle" style="padding:9px 12px 9px 0;font-family:${FONT};text-align:left;font-size:12.5px;line-height:1.5;color:${C.muted};">${esc(r.no)}${r.sum ? ` · ${esc(r.sum)}` : ''}${r.what ? `<br>${esc(r.what)}` : ''}</td>
-${r.url ? `<td align="right" valign="middle" width="96" style="padding:9px 0;"><a href="${esc(r.url)}" target="_blank" style="display:inline-block;padding:8px 16px;font-family:${FONT};font-size:12px;font-weight:600;color:${C.text};text-decoration:none;background-color:${C.tile};border:1px solid ${C.line};border-radius:999px;white-space:nowrap;">Download</a></td>` : ''}</tr></table>`
-  const html = wrap(subject, `${left(`color:${C.text};font-size:18px;line-height:1.65;padding:10px 8px 34px;`, lines(letter))}
-${left(`border-top:1px solid ${C.line};padding:12px 8px 0;`, rows.map(line).join('\n'))}
-${bank.length ? left(`color:${C.muted};font-size:12px;line-height:1.7;padding:12px 8px 0;`, `${esc(bank.filter(([k]) => k === 'ACCOUNT NAME' || k === 'BANK').map((r) => r[1]).join(' · '))}<br>${bank.filter(([k]) => k !== 'ACCOUNT NAME' && k !== 'BANK').map(([k, val]) => `${k === 'IBAN' ? 'IBAN' : 'BIC'} <span style="color:${C.text};">${esc(val)}</span>`).join(' · ')}`) : ''}
-`, company)
+  const html = page(subject, letter, rows, bank, [...new Set(group.invoices.map((x) => greekDate(x.dueDate || group.due)))])
   const text = [letter, '', '--', ...rows.map((r) => [r.no, r.what, r.sum].filter(Boolean).join(' · ') + (r.url ? `\n${r.url}` : '')), '', ...bank.map(([k, val]) => `${k}: ${val}`)].join('\n').replace(/\n{3,}/g, '\n\n').trim()
   return { subject, html, text }
 }
