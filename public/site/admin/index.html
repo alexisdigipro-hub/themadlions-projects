@@ -1991,7 +1991,7 @@ $('ordRows').addEventListener('click', (e) => {
   toast(off.has(id) ? 'Off the home page and the menu' : 'Back on the home page')
 })
 /* Look > Lab order (Alex, 25 Oct): the Lab page's apps dragged into order, kept in site_settings.lab_order */
-const LAB_APPS = [['roarme', 'RoarMe'], ['roardino', 'Roardino'], ['roarmail', 'RoarMail'], ['roarlist', 'RoarList'], ['roartransfer', 'RoarTransfer'], ['roarwriter', 'RoarWriter'], ['roartwin', 'RoarKit'], ['roarverter', 'RoarMorph'], ['roarplay', 'RoarPlay'], ['roarref', 'RoarRef'], ['roarstudio', 'RoarTransfer Studio'], ['roarmask', 'RoarMask'], ['roar3d', 'Roar3D'], ['roarphotos', 'RoarPhotos'], ['roarloop', 'RoarLoop']]
+const LAB_APPS = [['roarme', 'RoarMe'], ['roardino', 'Roardino'], ['roarmail', 'RoarMail'], ['roarlist', 'RoarList'], ['roartransfer', 'RoarTransfer'], ['roarwriter', 'RoarWriter'], ['roartwin', 'RoarKit'], ['roarverter', 'RoarMorph'], ['roarplay', 'RoarPlay'], ['roarref', 'RoarRef'], ['roarmask', 'RoarMask'], ['roar3d', 'Roar3D'], ['roarphotos', 'RoarPhotos'], ['roarloop', 'RoarLoop']]
 let labOrder = []
 const labList = () => { const known = LAB_APPS.map((x) => x[0]); return [...labOrder.filter((id) => known.includes(id)), ...known.filter((id) => !labOrder.includes(id))] }
 function renderLab() {
@@ -2557,7 +2557,7 @@ const WEB = [
   { id: 'roarwriter', name: 'RoarWriter', line: 'Write in the browser', open: 'https://alexisdigipro-hub.github.io/roarwriter/' },
   { id: 'roarme', name: 'RoarMe', line: 'The messenger, in the browser, at roarme.app', open: 'https://roarme.app/app/' },
   { id: 'roartransfer', name: 'RoarTransfer', line: 'Files up to 5 GB with one link', open: 'https://roartransfer.com/', admin: 'https://roartransfer.com/#admin' },
-  { id: 'roarstudio', name: 'RoarTransfer Studio', line: 'Review and delivery for audio, video and pictures', open: 'https://studio.roartransfer.com/', admin: 'https://roartransfer.com/#admin' },
+  { id: 'roarstudio', name: 'RoarTransfer Studio', line: 'Review and delivery for audio, video and pictures', open: 'https://roartransfer.com/studio/', admin: 'https://roartransfer.com/#admin' },
   { id: 'roarme', name: 'Roar Account', line: 'One sign-in for every Roar app', open: '../account/', path: '/account/' },
 ]
 let webViews = null
@@ -2585,7 +2585,7 @@ async function renderWebApps() {
 const PAGES = [
   ['Home', '/'], ['Home, in Greek', '/el/'], ['Aibsent Studios', '/aibsent/'], ['The Lab', '/lab/'],
   ['RoarMe (old address, to roarme.app)', '/roarme/'], ['Lab · Roardino App', '/lab/roardino/'], ['Lab · RoarMail', '/lab/roarmail/'], ['Lab · RoarList', '/lab/roarlist/'], ['Lab · RoarWriter', '/lab/roarwriter/'],
-  ['Lab · RoarKit', '/lab/roarkit/'], ['Lab · RoarMorph', '/lab/roarmorph/'], ['Lab · RoarPlay', '/lab/roarplay/'], ['Lab · RoarRef', '/lab/roarref/'], ['Lab · RoarTransfer Studio', '/lab/roarstudio/'], ['Lab · RoarMask', '/lab/roarmask/'], ['Lab · RoarCast', '/lab/roarcast/'],
+  ['Lab · RoarKit', '/lab/roarkit/'], ['Lab · RoarMorph', '/lab/roarmorph/'], ['Lab · RoarPlay', '/lab/roarplay/'], ['Lab · RoarRef', '/lab/roarref/'], ['Lab · RoarMask', '/lab/roarmask/'], ['Lab · RoarCast', '/lab/roarcast/'],
   ['Roardino (old address, to roardino.com)', '/social/'], ['Roardino App, the ordino maker', '/roardino/'], ['RoarRef, the app', '/lab/roarref/app/'], ['RoarList, the app', '/roarlist/', 'off'], ['Roar Account', '/account/'], ['Policies and terms', '/legal/', 'off'],
 ]
 function normPath(p) {
@@ -2632,7 +2632,7 @@ function renderPlaces(visitors, social) {
     { name: 'boulevart.gr', lg: 'B', small: 'Bookings, props, equipment: its own admin and sign-in', admin: 'https://boulevart.gr/admin/login', open: 'https://boulevart.gr/' },
     { name: 'roartransfer.com', lg: 'RT', img: '../lab/icons/roartransfer.png', small: 'Transfers, Pro accounts, backgrounds: Admin with your Roar Account', admin: 'https://roartransfer.com/#admin', open: 'https://roartransfer.com/' },
     { name: 'roardino.com', lg: 'RD', img: '../lab/icons/roardino-social.png', n: social ? num(social) : '', small: social ? `opens of the old address, last ${sDays} days · its admin is inside your profile` : 'Roardino, the social place of film people; its admin is inside your profile', open: 'https://roardino.com/' },
-    { name: 'RoarTransfer Studio', lg: 'RS', img: '../lab/icons/roarstudio.png', small: 'Review and delivery: Studio Pro and the waiting list in RoarTransfer’s Admin', admin: 'https://roartransfer.com/#admin', open: 'https://studio.roartransfer.com/' },
+    { name: 'RoarTransfer Studio', lg: 'RS', img: '../lab/icons/roarstudio.png', small: 'Review and delivery: Studio Pro and the waiting list in RoarTransfer’s Admin', admin: 'https://roartransfer.com/#admin', open: 'https://roartransfer.com/studio/' },
     { name: 'THEMADLIONS Hub', lg: 'HUB', small: 'Projects, calendar, finance, the team', open: 'https://hub.themadlions.com/' },
     { name: 'Roar Accounts', lg: 'R', img: '../lab/icons/roarme.png', small: 'Every account of the Roar apps, sign-ups', go: 'accounts', label: 'Admin' },
   ]
