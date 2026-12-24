@@ -12,6 +12,7 @@ Read this first when continuing the work in a new conversation.
 - Not changed: the project names in Finance > People > a person still open the project's Budget page.
 
 ## Where we stopped (24 Dec 2026: the estimate's opening note)
+- **Credits: the person's own title** (Alex: "I have put Set Designer and the credits write Art Set Design"): Fill from project took the budget line's category as the role. deliveryCredits.js `ownTitle` now lets the person's title (project crew role, profile Position, Database role) stand in when both name the same job (`jobKey`: same words, designer/design, photographer/photography, editor/editing as one; art, film, department left out). A different job on that project keeps the line's category (a Camera Operator paid as Gaffer stays Gaffer). Left as they were: Stylist / Styling Director, DOP / Director Of Photography. Credits already saved on a delivery do not change until Fill from project is pressed. No SQL.
 - The opening note of a cost estimation runs edge to edge, as the lines under it (.est-intro, end of styles.css); the PDF already did. The PDF keeps the line breaks of the note and the terms (wrapText).
 - With a total price, the lines' amounts show to the client only when the estimate's Show amounts is on (data.showAmounts, off to start: "to be seen when we want"); they are not added to the total.
 - The payment terms run edge to edge too, on the page and in the PDF. A second table of costs: dropped by Alex ("leave it").

@@ -29,9 +29,28 @@ export function creditNamer({ users = [], library } = {}) {
     || (memberId && byUser.get(memberId)) || (libraryId && byLib.get(libraryId)) || byName.get(fold(name)) || name
 }
 
+/* The person's own title over the budget's category (Alex, 24 Dec: Mariza is a Set Designer, the credits wrote "Art Set
+   Design"). Only when both name the same job, written another way: the same words, "design" and "designer" counting as
+   one, words that only name the department left out. Someone who did another job on a project (a camera operator paid
+   as a gaffer) keeps the job of the line. */
+const FORMS = { designer: 'design', photographer: 'photograph', photography: 'photograph', editor: 'edit', editing: 'edit' }
+const DEPT_WORDS = ['art', 'film', 'department', 'dept', 'crew', 'the', 'of']
+const jobKey = (role) => [...new Set(fold(asRole(role)).replace(/['\u2019]s\b/g, '').split(/[^a-z\u0370-\u03ff.]+/)
+  .filter((w) => w && !DEPT_WORDS.includes(w)).map((w) => FORMS[w] || w))].sort().join(' ')
+const ownTitle = (role, titles) => {
+  const key = jobKey(role)
+  return (key && titles.map(asRole).find((t) => t && fold(t) !== fold(role) && jobKey(t) === key)) || role
+}
+
 export function creditsFromProject(project, company = '', { users = [], settings, library } = {}) {
   if (!project) return ''
   const credit = creditNamer({ users, library })
+  // where a person's title is kept: the project's crew, their profile (Position), the company Database
+  const titled = (role, { memberId, libraryId, role: own } = {}) => {
+    const lib = library?.contacts || []
+    const entry = (libraryId && lib.find((c) => c.id === libraryId)) || (memberId && lib.find((c) => c.memberId === memberId))
+    return ownTitle(role, [own, memberId && users.find((u) => u.id === memberId)?.profile?.position, entry?.role])
+  }
   const groups = new Map() // role (lower case) -> { role, names, rank }
   const add = (role, name, rank) => {
     role = (role || '').trim()
@@ -68,8 +87,8 @@ export function creditsFromProject(project, company = '', { users = [], settings
   }
   const rankOf = (cat, i) => 10 + (cats.indexOf(cat) < 0 ? cats.length : cats.indexOf(cat)) * 1000 + i
   ;(project.budget?.lines || []).filter(credited).forEach((l, i) => {
-    const role = asRole(l.category || l.description)
     const who = l.contactId ? people.find((c) => c.id === l.contactId) : null
+    const role = titled(asRole(l.category || l.description), l.memberId ? { ...people.find((c) => c.memberId === l.memberId), memberId: l.memberId } : who || {})
     const name = l.memberId ? credit(users.find((u) => u.id === l.memberId)?.name || payeeOf(l), { memberId: l.memberId })
       : who ? credit(who.name || payeeOf(l), who) : credit(payeeOf(l))
     if (l.contactId) linked.add(l.contactId)
@@ -79,7 +98,7 @@ export function creditsFromProject(project, company = '', { users = [], settings
   // the crew by themselves)
   const paidMembers = new Set((project.budget?.lines || []).filter(credited).map((l) => l.memberId).filter(Boolean))
   people.filter((c) => c.kind === 'crew' && c.dept !== 'Client' && !linked.has(c.id) && !(c.memberId && paidMembers.has(c.memberId))).forEach((c, i) => {
-    const role = c.role || c.dept
+    const role = titled(c.role || c.dept, c)
     const rank = lead(role) ?? 1e6 + (DEPT_ORDER.indexOf(c.dept) < 0 ? DEPT_ORDER.length : DEPT_ORDER.indexOf(c.dept)) * 1000 + i
     add(role, credit(c.name, c), rank)
   })
