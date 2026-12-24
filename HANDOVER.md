@@ -32,6 +32,12 @@ Read this first when continuing the work in a new conversation.
 - Mended in docView, so in Notes too: making a line a list put the cursor before its first word; the checklist button on one line dissolved the whole list (now only that line leaves it); Enter on an empty line leaves a checklist.
 - Tested in the local build on made-up files (write, format, save, download, open again; computer 1600, 1280, 1100 and 390 wide), not on a live document.
 
+## Where we stopped (24 Dec 2026: Contacts lighter)
+- Alex: "look at the database, the contacts, make them as light as you can". Read as speed: no contact was changed, joined or deleted (1,899 that day). No SQL.
+- addressBook.js: fetchRows asks for the pages of 1000 all at once (the second used to wait for the first), a contact that did not change stays the same object, an answer asked for before a save is asked again; searchText folds a contact once. AddressBook.jsx: Row (memo) with its buttons through `act`, the order is worked out only when the list changes. styles.css: rows out of sight are not drawn (`.ab-group .lrow`). Layout.jsx fetches the list 3 s after the hub opens on a computer that has used Contacts (localStorage tml-ab-used).
+- Measured on 1,899 made-up contacts, each answer waiting 450 ms, processor slowed four times: opening 1.0 s to 0.5 s, a search 0.78 s to 0.36 s of work, a tick 0.61 s to 0.23 s, opening a card 0.65 s to 0.27 s. smoke 'contacts' covers search, star, + Crew, edit, order.
+- Possible, not done: the rule of address_book asks my_ws() and is_admin() once per contact (72 ms a query); written as (select my_ws()) and (select is_admin()) it took 2 ms in a trial that was undone. It touches who may read the contacts, so Alex's yes first.
+
 ## Where we stopped (24 Dec 2026: Documents in the hub's look)
 - Alex, on Office > Documents: "this needs freshening up, with the theme we have, and in general". Office.jsx's Library is laid out like Tasks and Notes beside it (.rem-app): kinds (All files, Documents, Spreadsheets, Presentations) and the projects that hold something at the left, with counts; tiles with a small drawn page (Paper) at the right. Nothing made yet: the four ways to start fill the page. Ink, its shades and the accent only: Word's blue, Excel's green and the orange are gone.
 - The project menu that ran out of the screen's right edge at 1440 px is gone with the old filter row; the address keeps the choice (/office?k=xlsx&p=<project>).
