@@ -387,7 +387,9 @@ async function guarded() {
       ok('+ Crew ties them to the crew', await until(() => { const id = book.get('k0007').data.lib?.crew; return id && w.db.t.library.get(id)?.data.name === 'Mira 7' }) && await until(async () => await row('In Crew').count() === 1), JSON.stringify(book.get('k0007').data))
       await row('Mira 7').click(); await w.pg.locator('.modal').getByRole('button', { name: 'Edit', exact: true }).click(); await w.pg.getByLabel('Name', { exact: true }).fill('Mira Seven'); await w.pg.getByRole('button', { name: 'Save', exact: true }).click()
       ok('an edit is saved and shows, the rest of the contact stays', await until(async () => { const d = book.get('k0007').data; return d.name === 'Mira Seven' && d.fav && d.notes === 'Οδηγεί φορτηγό' && await row('Mira Seven').count() === 1 }), JSON.stringify(book.get('k0007').data))
-      await w.pg.keyboard.press('Escape'); await search.fill(''); await w.pg.getByRole('tab', { name: 'Specialty' }).or(w.pg.getByRole('button', { name: 'Specialty', exact: true })).first().click()
+      // the card comes back after Save, and hears Escape only a moment after it is seen
+      ok('the card comes back after Save, and Escape closes it', await w.pg.locator('.modal.ab-card').waitFor().then(() => true) && await until(async () => { if (!(await w.pg.$('.modal.ab-card'))) return true; await w.pg.keyboard.press('Escape'); return false }))
+      await search.fill(''); await w.pg.getByRole('tab', { name: 'Specialty' }).or(w.pg.getByRole('button', { name: 'Specialty', exact: true })).first().click()
       ok('the favourite stands first', await until(async () => (await w.pg.locator('.ab-group .lrow').first().innerText()).includes('Mira Seven')))
       await w.pg.evaluate(() => { window.location.hash = '#/database/crew' }); await w.pg.waitForTimeout(400); await w.pg.evaluate(() => { window.location.hash = '#/database/contacts' })
       ok('coming back shows them at once, nobody lost', await until(() => w.pg.$('.ab-group .lrow'), 400) && book.size === total, String(book.size)); return w },
