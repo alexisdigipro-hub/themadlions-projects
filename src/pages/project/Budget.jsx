@@ -14,7 +14,6 @@ import { groupPairs } from '../../lib/budgetCats.js'
 import { useDragOrder } from '../../lib/dragOrder.js'
 import { deleteFile } from '../../lib/files.js'
 import UsualTeam, { UsualProfit } from '../../components/UsualTeam.jsx'
-import ClientPay from '../../components/ClientPay.jsx'
 import { ReceiptModal, ReceiptView } from '../../components/Receipt.jsx'
 
 // line icons for the Budget's + and ⋯ menus (Alex, 8 Dec: "gather the menus into the buttons")
@@ -54,8 +53,8 @@ export function budgetTotals(project) {
 }
 
 /* The project's Budget (what the client pays) as one card: the amount itself, editable in
-   place, what the lines cost, what is still to pay (only while something is) and the profit, then
-   what the client has given (Alex, 24 Dec 2026: Committed and Paid said the same thing twice). */
+   place, what the lines cost, what is still to pay (only while something is) and the profit (Alex, 24 Dec
+   2026: Committed and Paid said the same thing twice). What the client gave stays in Finance only (Alex, the same day). */
 function BudgetCard({ project, cap, total, toPay, toConfirm, editable, onCap }) {
   const [val, setVal] = useState(cap ? String(cap) : '')
   useEffect(() => { setVal(cap ? String(cap) : '') }, [cap])
@@ -100,7 +99,6 @@ function BudgetCard({ project, cap, total, toPay, toConfirm, editable, onCap }) 
           <div className="budget-card-fill" style={{ width: `${paidPct}%` }} />
         </div>
       ) : null}
-      <ClientPay project={project} />
       {cap ? <UsualProfit project={project} cap={cap} total={total} /> : null}
     </section>
   )

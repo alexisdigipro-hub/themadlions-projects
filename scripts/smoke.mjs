@@ -376,33 +376,21 @@ async function guarded() {
         ok(`${on}: no error`, !w.db.page.length, w.db.page.join())
         if (!(phone && kind === 'ad')) await w.ctx.close(); else return w
       } },
-    async "a budget's costs, profit and client"() {
+    async "a budget's costs and profit"() {
       for (const phone of [false, true]) {
         const on = phone ? 'phone' : 'computer', w = await world({ phone }), d = w.db.p(), shot = async (n) => { if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/money-${n}-${on}.png` }) }
         const paid = (l, n) => ({ ...l, estimate: n, payments: [{ txId: `x${l.id}`, date: '2026-12-16', amount: n, method: 'Cash' }] })
         const L = d.budget.lines, free = line('l4', 'Eva', { estimate: '' })
         w.db.put('projects', { id: 'p1', data: { ...d, budget: { ...d.budget, cap: 2500, lines: [paid(L[0], 200), paid(L[1], 180), paid(L[2], 150), { ...L[3], estimate: 300 }, free] } } })
-        // half of the fee is on an open invoice
-        w.db.put('finance', { id: 'f9', kind: 'tx', data: { type: 'income', status: 'invoiced', net: 1500, vatPct: 0, date: '2026-12-10', category: 'Production fee', description: 'Night Drive', party: 'Mira Vale', projectId: 'p1', docNumber: '12', invoiceId: 'i1' } })
         await w.pg.goto(`${BASE}#/p/p1/budget`); await w.pg.waitForSelector('.budget-table tbody tr .b-name', { timeout: 20000 }); await w.pg.waitForTimeout(1200)
         const card = async () => (await w.pg.locator('.budget-card').first().innerText()).replace(/\s+/g, ' ')
         const a = await card(); await shot('owed')
-        ok(`${on}: costs, what is to pay, the profit; no Committed`, /costs €830/i.test(a) && /to pay €300/i.test(a) && /profit €1,670 ?67%/i.test(a) && !/committed/i.test(a) && /Nothing paid yet/.test(a), a)
+        ok(`${on}: costs, what is to pay, the profit; no Committed`, /costs €830/i.test(a) && /to pay €300/i.test(a) && /profit €1,670 ?67%/i.test(a) && !/committed/i.test(a), a)
         const miss = async () => (await w.pg.locator('.b-missing .blw-chip').allInnerTexts()).map((x) => x.trim()).join()
         ok(`${on}: what has no amount yet`, await miss() === 'Eva,Food & coffee,Transport,Location', await miss())
         await w.pg.getByLabel('Transport is not needed here').click()
         ok(`${on}: one not needed stays away`, await until(() => w.db.p().budget.skip?.join() === 'transport') && await miss() === 'Eva,Food & coffee,Location', await miss())
-        const win = w.pg.locator('.modal', { hasText: 'Client payments' }), txs = () => [...w.db.t.finance.values()].map((r) => r.data).filter((x) => x.projectId === 'p1' && x.type === 'income')
-        await w.pg.locator('.bc-client .act').click(); await win.getByText('Half').click(); await w.pg.waitForTimeout(400); await shot('window')
-        await win.getByRole('button', { name: 'Record payment' }).click()
-        ok(`${on}: an advance splits the open invoice, the sum stays`, await until(() => txs().length === 2) && txs().reduce((x, y) => x + y.net, 0) === 1500 && txs().filter((x) => x.status === 'paid').map((x) => x.net).join() === '1250', JSON.stringify(txs()))
-        await until(async () => /€1,250 paid/.test(await card())); ok(`${on}: the client's line follows`, /€1,250 paid ?€1,250 to come/.test(await card()), await card()); await w.pg.waitForTimeout(400); await shot('half')
-        await w.pg.locator('.bc-client .act').click(); await win.getByRole('button', { name: 'Record payment' }).click()
-        ok(`${on}: the rest settles the invoice and adds what it did not cover`, await until(() => txs().length === 3) && txs().every((x) => x.status === 'paid') && txs().reduce((x, y) => x + y.net, 0) === 2500, JSON.stringify(txs()))
-        ok(`${on}: paid in full`, await until(async () => /Paid in full/.test(await card())), await card()); await w.pg.waitForTimeout(400); await shot('full')
-        await w.pg.locator('.bc-client .act').click(); await win.waitFor(); await w.pg.waitForTimeout(400); await shot('list')
-        const del = win.locator('.bc-pays li').last().getByRole('button'); await del.click(); await del.click()
-        ok(`${on}: a payment taken back is owed again`, await until(async () => /to come/.test(await card()) && txs().filter((x) => x.status === 'paid').length === 2), await card())
+        ok(`${on}: the client's payments are Finance's, not here`, !(await w.pg.getByText('Client payment').count()))
         const wide = await w.pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         ok(`${on}: nothing wider than the screen`, wide <= 1 && !w.db.page.length, `${wide} ${w.db.page[0] || ''}`)
         if (phone) return w
