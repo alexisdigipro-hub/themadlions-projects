@@ -1,6 +1,46 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button, Modal, useToast } from './ui.jsx'
 import { copyEmail, sendEmail } from '../lib/deliveryEmail.js'
+
+const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
+// "Name <a@b.gr>; c@d.gr, e@f.gr" -> the addresses alone; words that are not one stay, to be seen and put right
+const split = (x) => (Array.isArray(x) ? x.join(',') : String(x || '')).replace(/[^,;<>\n]*<([^<>]+)>/g, '$1').split(/[,;\s]+/).filter(Boolean)
+
+/* To and Cc alike (Alex, 24 Dec: "why can't I put more emails up here"): a line for each address, + or Enter for the
+   next; a comma, a space or a pasted list makes its own lines, so what is seen is what it is sent to */
+function Addresses({ label, list, setList, hint }) {
+  const box = useRef(null)
+  // the next line has the cursor before the next letter is typed
+  const next = useRef(-1)
+  const [, again] = useState(0)
+  const focus = (i) => { next.current = i; again((n) => n + 1) }
+  useLayoutEffect(() => {
+    if (next.current < 0) return
+    const el = box.current?.querySelectorAll('input')[next.current]
+    next.current = -1
+    el?.focus()
+  })
+  const change = (i, val) => {
+    if (!/[,;\s]/.test(val.trim()) && !/[,;\s]$/.test(val)) return setList((l) => l.map((x, j) => (j === i ? val : x)))
+    const got = split(val)
+    if (!got.length) return undefined
+    const open = i === list.length - 1 ? [''] : []
+    setList((l) => [...l.slice(0, i), ...got, ...open, ...l.slice(i + 1)])
+    return focus(i + got.length - (open.length ? 0 : 1))
+  }
+  const key = (e, i) => {
+    if (e.key === 'Enter' && list[i].trim()) { e.preventDefault(); if (i === list.length - 1) setList((l) => [...l, '']); focus(i + 1) }
+    if (e.key === 'Backspace' && !list[i] && list.length > 1) { e.preventDefault(); setList((l) => l.filter((_, j) => j !== i)); focus(Math.max(0, i - 1)) }
+  }
+  return (
+    <div className="mf mf-cc"><span className="mf-k">{label}</span>
+      <div className="mail-ccs" ref={box}>
+        {list.map((x, i) => <input key={i} className={`mf-in${x.trim() && !EMAIL.test(x.trim()) ? ' mf-bad' : ''}`} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`${label} ${i + 1}`} value={x} onChange={(e) => change(i, e.target.value)} onKeyDown={(e) => key(e, i)} placeholder={i === list.length - 1 ? hint : 'email'} autoComplete="off" />)}
+      </div>
+      <button type="button" className="mail-ccadd" onClick={() => { if (list[list.length - 1].trim()) setList((l) => [...l, '']); focus(list[list.length - 1].trim() ? list.length : list.length - 1) }} aria-label={`Add another ${label}`} title={`Add another ${label}`}>+</button>
+    </div>
+  )
+}
 
 /* An email made in the hub (Alex, 28 Oct): what the client will see, then Copy email (paste it into a new email in
    Gmail, Apple Mail or Outlook), Copy link, or Send: the hub sends it itself, so it arrives exactly as it looks.
@@ -19,11 +59,9 @@ export default function EmailWindow({ build, start = {}, base, onKeep, fields = 
     return () => clearTimeout(t)
   }, [v])
   // sent by the hub itself (Alex, 28 Oct: "like the newsletters I get"), so it arrives exactly as it looks here
-  const [to, setTo] = useState(toStart)
+  const [tos, setTos] = useState(() => { const l = split(toStart); return l.length ? l : [''] })
   // Cc as one field per address (Alex, 24 Nov: the accountant, Anastasia and an empty one for the managers); + adds one
   const [ccs, setCcs] = useState(() => { const l = (Array.isArray(ccStart) ? ccStart : String(ccStart || '').split(',')).map((x) => String(x || '').trim()); return l.length ? l : [''] })
-  const cc = ccs.map((x) => x.trim()).filter(Boolean).join(', ')
-  const setCcAt = (i, val) => setCcs((l) => l.map((x, j) => (j === i ? val : x)))
   // the form's width, dragged by the line between it and the preview (Alex, 24 Nov), kept on this device
   const [formW, setFormW] = useState(() => { try { return Number(localStorage.getItem('tml-mail-formw')) || 380 } catch { return 380 } })
   const drag = (e) => {
@@ -38,9 +76,12 @@ export default function EmailWindow({ build, start = {}, base, onKeep, fields = 
   const [copyMe, setCopyMe] = useState(true)
   const [sending, setSending] = useState(false)
   const send = async () => {
-    if (!to.trim()) { toast('Write who it goes to.', 'error'); return }
+    const to = [...new Set(split(tos))], cc = [...new Set(split(ccs))].filter((x) => !to.includes(x))
+    if (!to.length) { toast('Write who it goes to.', 'error'); return }
+    const bad = [...to, ...cc].find((x) => !EMAIL.test(x))
+    if (bad) { toast(`"${bad}" is not an email address.`, 'error'); return }
     setSending(true)
-    try { await sendEmail({ to, cc, copyMe, mail }); toast(`Sent to ${to.trim()}`, 'ok'); onSent?.(); onClose() } catch (e) { toast(e.message, 'error') }
+    try { await sendEmail({ to, cc, copyMe, mail }); toast(`Sent to ${to.join(', ')}${cc.length ? ` · Cc ${cc.join(', ')}` : ''}`, 'ok'); onSent?.(); onClose() } catch (e) { toast(e.message, 'error') }
     setSending(false)
   }
   const copyIt = async () => {
@@ -64,13 +105,8 @@ export default function EmailWindow({ build, start = {}, base, onKeep, fields = 
     }>
       <div className="deliv-email with-form" style={{ '--mail-form-w': `${formW}px` }}>
         <div className={fields.length ? 'mail-form' : 'mail-form mail-form-to'}>
-          {line('to', 'To', <input className="mf-in" type="email" multiple value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" autoComplete="email" />)}
-          <div className="mf mf-cc"><span className="mf-k">Cc</span>
-            <div className="mail-ccs">
-              {ccs.map((x, i) => <input key={i} className="mf-in" type="email" value={x} onChange={(e) => setCcAt(i, e.target.value)} placeholder={i === ccs.length - 1 && !x ? ccHint : 'email'} autoComplete="off" />)}
-              <button type="button" className="mail-ccadd" onClick={() => setCcs((l) => [...l, ''])} aria-label="Add another Cc" title="Add another Cc">+</button>
-            </div>
-          </div>
+          <Addresses label="To" list={tos} setList={setTos} hint="client@company.com" />
+          <Addresses label="Cc" list={ccs} setList={setCcs} hint={ccHint} />
           <label className="mail-copyme"><input type="checkbox" checked={copyMe} onChange={(e) => setCopyMe(e.target.checked)} /> Send me a copy</label>
           {fields.length > 0 && (<>
             {fields.filter((f) => !f.group).map(field)}

@@ -237,6 +237,16 @@ async function guarded() {
       ok('then it has the green tick', await rows() === '-/tick,Pay/none,-/tick', await rows())
       await w.pg.locator('.b-pay').first().click(); await w.pg.getByRole('button', { name: 'Record payment', exact: true }).click()
       ok('a payment already in Finance is tied to its line, not written twice', await until(() => w.db.p().budget.lines[1].payments?.[0]?.txId === 'f2') && [...w.db.t.finance.values()].filter((r) => r.data?.budgetLineId === 'l2').length === 1, JSON.stringify(w.db.p().budget.lines[1].payments || '')); return w },
+    async 'an invoice to many'() {
+      const w = await world(); let sent = null
+      w.db.put('finance', { id: 'i1', kind: 'invoice', data: { number: '100', date: '2026-12-01', status: 'sent', currency: 'EUR', vatPct: 24, recipient: { name: 'North Records' }, lines: [{ id: 'a', description: 'Video', qty: 1, price: 1000 }] } })
+      w.pg.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/send-email')) sent = r.postDataJSON() })
+      await w.pg.goto(BASE + '#/invoices'); await w.pg.getByRole('button', { name: 'Email', exact: true }).first().click({ timeout: 20000 })
+      await w.pg.getByLabel('To 1', { exact: true }).click()
+      await w.pg.keyboard.type('one@north.gr, two@north.gr '); await w.pg.waitForTimeout(150); await w.pg.keyboard.insertText('Vas Three <three@north.gr>; four@north.gr'); await w.pg.waitForTimeout(150)
+      if (process.env.SHOTS) await w.pg.screenshot({ path: `${process.env.SHOTS}/mail.png` })
+      await w.pg.getByRole('button', { name: 'Send', exact: true }).click()
+      ok('an email goes to every address written in To', await until(() => sent?.to?.join() === 'one@north.gr,two@north.gr,three@north.gr,four@north.gr'), JSON.stringify(sent?.to || '')); return w },
     async 'budget on a phone'() {
       const w = await open({ phone: true }, '#/p/p1/budget')
       const out = await w.pg.evaluate(() => [...document.querySelectorAll('.budget-table td')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length)
