@@ -12,12 +12,13 @@
 //   - a client without an address: Alex is told by email, once, from a week before
 // Only the database can call it: the header x-reminder-hook must be the token in public.reminder_hook.
 // { dry: true, today: '2027-01-01' } answers what would leave, and neither sends nor writes anything.
-// { test: true, today } sends that day's emails to Alex alone (the Cc), marked as a test, and logs nothing.
+// { test: true, today, n, to } sends that day's emails to Alex alone (the Cc, or the addresses in to), marked as a test,
+// and logs nothing; n 2 or 3: the words of the second or the third.
 // Deployed with its two neighbours, reminder.js and frame.js.
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { ASK_EVERY, EMAIL, followUps, greekDate, reminderEmail, reminderGroups, reminderSettings } from './reminder.js'
+import { ASK_EVERY, EMAIL, againText, followUps, greekDate, reminderEmail, reminderGroups, reminderSettings } from './reminder.js'
 import { C, btnOf, esc, lines, td, wrap } from './frame.js'
 
 const json = (body: any, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -90,9 +91,10 @@ Deno.serve(async (req) => {
         fin ||= must(await db.from('finance').select('images:data->invoiceImages, profile:data->invoiceProfile').eq('workspace_id', ws.id).eq('kind', 'settings').limit(1))[0]
         const links: any = {}
         for (const inv of g.invoices) links[inv.id] = await pageOf(db, ws, inv, fin)
-        const m = reminderEmail(g, links, cfg, ws.name)
-        await send({ to: cc, reply_to: cc, subject: `[ΔΟΚΙΜΗ] ${m.subject}`, html: m.html, text: m.text }, `tml-test-${crypto.randomUUID()}`)
-        report.push({ tested: g.invoices.map((x: any) => x.number), to: cc, would: to })
+        const m = reminderEmail(g, links, body.n > 1 ? { ...cfg, ...againText(body.n) } : cfg, ws.name)
+        const mine = (Array.isArray(body.to) ? body.to : []).filter((x: any) => EMAIL.test(x)), me = mine.length ? mine : cc
+        await send({ to: me, reply_to: cc, subject: `[ΔΟΚΙΜΗ] ${m.subject}`, html: m.html, text: m.text }, `tml-test-${crypto.randomUUID()}`)
+        report.push({ tested: g.invoices.map((x: any) => x.number), n: body.n || 1, to: me, would: to })
         continue
       }
       const ids = must(await db.rpc('reminder_claim', { p_ws: ws.id, p_ids: g.invoices.map((x: any) => x.id), p_due: g.due, p_kind: 'client', p_to: to })) || []

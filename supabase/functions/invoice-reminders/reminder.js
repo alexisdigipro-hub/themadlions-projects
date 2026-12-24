@@ -7,33 +7,34 @@ export const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9α-ω]+/gi, '')
 const round = (n) => Math.round((Number(n) || 0) * 100) / 100
 
-/* {date} the day it is due, {invoices} "τιμολόγιο #404" or "τιμολόγια #404 και #405" */
+/* {date} the day it is due, {invoices} "τιμολόγιο #404" or "τιμολόγια #404 και #405", {their} "του" or "τους".
+   message stands over the invoices and their buttons, closing under them (Alex, 25 Dec); the company speaks, politely */
 export const REMINDER_TEXT = {
   subject: 'Υπενθύμιση πληρωμής, {invoices}',
-  message: 'Καλημέρα σας,\n\nΕλπίζω να είστε καλά. Σας γράφω για μια μικρή υπενθύμιση: σήμερα, {date}, λήγει το παρακάτω τιμολόγιο.\n\nΘα το βρείτε στο κουμπί παρακάτω. Αν η πληρωμή έχει ήδη γίνει, αγνοήστε αυτό το μήνυμα.',
-  messageMany: 'Καλημέρα σας,\n\nΕλπίζω να είστε καλά. Σας γράφω για μια μικρή υπενθύμιση: σήμερα, {date}, λήγουν τα παρακάτω τιμολόγια.\n\nΘα τα βρείτε στα κουμπιά παρακάτω. Αν η πληρωμή έχει ήδη γίνει, αγνοήστε αυτό το μήνυμα.',
-  closing: 'Για οτιδήποτε χρειαστείτε, απαντήστε εδώ και θα σας εξυπηρετήσω αμέσως.\n\nΕυχαριστώ πολύ για τη συνεργασία,\nAlex Konstantinidis',
+  message: 'Καλημέρα σας,\n\nΣας υπενθυμίζουμε ότι σήμερα, {date}, λήγει το παρακάτω τιμολόγιο. Μπορείτε να το δείτε από το κουμπί που ακολουθεί.',
+  messageMany: 'Καλημέρα σας,\n\nΣας υπενθυμίζουμε ότι σήμερα, {date}, λήγουν τα παρακάτω τιμολόγια. Μπορείτε να τα δείτε από τα κουμπιά που ακολουθούν.',
+  closing: 'Εάν η πληρωμή έχει ήδη πραγματοποιηθεί, παρακαλούμε αγνοήστε αυτό το μήνυμα. Για οποιαδήποτε διευκρίνιση, είμαστε στη διάθεσή σας.\n\nΣας ευχαριστούμε για τη συνεργασία.\n\nΜε εκτίμηση,\nTHEMADLIONS',
 }
 /* the second and the third, which leave only when Alex says so (his words, 25 Dec). {on} "στις 5 Μαρτίου 2027" or "την 1η
    Ιανουαρίου 2027", {since} "τις …" or "την 1η …": the day it was due; {Invoices} as {invoices}, with a capital */
 export const AGAIN_TEXT = [
   {
     subject: '{Invoices}, δεύτερη υπενθύμιση',
-    message: 'Καλημέρα σας,\n\nΕπανέρχομαι για το παρακάτω τιμολόγιο, που έληξε {on} και δεν έχουμε δει ακόμα την πληρωμή του.',
-    messageMany: 'Καλημέρα σας,\n\nΕπανέρχομαι για τα παρακάτω τιμολόγια, που έληξαν {on} και δεν έχουμε δει ακόμα την πληρωμή τους.',
-    closing: 'Μπορείτε να μου πείτε πότε να την περιμένουμε; Αν λείπει κάτι από τη δική μας πλευρά, πείτε μου να το στείλω αμέσως.\n\nΕυχαριστώ πολύ,\nAlex Konstantinidis',
+    message: 'Καλημέρα σας,\n\nΣε συνέχεια του προηγούμενου μηνύματός μας, σας ενημερώνουμε ότι το παρακάτω τιμολόγιο έληξε {on} και η πληρωμή του δεν έχει φανεί ακόμη.',
+    messageMany: 'Καλημέρα σας,\n\nΣε συνέχεια του προηγούμενου μηνύματός μας, σας ενημερώνουμε ότι τα παρακάτω τιμολόγια έληξαν {on} και η πληρωμή τους δεν έχει φανεί ακόμη.',
+    closing: 'Παρακαλούμε να μας ενημερώσετε για την ημερομηνία πληρωμής. Θα εκτιμούσαμε την άμεση διευθέτησή {their}.\n\nΜε εκτίμηση,\nTHEMADLIONS',
   },
   {
     subject: '{Invoices}, εκκρεμεί η πληρωμή',
-    message: 'Καλημέρα σας,\n\nΤο παρακάτω τιμολόγιο παραμένει ανεξόφλητο από {since}.',
-    messageMany: 'Καλημέρα σας,\n\nΤα παρακάτω τιμολόγια παραμένουν ανεξόφλητα από {since}.',
-    closing: 'Θα ήθελα να μου επιβεβαιώσετε σήμερα την ημερομηνία πληρωμής. Αν υπάρχει κάποιο θέμα, πάρτε με τηλέφωνο στο +30\u00a06936221010 να το λύσουμε.\n\nΕυχαριστώ,\nAlex Konstantinidis',
+    message: 'Καλημέρα σας,\n\nΠαρά τις δύο προηγούμενες υπενθυμίσεις μας, το παρακάτω τιμολόγιο, με ημερομηνία λήξης {date}, παραμένει ανεξόφλητο.',
+    messageMany: 'Καλημέρα σας,\n\nΠαρά τις δύο προηγούμενες υπενθυμίσεις μας, τα παρακάτω τιμολόγια, με ημερομηνία λήξης {date}, παραμένουν ανεξόφλητα.',
+    closing: 'Παρακαλούμε για την τακτοποίησή {their} όσο το δυνατόν πιο άμεσα.\n\nΕάν υπάρχει κάποιο ζήτημα που καθυστερεί την πληρωμή, παρακαλούμε επικοινωνήστε μαζί μας.\n\nΜε εκτίμηση,\nTHEMADLIONS',
   },
 ]
-// n 1: the first never left (no address that day), so nothing is called a second reminder
+// n 1: the first never left (no address that day), so nothing speaks of an earlier message
+const FIRST = (t) => t.replace('Σε συνέχεια του προηγούμενου μηνύματός μας, σας', 'Σας')
 export const againText = (n) => (n > 2 ? AGAIN_TEXT[1] : n === 2 ? AGAIN_TEXT[0] : {
-  ...AGAIN_TEXT[0], subject: REMINDER_TEXT.subject,
-  message: AGAIN_TEXT[0].message.replace('Επανέρχομαι', 'Σας γράφω'), messageMany: AGAIN_TEXT[0].messageMany.replace('Επανέρχομαι', 'Σας γράφω'),
+  ...AGAIN_TEXT[0], subject: REMINDER_TEXT.subject, message: FIRST(AGAIN_TEXT[0].message), messageMany: FIRST(AGAIN_TEXT[0].messageMany),
 })
 /* how many days between one question and the next, and after how many emails the questions stop: then he picks up the phone */
 export const ASK_EVERY = 2
@@ -103,26 +104,29 @@ export function fillWords(group, text) {
   const nos = group.invoices.map((x) => `#${x.number}`)
   const names = many ? `τιμολόγια ${nos.slice(0, -1).join(', ')} και ${nos[nos.length - 1]}` : `τιμολόγιο ${nos[0] || ''}`
   const days = [...new Set(group.invoices.map((x) => x.dueDate || group.due))].sort(), say = (many, first) => days.map((d) => `${d.endsWith('-01') ? first : many} ${greekDate(d)}`).join(' και ')
-  const words = { date: days.map(greekDate).join(' και '), on: say('στις', 'την'), since: say('τις', 'την'), invoices: names, Invoices: `Τ${names.slice(1)}` }
-  return String(text ?? '').replace(/\{(date|on|since|invoices|Invoices)\}/g, (_, k) => words[k])
+  const words = { date: days.map(greekDate).join(' και '), on: say('στις', 'την'), since: say('τις', 'την'), their: many ? 'τους' : 'του', invoices: names, Invoices: `Τ${names.slice(1)}` }
+  return String(text ?? '').replace(/\{(date|on|since|their|invoices|Invoices)\}/g, (_, k) => words[k])
 }
 
 /* The look (Alex, 25 Dec: "the weight on the text, the invoice and the amounts small", white, with a picture that says
    finance: he chose the film strip drawn as a graph). White from edge to edge, no card; the greeting large, thin and bold
-   like the wordmark; the letter; under it the invoices and the account, small. Manrope where the mail program loads
+   like the wordmark; the letter, with the invoices and
+   their buttons after its first paragraph; the account at the foot, small. Manrope where the mail program loads
    fonts (Apple Mail), Helvetica or Arial elsewhere (Gmail, Outlook). The files are in public/mail. */
 const INK = '#111111', GREY = '#7c7c82', LINE = '#e4e4e6', FACE = "'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif"
 const FONTS = [['greek', 'U+0370-03FF'], ['latin', 'U+0000-00FF,U+2000-206F,U+20AC']].map(([k, range]) => `@font-face{font-family:'Manrope';font-weight:200 800;src:url(${HUB}mail/manrope-${k}-wght-normal.woff2) format('woff2');unicode-range:${range};}`).join('')
+const TEXT = 'font-size:21px;line-height:1.55;letter-spacing:-.012em;color:#3a3a3e;'
 const bold = (s) => `<b style="font-weight:700;color:${INK};">${s}</b>`
 
-function page(subject, letter, rows, bank, days) {
-  const parts = letter.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
+function page(subject, message, closing, rows, bank, days) {
+  const cut = (t) => t.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
+  const parts = cut(message), after = cut(closing)
   // "Καλημέρα σας," stands as the title; a first paragraph that is more than a greeting stays in the letter
   const hello = parts[0] && parts[0].length <= 32 && !parts[0].includes('\n') ? parts.shift().replace(/[,.]$/, '').split(' ') : null
   const marked = (t) => days.reduce((a, d) => a.replace(new RegExp(`(σήμερα, )?${d}`, 'g'), (m) => bold(m.replace(/ /g, '&nbsp;'))), esc(t))
     .replace(/\+\d\d[\s\u00a0]?\d{10}/g, (n) => `<a href="tel:${n.replace(/[^+\d]/g, '')}" style="color:${INK};text-decoration:none;">${bold(n.replace(/[\s\u00a0]/, '&nbsp;'))}</a>`)
-  const para = (t, i) => {
-    const l = t.split('\n'), last = i === parts.length - 1, sign = last && l.length > 1
+  const para = (t, i, all) => {
+    const l = t.split('\n'), last = i === all.length - 1, sign = last && all === after && l.length > 1
     const inner = l.map((x, k) => (sign && k > 0 ? bold(esc(x)) : marked(x))).join('<br>')
     return `<p style="margin:${sign ? '34px 0 0' : `0 0 ${last ? 0 : 20}px`};${sign ? `color:${INK};` : ''}">${inner}</p>`
   }
@@ -144,8 +148,10 @@ function page(subject, letter, rows, bank, days) {
 ${cell('padding:44px 40px 0;', `<img src="${HUB}site/wordmark.png" width="200" alt="THEMADLIONS" style="display:block;width:200px;height:auto;border:0;color:${INK};font-size:20px;font-weight:700;">`, 'px top')}
 <tr><td align="center" style="padding:20px 0 16px;"><img src="${HUB}mail/film.jpg" width="720" alt="" style="display:block;width:100%;max-width:720px;height:auto;border:0;"></td></tr>
 ${hello ? cell(`padding:0 40px 26px;font-size:58px;line-height:1.08;font-weight:300;letter-spacing:-.045em;color:${INK};`, `${hello.length > 1 ? `${esc(hello.slice(0, -1).join(' '))} ` : ''}<b style="font-weight:800;">${esc(hello[hello.length - 1])}</b>`, 'px h') : ''}
-${cell('padding:0 40px 44px;font-size:21px;line-height:1.55;letter-spacing:-.012em;color:#3a3a3e;', parts.map(para).join('\n'), 'px t')}
+${parts.length ? cell(`padding:0 40px 30px;${TEXT}`, parts.map(para).join('\n'), 'px t') : ''}
 ${cell('padding:0 40px;', rows.map(line).join('\n'))}
+${after.length ? cell('padding:0 40px;', `<div style="border-top:1px solid ${LINE};font-size:0;line-height:0;">&nbsp;</div>`) : ''}
+${after.length ? cell(`padding:30px 40px 44px;${TEXT}`, after.map(para).join('\n'), 'px t') : ''}
 ${cell(`padding:0 40px 60px;font-size:12px;line-height:1.75;color:${GREY};`, `<div style="border-top:1px solid ${LINE};padding-top:14px;">${[names, codes].filter(Boolean).join('<br>')}</div>`)}
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -161,8 +167,7 @@ export function reminderEmail(group, links = {}, kept = {}, company = 'THEMADLIO
   const co = group.invoices[0]?.company || {}
   const bank = [['ACCOUNT NAME', co.providerName], ['BANK', co.bankName], ['IBAN', co.bankIban], ['BIC / SWIFT', co.bankBic]].filter((r) => r[1])
   const rows = group.invoices.map((inv) => ({ no: `#${inv.number}`, what: what(inv), sum: v.amounts ? amount(owedOn(inv), inv.currency) : '', url: links[inv.id] || '' }))
-  const letter = [message, closing].filter(Boolean).join('\n\n')
-  const html = page(subject, letter, rows, bank, [...new Set(group.invoices.map((x) => greekDate(x.dueDate || group.due)))])
-  const text = [letter, '', '--', ...rows.map((r) => [r.no, r.what, r.sum].filter(Boolean).join(' · ') + (r.url ? `\n${r.url}` : '')), '', ...bank.map(([k, val]) => `${k}: ${val}`)].join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  const html = page(subject, message, closing, rows, bank, [...new Set(group.invoices.map((x) => greekDate(x.dueDate || group.due)))])
+  const text = [message, '', ...rows.map((r) => [r.no, r.what, r.sum].filter(Boolean).join(' · ') + (r.url ? `\n${r.url}` : '')), '', closing, '', '--', ...bank.map(([k, val]) => `${k}: ${val}`)].join('\n').replace(/\n{3,}/g, '\n\n').trim()
   return { subject, html, text }
 }
