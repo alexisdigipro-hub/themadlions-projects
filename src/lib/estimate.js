@@ -18,14 +18,16 @@ export function estimateTotals(d = {}) {
   // Lines marked as part of the advance payment (Alex picks them by hand); shown as their own
   // sum next to the totals, not folded into any of the numbers above.
   const advance = lines.filter((l) => l.advance).reduce((a, l) => a + lineAmount(l), 0)
-  return { lines, subtotal, discount, net, vatPct, vat, total: net + vat, advance, fixed }
+  return { lines, subtotal, discount, net, vatPct, vat, total: net + vat, advance, fixed, amounts: !!d.showAmounts }
 }
 
 /* What the client sees beside a line or a group: nothing with a total price; otherwise every amount that was typed,
    0 included (Alex, 19 Oct: "when I put 0 the 0 shows"), and nothing for a line whose amount was left empty (it just
    says what is included) */
 export const hasAmount = (l) => l.price !== null && l.price !== undefined && String(l.price).trim() !== ''
-export const showLineAmount = (l, t) => !t.fixed && hasAmount(l)
+// beside a total price only when the estimate says so (Alex, 24 Dec: 300 and 350 per episode next to 3,600), so nothing
+// typed on an older one for the team alone comes out to its client
+export const showLineAmount = (l, t) => (!t.fixed || t.amounts) && hasAmount(l)
 export const showGroupSum = (g, t) => !t.fixed && g.label && g.rows.length > 1 && g.sum > 0
 
 /* Lines in the order they were typed, kept under the heading they were given. Anything with no

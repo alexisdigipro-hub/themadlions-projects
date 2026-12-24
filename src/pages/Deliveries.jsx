@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ACT_ICON, Act, Button, Confirm, Empty, Field, Input, Modal, Select, Textarea, useIsMobile, useToast } from '../components/ui.jsx'
 import { can, uid, useCurrentUser, useStore, visibleProjects, whenMs } from '../lib/store.jsx'
 import { deliveryUrl, estimateUrl, getShareRow, listShares, publishShare, removeShare, reopenQuietly, setShareState, shareUrl, tokenOf, deckUrl } from '../lib/shares.js'
-import { amount, estimateTotals } from '../lib/estimate.js'
+import { amount, estimateTotals, hasAmount } from '../lib/estimate.js'
 import { EstimateSheet } from './PublicEstimate.jsx'
 import EstimateLookEditor from '../components/EstimateLookEditor.jsx'
 import { fmtDate, toISODate } from '../lib/dates.js'
@@ -100,7 +100,7 @@ const holdLinks = (data) => ({
 
 const emptyEstimate = () => ({
   id: uid(), projectId: '', version: '', title: '', client: '', intro: '',
-  lines: [], excluded: [], totalPrice: '', discount: '', vatPct: '', validUntil: '', terms: '',
+  lines: [], excluded: [], showAmounts: false, totalPrice: '', discount: '', vatPct: '', validUntil: '', terms: '',
   recipients: [], contactName: '', contactEmail: '', contactPhone: '', pageCloses: '', pin: '', look: {},
 })
 
@@ -575,7 +575,7 @@ function DeliveriesPage() {
       ref: r.ref, baseAt: row.updated_at || '',
       id: (r.ref.split(':')[1]) || uid(), projectId: d.projectId || '', version: d.version || '',
       title: d.title || '', client: d.client || '', intro: d.intro || '',
-      lines: d.lines || [], excluded: (d.excluded || []).map((what) => ({ what })), totalPrice: d.totalPrice ? String(d.totalPrice) : '', discount: d.discount ? String(d.discount) : '', vatPct: d.vatPct != null ? String(d.vatPct) : '',
+      lines: d.lines || [], excluded: (d.excluded || []).map((what) => ({ what })), showAmounts: !!d.showAmounts, totalPrice: d.totalPrice ? String(d.totalPrice) : '', discount: d.discount ? String(d.discount) : '', vatPct: d.vatPct != null ? String(d.vatPct) : '',
       validUntil: d.validUntil || '', terms: d.terms || '',
       // recipients, contact, closing date and access code left the estimate (Alex, 19 Oct)
       recipients: [], contactName: '', contactEmail: '', contactPhone: '', pageCloses: '', pin: '',
@@ -612,6 +612,7 @@ function DeliveriesPage() {
       })),
       excluded: (e.excluded || []).map((x) => (x.what || '').trim()).filter(Boolean),
       totalPrice: Number(e.totalPrice) || 0,
+      showAmounts: !!e.showAmounts,
       discount: Number(e.discount) || 0,
       vatPct: Number(e.vatPct) || 0,
       validUntil: e.validUntil,
@@ -1019,6 +1020,8 @@ function DeliveriesPage() {
               onChange={(v) => setE('lines', v)}
               cur={state.finance?.settings?.currency || 'EUR'}
               totalPrice={edraft.totalPrice}
+              showAmounts={!!edraft.showAmounts}
+              onShowAmounts={(v) => setE('showAmounts', v)}
               discount={edraft.discount}
               vatPct={edraft.vatPct}
             />
@@ -1060,7 +1063,7 @@ function DeliveriesPage() {
 }
 
 /* The cost lines. Add one, remove one, and the total underneath moves as you type. */
-function LineEditor({ rows, onChange, cur, totalPrice, discount, vatPct }) {
+function LineEditor({ rows, onChange, cur, totalPrice, discount, vatPct, showAmounts, onShowAmounts }) {
   // No more quantity or unit (Alex): every line is just what it is and what it costs, so qty is
   // pinned to 1 the moment a line is touched here, whatever it was carrying from before.
   const set = (i, k, v) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v, qty: 1, unit: '' } : r)))
@@ -1094,6 +1097,8 @@ function LineEditor({ rows, onChange, cur, totalPrice, discount, vatPct }) {
         ))}
         <div className="est-edit-foot">
           <Act icon="plus" label="Add a cost" onClick={add} />
+          {/* with a total price the client sees the amounts of the lines only if this is on; they are not added to it */}
+          {t.fixed && rows.some(hasAmount) && <label className="est-edit-show"><input type="checkbox" checked={showAmounts} onChange={(e) => onShowAmounts(e.target.checked)} /><span>Show amounts</span></label>}
           <span className="muted small">
             {t.fixed ? 'Total price' : 'Clean cost'} {amount(t.subtotal, cur)}
             {t.discount > 0 ? ` · discount ${amount(t.discount, cur)}` : ''}
