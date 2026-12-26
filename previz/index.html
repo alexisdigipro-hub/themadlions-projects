@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <title>Roar3D · The Mad Lions</title>
+    <link rel="icon" href="../favicon.svg" />
+    <link rel="manifest" href="../previz.webmanifest" />
+    <link rel="apple-touch-icon" href="../icons/previz-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Roar3D" />
+    <script type="module" crossorigin src="../assets/previz-CZHj1-Q9.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="stylesheet" crossorigin href="../assets/previz-BUkPEsFU.css">
+  </head>
+  <body>
+    <div id="app" class="view-director">
+      <header id="top">
+        <div class="brand"><b>Roar3D</b><span>για Seedance · MAGI-2</span></div>
+        <button class="ico" data-a="undo" title="Αναίρεση" aria-label="Αναίρεση"></button>
+        <button class="ico" data-a="redo" title="Επανάληψη" aria-label="Επανάληψη"></button>
+        <div class="seg" id="viewSeg">
+          <button data-a="view" data-v="director">Director</button>
+          <button data-a="view" data-v="shot">Shot</button>
+        </div>
+        <div class="grow"></div>
+        <button class="ico" data-a="help" id="helpBtn" title="Οδηγίες" aria-label="Οδηγίες"></button>
+        <button class="pill" data-a="settings" id="shotPill"></button>
+        <button class="pill" data-a="export" id="exportBtn"></button>
+        <button class="pill main" data-a="prompt" id="promptBtn"></button>
+      </header>
+      <main id="main">
+        <div id="stage">
+          <canvas id="gl"></canvas>
+          <section class="pane" id="dirPane">
+            <div class="pane-head"><b>DIRECTOR</b><span id="dirInfo"></span></div>
+            <div class="view" id="dirView"><button id="pip" aria-label="Δες το Shot"></button></div>
+          </section>
+          <section class="pane" id="shotPane">
+            <div class="pane-head"><b>SHOT</b><span id="shotInfo"></span></div>
+            <div class="view" id="shotView">
+              <div id="sOver">
+                <span id="sTag"></span>
+                <button class="ico" id="sUndo" data-a="undo" aria-label="Αναίρεση"></button>
+                <button class="ico" id="sMenu" data-a="s-menu" aria-label="Ρυθμίσεις"></button>
+                <button class="ico" id="sPlay" data-a="play" aria-label="Play"></button>
+                <div id="sBar"><i></i></div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside id="inspector"></aside>
+      </main>
+      <section id="simple">
+        <div id="planWrap"><canvas id="plan"></canvas><span id="planHint"></span></div>
+        <div id="scard"></div>
+        <nav id="steps"></nav>
+      </section>
+      <footer id="dock">
+        <div id="timeline">
+          <button class="ico" data-a="play" id="playBtn" aria-label="Play"></button>
+          <div class="tc" id="tc">00:00</div>
+          <div id="track"><canvas id="wave"></canvas><div id="ruler"></div><div id="span"></div><div id="keys"></div><div id="head"></div></div>
+          <button class="ico" data-a="loop" id="loopBtn" aria-label="Loop"></button>
+        </div>
+        <div id="tools">
+          <button class="tool" data-a="add-fig" id="addFig"></button>
+          <button class="tool" data-a="add-prop"></button>
+          <button class="tool" data-a="camera" id="lensBtn"></button>
+          <button class="tool" data-a="frame" id="frameBtn"></button>
+          <button class="tool" data-a="presets" id="presetsBtn"></button>
+          <button class="tool" data-a="ai" id="aiBtn"></button>
+          <div class="grow"></div>
+          <button class="pill main big" data-a="add-key" id="addKey"></button>
+        </div>
+      </footer>
+    </div>
+    <div id="liveUI">
+      <button class="ico" data-a="live-exit" id="liveExit" aria-label="Έξοδος"></button>
+      <div id="liveInfo"></div>
+      <button class="pill" data-a="live-lens" id="liveLens"></button>
+      <button class="pill" data-a="live-center" id="liveCenter"></button>
+      <div id="stick"><i></i></div>
+      <button class="pill rec" data-a="live-rec" id="liveRec"></button>
+      <div id="updown"><button class="ico" id="liveUp" aria-label="Πάνω"></button><button class="ico" id="liveDown" aria-label="Κάτω"></button></div>
+    </div>
+    <div id="modal" hidden></div>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden />
+    <input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a,.aac" hidden />
+  </body>
+</html>
