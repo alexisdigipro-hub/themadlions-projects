@@ -44,6 +44,7 @@ window.TMLCookies = (() => {
     + '.ck-b:hover{background:color-mix(in srgb,var(--hi,#fff) 18%,transparent)}.ck-b:active{transform:scale(.97)}.ck-b:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     + '.ck-b.quiet{flex:0 0 auto;background:none}'
     + '.ck-foot{flex:0 0 auto;min-height:32px;padding:0 14px;font-size:12.5px}'
+    + 'footer nav:has(> .ck-foot){align-items:center}'
     + '.ck-film{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box;background:#101114;color:#f2f0ec;--hi:#fff;--glass-edge:rgba(255,255,255,.18)}.ck-film p{max-width:420px}.ck-film .ck-row{justify-content:center}.ck-film .ck-b{flex:0 1 auto}'
     + '@media (max-width:560px){.ck{left:12px;right:12px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom));padding:18px}.ck .ck-b{padding:0 13px;font-size:14px}.ck-film{padding:12px}.ck-film p{font-size:13.5px;margin-bottom:12px}}'
     + '@media (prefers-reduced-motion:reduce){.ck{animation:none}}@media print{.ck{display:none}}'
