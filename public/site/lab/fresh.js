@@ -24,10 +24,11 @@
   const isEl = () => document.documentElement.lang === 'el' || /\/el\//.test(location.pathname)
   const APPS = [
     ['roarme', 'RoarMe', 'https://roarme.app/', 'The messenger for crews', 'Το chat για συνεργεία'],
-    ['roardino', 'Roardino', 'lab/roardino/', 'The call sheet, in one link', 'Το ορντίνο, σε ένα link'],
-    ['roarmail', 'RoarMail', 'lab/roarmail/', 'Every mailbox, one inbox', 'Όλα τα mail, ένα inbox'],
-    ['roarlist', 'RoarList', 'lab/roarlist/', 'The shot list', 'Η λίστα πλάνων'],
     ['roartransfer', 'RoarTransfer', 'https://roartransfer.com/about/', 'Big files, one link', 'Μεγάλα αρχεία, ένα link'],
+    ['roarmail', 'RoarMail', 'lab/roarmail/', 'Every mailbox, one inbox', 'Όλα τα mail, ένα inbox'],
+    ['roarref', 'RoarRef', 'lab/roarref/', 'Character sheets for AI', 'Φύλλα χαρακτήρων για AI'],
+    ['roardino', 'Roardino', 'lab/roardino/', 'The call sheet, in one link', 'Το ορντίνο, σε ένα link'],
+    ['roarlist', 'RoarList', 'lab/roarlist/', 'The shot list', 'Η λίστα πλάνων'],
     ['roarwriter', 'RoarWriter', 'lab/roarwriter/', 'Screenwriting', 'Γράψιμο σεναρίου'],
     ['roarkit', 'RoarKit', 'lab/roarkit/', 'Eighteen tools', 'Δεκαοκτώ εργαλεία'],
     ['roarmorph', 'RoarMorph', 'lab/roarmorph/', 'Convert and compress', 'Μετατροπή και συμπίεση'],
