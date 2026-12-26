@@ -277,6 +277,7 @@ ${full ? `\n## Ερωτήσεις (Greek)\n${faqEl}\n` : ''}
 ## Other pages
 - [Aibsent Studios](${BASE}aibsent/): the studio's post-production and AI studio, for its films and for others'
 - [The Mad Lions Lab](${BASE}lab/): the tools and apps the studio builds between films
+- [RoarStars](https://roarstars.com/): the studio's store: the finished apps (RoarMail, RoarMe, RoarRef), the online service RoarTransfer and the plugins for DaVinci Resolve (RoarFx Editing, 119 euro in one payment; RoarFx Zoom, free; RoarMask, coming soon)
 - [RoarMe](https://roarme.app/): the messenger for crews by The Mad Lions, with PROjects (three chats and a Workspace for each production), on the web, Mac and Windows
 - [Roardino](https://roardino.com/): the social network of The Mad Lions, for photos, videos, stories and threads
 - [Roardino App](${BASE}lab/roardino/): the shoot's call sheet in one link, with directions, weather, sunrise and sunset, calls by department and the day in the crew's calendar

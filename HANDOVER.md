@@ -6,6 +6,14 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (26 Dec 2026: the new Lab and the new RoarStars)
+- Alex chose one design for both out of many ("the film one was closest, I like symmetry; the Lab close to themadlions.com, RoarStars clearer and more of a store, a bit juicy, the products must not get lost"). Many options at once confused him: show one.
+- **The Lab** (lab/index.html, photographs in lab/photos/): a slider in the place of the opening picture (swipe, arrows, dots, by itself every 5 s, still for reduced motion), then the finished ones inside a gold RoarStars frame (Apps: RoarMail, RoarMe, RoarRef; Online service: RoarTransfer, "not an app"; Plugins: RoarFx Zoom, RoarFx Editing, RoarMask), each going to its page on roarstars.com, then the nine betas, which open their story in the sheet (articles further down). Studio's Lab order sorts the betas only. Old addresses (#roarmail, #apps) land on the frame. lab/cards/ is gone.
+- **RoarStars** (branch `roarstars` of themadlions-site; `node _src/build.mjs` there builds every page, never edit its .html; then push and put the new commit in the Worker `roarstars`, const BASE): on top the collection of what is bought (RoarTransfer Pro 7 euro a month or 70 a year, RoarFx Editing 119, RoarMask soon), then Apps, Online service, Plugins, Beta in three groups. A page for each product. Fonts from its own server, no cookies, nothing stored.
+- RoarFx Editing is 119 euro, plain (Alex, 26 Dec). A crossed-out higher price needs a price it was really sold at.
+- Buy still answers "Checkout is not open yet": PADDLE in assets/site.js stays null until Paddle verifies the company.
+- No SQL.
+
 ## Where we stopped (26 Dec 2026: cookies, on everything we have made)
 - Alex: "make it a rule for everything we do and have done, put it wherever it is needed". Every page of ours was opened with a clean browser: no page sets a cookie of its own. Two things needed work, both here.
 - **YouTube and Vimeo wait for a yes.** public/site/cookies.js (the card, the Cookies button in the footer, `TMLCookies.ok()` / `.film()`), loaded by the home page (EN, el/) and aibsent/ with `data-ask`, by legal/site/ without it. Accept: the films play by themselves as before. Decline or no answer: only stills, and a pressed film asks for itself in the player. Kept six months (`tml_cookies`). pCloud's films never wait. A new player from another company goes through it; Accept and Decline stay alike.
