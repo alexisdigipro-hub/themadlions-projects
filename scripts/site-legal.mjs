@@ -309,7 +309,7 @@ const APPS = [
     }, termsEnd('RoarKit', LAB)),
   },
   {
-    id: 'roardino', name: 'Roardino App', page: 'lab/roardino/', updated: { en: '8 November 2026', el: '8 Νοεμβρίου 2026' }, what: { en: 'the call sheet in one link', el: 'το πρόγραμμα γυρίσματος σε ένα link' },
+    id: 'roardino', name: 'Roardino App', page: 'lab/roardino/', updated: { en: '26 December 2026', el: '26 Δεκεμβρίου 2026' }, what: { en: 'the call sheet in one link', el: 'το πρόγραμμα γυρίσματος σε ένα link' },
     privacy: join2({
       en: [
         ['In short', ['Roardino keeps your call sheets in your Roar Account. A call sheet becomes public only when you publish it, and then anyone with its link can open it.']],
@@ -319,7 +319,7 @@ const APPS = [
           'When you publish, a copy of the call sheet behind a long random link, and how many times it was opened.',
         ]],
         ['Opening a call sheet', [
-          'A person who opens a link sees the whole call sheet, without an account. We count the opening with a random code kept in their browser, not their name or IP.',
+          'A person who opens a link sees the whole call sheet, without an account. We count the opening, without keeping anything in their browser for it, and without their name or IP.',
           'A link that starts with #o= carries the call sheet inside the address itself: it never reaches our server.',
         ]],
         ['Other services', [
@@ -337,7 +337,7 @@ const APPS = [
           'Όταν δημοσιεύεις, ένα αντίγραφο του προγράμματος πίσω από ένα μακρύ τυχαίο link, και πόσες φορές άνοιξε.',
         ]],
         ['Όταν ανοίγει ένα πρόγραμμα', [
-          'Όποιος ανοίγει ένα link βλέπει όλο το πρόγραμμα, χωρίς λογαριασμό. Μετράμε το άνοιγμα με έναν τυχαίο κωδικό που φυλάσσεται στον browser του, όχι το όνομα ή την IP του.',
+          'Όποιος ανοίγει ένα link βλέπει όλο το πρόγραμμα, χωρίς λογαριασμό. Μετράμε το άνοιγμα χωρίς να κρατάμε κάτι γι’ αυτό στον browser του, και χωρίς το όνομα ή την IP του.',
           'Ένα link που ξεκινά με #o= έχει το πρόγραμμα μέσα στην ίδια τη διεύθυνση: δεν φτάνει ποτέ στον server μας.',
         ]],
         ['Άλλες υπηρεσίες', [
@@ -448,26 +448,28 @@ const APPS = [
     }, termsEnd('RoarMask', LAB)),
   },
   {
-    id: 'site', name: 'themadlions.com', page: '', what: { en: 'the company site and Aibsent Studios', el: 'το site της εταιρείας και η Aibsent Studios' },
+    id: 'site', name: 'themadlions.com', page: '', updated: { en: '26 December 2026', el: '26 Δεκεμβρίου 2026' }, what: { en: 'the company site and Aibsent Studios', el: 'το site της εταιρείας και η Aibsent Studios' },
     privacy: join2({
       en: [
-        ['In short', ['This covers themadlions.com, its Greek pages, Aibsent Studios (themadlions.com/aibsent) and the Lab\'s pages. We show no ads and use no cookies; we only count visits anonymously.']],
+        ['In short', ['This covers themadlions.com, its Greek pages, Aibsent Studios (themadlions.com/aibsent) and the Lab\'s pages. We show no ads and set no cookies of our own. The players of YouTube and Vimeo may keep cookies, so they load only after you accept, or press play on a film. We count visits anonymously.']],
         ['The contact form', ['When you send the form we keep what you write: email, and if you give them your name, company, what you are making, budget, when you need it and your message. We use it only to answer you and to talk about the work, and keep it for as long as that takes, at most two years after our last contact. Ask us and we delete it sooner.']],
-        ['Counting visits', ['The site counts, without knowing who you are, which page opened, which film played and when the form was sent, with the kind of device, the language and the site you came from. A random code kept in your browser tells one visit from another. There is no name, email or IP address in it.']],
-        ['Kept in your browser', ['Your language and theme, and a copy of the site\'s films and pictures so it opens fast.']],
+        ['Counting visits', ['The site counts, without knowing who you are, which page opened, which film played and when the form was sent, with the kind of device, the language and the site you came from. Nothing is kept in your browser for this, and there is no name, email or IP address in it.']],
+        ['Kept in your browser', ['Your language and theme, your answer about cookies (for six months), and a copy of the site\'s films and pictures so it opens fast.']],
+        ['Cookies', ['If you accept, the opening video and the films on the tiles play by themselves from YouTube (Google) and Vimeo, which may keep cookies and similar data in your browser under their own policies. If you decline, nothing of theirs loads until you press play on a film and agree for that film. You can change your answer at any time with the Cookies button at the foot of the page.']],
         ['Other services', [
-          'Films play from YouTube or Vimeo when you press play; the opening video on the main page plays from YouTube (no-cookie) or Vimeo (do not track). Thumbnails load from YouTube. Under their own policies they see your IP address.',
+          'Films play from YouTube or Vimeo, as above. Thumbnails load from YouTube (and, for Vimeo films, from Vumbnail). They see your IP address, under their own policies.',
           'Some pictures and videos load from pCloud; fonts load from Google Fonts. The site is served by GitHub Pages.',
         ]],
         ['Where it is', ['The form and the counts are stored with Supabase in London, United Kingdom (covered by the EU\'s adequacy decision for the UK). Only The Mad Lions see them.']],
       ],
       el: [
-        ['Με λίγα λόγια', ['Αφορά το themadlions.com, τις ελληνικές του σελίδες, την Aibsent Studios (themadlions.com/aibsent) και τις σελίδες του Lab. Δεν δείχνουμε διαφημίσεις και δεν έχουμε cookies· μόνο μετράμε τις επισκέψεις ανώνυμα.']],
+        ['Με λίγα λόγια', ['Αφορά το themadlions.com, τις ελληνικές του σελίδες, την Aibsent Studios (themadlions.com/aibsent) και τις σελίδες του Lab. Δεν δείχνουμε διαφημίσεις και δεν βάζουμε δικά μας cookies. Οι players του YouTube και του Vimeo μπορεί να κρατούν cookies, γι’ αυτό φορτώνουν μόνο αφού δεχτείς ή πατήσεις play σε μια ταινία. Τις επισκέψεις τις μετράμε ανώνυμα.']],
         ['Η φόρμα επικοινωνίας', ['Όταν στέλνεις τη φόρμα κρατάμε ό,τι γράφεις: email, και αν τα δώσεις όνομα, εταιρεία, τι φτιάχνεις, budget, πότε το χρειάζεσαι και το μήνυμά σου. Τα χρησιμοποιούμε μόνο για να σου απαντήσουμε και να μιλήσουμε για τη δουλειά, και τα κρατάμε όσο χρειάζεται, το πολύ δύο χρόνια μετά την τελευταία μας επαφή. Ζήτα το και τα σβήνουμε νωρίτερα.']],
-        ['Μέτρηση επισκέψεων', ['Το site μετρά, χωρίς να ξέρει ποιος είσαι, ποια σελίδα άνοιξε, ποια ταινία έπαιξε και πότε στάλθηκε η φόρμα, με το είδος της συσκευής, τη γλώσσα και το site από όπου ήρθες. Ένας τυχαίος κωδικός στον browser σου ξεχωρίζει μια επίσκεψη από την άλλη. Δεν έχει όνομα, email ή διεύθυνση IP.']],
-        ['Στον browser σου', ['Η γλώσσα και το θέμα σου, και ένα αντίγραφο των ταινιών και των εικόνων του site για να ανοίγει γρήγορα.']],
+        ['Μέτρηση επισκέψεων', ['Το site μετρά, χωρίς να ξέρει ποιος είσαι, ποια σελίδα άνοιξε, ποια ταινία έπαιξε και πότε στάλθηκε η φόρμα, με το είδος της συσκευής, τη γλώσσα και το site από όπου ήρθες. Για αυτό δεν κρατάμε τίποτα στον browser σου, και δεν υπάρχει όνομα, email ή διεύθυνση IP.']],
+        ['Στον browser σου', ['Η γλώσσα και το θέμα σου, η απάντησή σου για τα cookies (για έξι μήνες), και ένα αντίγραφο των ταινιών και των εικόνων του site για να ανοίγει γρήγορα.']],
+        ['Cookies', ['Αν δεχτείς, το βίντεο της αρχής και οι ταινίες στα πλακίδια παίζουν μόνα τους από το YouTube (Google) και το Vimeo, που μπορεί να κρατούν cookies και παρόμοια δεδομένα στον browser σου με τις δικές τους πολιτικές. Αν δεν δεχτείς, δεν φορτώνει τίποτα δικό τους μέχρι να πατήσεις play σε μια ταινία και να συμφωνήσεις για εκείνη. Αλλάζεις την απάντησή σου όποτε θέλεις από το κουμπί Cookies στο κάτω μέρος της σελίδας.']],
         ['Άλλες υπηρεσίες', [
-          'Οι ταινίες παίζουν από το YouTube ή το Vimeo όταν πατάς play· το βίντεο στην αρχή της κεντρικής σελίδας παίζει από το YouTube (no-cookie) ή το Vimeo (do not track). Οι μικρογραφίες φορτώνουν από το YouTube. Με τις δικές τους πολιτικές βλέπουν τη διεύθυνση IP σου.',
+          'Οι ταινίες παίζουν από το YouTube ή το Vimeo, όπως πιο πάνω. Οι μικρογραφίες φορτώνουν από το YouTube (και για τις ταινίες του Vimeo από το Vumbnail). Βλέπουν τη διεύθυνση IP σου, με τις δικές τους πολιτικές.',
           'Κάποιες εικόνες και βίντεο φορτώνουν από το pCloud· οι γραμματοσειρές από το Google Fonts. Το site σερβίρεται από το GitHub Pages.',
         ]],
         ['Πού είναι', ['Η φόρμα και οι μετρήσεις φυλάσσονται στη Supabase στο Λονδίνο (το Ηνωμένο Βασίλειο καλύπτεται από απόφαση επάρκειας της ΕΕ). Τα βλέπουν μόνο οι The Mad Lions.']],
@@ -608,7 +610,7 @@ for (const a of APPS) {
     <div class="grid" lang="en">${doc(a.terms.en)}</div><div class="grid" lang="el">${doc(a.terms.el)}</div>
   </section>
 </main>
-<footer><span>© 2026 The Mad Lions · ${esc(a.name)}</span><a href="${up}legal/">${both('Every app\'s policies', 'Οι πολιτικές όλων των εφαρμογών')}</a></footer>`
+<footer><span>© 2026 The Mad Lions · ${esc(a.name)}</span><a href="${up}legal/">${both('Every app\'s policies', 'Οι πολιτικές όλων των εφαρμογών')}</a></footer>${a.id === 'site' ? '\n<script src="../../cookies.js"></script>' : ''}`
   const out = join(dir, 'legal', a.id)
   mkdirSync(out, { recursive: true })
   writeFileSync(join(out, 'index.html'), shell({ path: `legal/${a.id}/`, depth: 2, title: `${a.name} · Privacy Policy and Terms · The Mad Lions`,

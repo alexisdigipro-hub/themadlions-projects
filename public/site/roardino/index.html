@@ -964,13 +964,10 @@ function demoOrdino(){
   return o;
 }
 
-// An anonymous id per browser, so the admin panel can count how many different people opened a link.
+// A random number for each opening, kept nowhere: an id stored for counting would need consent like a cookie (26 Dec 2026).
 function visitorId(){
-  try {
-    let v = localStorage.getItem('roardino-visitor');
-    if (!v){ v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('roardino-visitor', v); }
-    return v;
-  } catch { return ''; }
+  try { localStorage.removeItem('roardino-visitor'); } catch { /* none */ }
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 async function viewToken(token){
   document.body.className = 'viewer';

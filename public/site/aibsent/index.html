@@ -221,6 +221,7 @@ footer .wordmark { width: 130px; opacity: .6; }
   <a href="../legal/site/" data-t="ft.legal">Privacy &amp; Terms</a>
   <span data-t="footer">© 2026 The Mad Lions · Aibsent Studios</span>
 </footer>
+<script src="../cookies.js" data-ask></script>
 
 <div class="player" id="player" role="dialog" aria-modal="true" aria-label="Film">
   <div class="ptitle" id="ptitle"></div>
@@ -327,11 +328,15 @@ footer .wordmark { width: 130px; opacity: .6; }
   var player = document.getElementById('player'), frame = document.getElementById('pframe')
   function play(w) {
     document.getElementById('ptitle').textContent = w.title
+    player.classList.add('open'); document.body.style.overflow = 'hidden'
+    // YouTube and Vimeo wait for the visitor's yes, or for a press on this one film (../cookies.js)
+    TMLCookies.film(frame, w.kind === 'vm' ? 'Vimeo' : 'YouTube', function () { embed(w) })
+  }
+  function embed(w) {
     var src = w.kind === 'vm'
       ? 'https://player.vimeo.com/video/' + w.video_id + '?autoplay=1&title=0&byline=0&portrait=0&dnt=1'
       : 'https://www.youtube.com/embed/' + w.video_id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1&origin=' + encodeURIComponent(location.origin)
     frame.innerHTML = '<iframe src="' + src + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title=""></iframe>'
-    player.classList.add('open'); document.body.style.overflow = 'hidden'
   }
   function close() { player.classList.remove('open'); document.body.style.overflow = ''; setTimeout(function () { frame.innerHTML = '' }, 300) }
   document.getElementById('pclose').onclick = close

@@ -6,6 +6,14 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (26 Dec 2026: cookies, on everything we have made)
+- Alex: "make it a rule for everything we do and have done, put it wherever it is needed". Every page of ours was opened with a clean browser: no page sets a cookie of its own. Two things needed work, both here.
+- **YouTube and Vimeo wait for a yes.** public/site/cookies.js (the card, the Cookies button in the footer, `TMLCookies.ok()` / `.film()`), loaded by the home page (EN, el/) and aibsent/ with `data-ask`, by legal/site/ without it. Accept: the films play by themselves as before. Decline or no answer: only stills, and a pressed film asks for itself in the player. Kept six months (`tml_cookies`). pCloud's films never wait. A new player from another company goes through it; Accept and Decline stay alike.
+- **No visitor id in the browser.** `tml_site_vid` and `roardino-visitor` are gone and removed where they were kept: an id stored for counting needs consent like a cookie. The number sent is new at each opening, so Studio's "visitors" from 26 Dec counts openings and reads higher than before. A count of people without storage would need a hash made in the database (visits' own daily code): not done, Alex decides.
+- The privacy page says all this (scripts/site-legal.mjs). The Greek home page asked for preview.js from el/ and never found it, so its tiles did not play by themselves; fixed (site-seo.mjs too).
+- A new page needs no card while it stores nothing for counting and loads no player before a press.
+- No SQL.
+
 ## Where we stopped (26 Dec 2026: the Lab on three shelves)
 - Alex: "I still don't like it; separate the active ones from the beta, and the apps from the ones with a site, roartransfer.com". Finished, in his words: RoarTransfer, RoarMail, RoarMe (roarme.app), RoarRef.
 - lab/index.html: **Ready** (`.lcs.ready`, two across, each with a line saying what it is and a button to its own place: roartransfer.com, roarme.app, RoarMail's download, RoarRef), **In beta** (`.lcs.beta`, three across: RoarWriter, RoarList, Roardino App, RoarKit, RoarMorph, RoarPlay, Roar3D, RoarPhotos, RoarLoop), **Coming soon** (`.lcs.soon`: RoarMask). To move an app, move its card to the other shelf and change the word in its story (`exp.ready` / `exp.beta`). Studio's Lab order now moves an app only inside its own shelf. The "Experiment 01" numbers are gone from the stories.
