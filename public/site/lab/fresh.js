@@ -55,12 +55,12 @@
 })()
 
 // Statistics (Alex, 3 Nov 2026: "every page's statistics in one admin"): the Lab's pages count their visits like the home page,
-// into the hub's site_events (anonymous: a random id kept in this browser, the page, where from, phone or computer, the language).
+// into the hub's site_events (anonymous: a random number of this opening, kept nowhere since 26 Dec 2026 because a stored id needs consent, the page, where from, phone or computer, the language).
 // Studio (themadlions.com/admin/) shows them under Overview > Most visited pages. Nothing is sent with ?nostats= in the address.
 ;(() => {
   if (/[?&](theme|nostats)=/.test(location.search) || window.top !== window) return
-  let visitor = ''
-  try { visitor = localStorage.getItem('tml_site_vid') || ''; if (!visitor) { visitor = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('tml_site_vid', visitor) } } catch (e) {}
+  const visitor = Math.random().toString(36).slice(2) + Date.now().toString(36)
+  try { localStorage.removeItem('tml_site_vid') } catch (e) {}
   let referrer = ''
   try { referrer = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '' } catch (e) {}
   if (referrer === location.hostname) referrer = ''

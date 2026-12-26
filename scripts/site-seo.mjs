@@ -215,7 +215,7 @@ function build(src, l, c, d) {
     })
     html = html.replace(/(<[^>]+\bdata-ph="([^"]+)"[^>]*\bplaceholder=")[^"]*"/g, (m, a, key) => c.T.el[key] ? `${a}${esc(c.T.el[key])}"` : m)
     // one folder down: the page's own files are one level up
-    html = html.replace(/(src|href)="((?:works\.js|wordmark\.png|aibsent\.png|aibsent\/|lab\/|roarme\/|roardino\/|roarmail\/|roarlist\/|legal\/)[^"]*)"/g, '$1="../$2"')
+    html = html.replace(/(src|href)="((?:works\.js|cookies\.js|preview\.js|wordmark\.png|aibsent\.png|aibsent\/|lab\/|roarme\/|roardino\/|roarmail\/|roarlist\/|legal\/)[^"]*)"/g, '$1="../$2"')
   }
   return html
 }

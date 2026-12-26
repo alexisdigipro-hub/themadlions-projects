@@ -1,10 +1,10 @@
 // A visit to this page goes into the hub's site_events, like the home page and the Lab's pages (lab/fresh.js does the same),
-// so Studio (themadlions.com/admin/) can count it. Anonymous: a random id kept in this browser, the page, where from, phone or
+// so Studio (themadlions.com/admin/) can count it. Anonymous: a random number of this opening (kept nowhere: a stored id would need consent like a cookie, 26 Dec 2026), the page, where from, phone or
 // computer, the language. Nothing is sent inside a frame or with ?nostats= in the address. (Alex, 3 Nov 2026)
 (() => {
   if (/[?&](theme|nostats)=/.test(location.search) || window.top !== window) return
-  let visitor = ''
-  try { visitor = localStorage.getItem('tml_site_vid') || ''; if (!visitor) { visitor = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('tml_site_vid', visitor) } } catch (e) {}
+  const visitor = Math.random().toString(36).slice(2) + Date.now().toString(36)
+  try { localStorage.removeItem('tml_site_vid') } catch (e) {}
   let referrer = ''
   try { referrer = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '' } catch (e) {}
   if (referrer === location.hostname) referrer = ''

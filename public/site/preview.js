@@ -20,6 +20,9 @@
     + '.tile.pv-on .play{opacity:0!important;transform:scale(.85)!important}'
   document.head.appendChild(css)
 
+  // YouTube and Vimeo load only after the visitor accepted their cookies (cookies.js, 26 Dec 2026); pCloud's films set none
+  const allowed = () => !window.TMLCookies || TMLCookies.ok()
+
   let live = null // the film playing now: { tile, box, frame, kind, timers... }
   const failed = new WeakSet() // tiles whose film would not play: left alone for the rest of the visit
   const quiet = () => document.hidden || document.body.style.overflow === 'hidden' || document.documentElement.dataset.motion === 'off'
@@ -46,7 +49,7 @@
     stop()
     if (quiet() || failed.has(tile) || !tile.isConnected) return
     const at = (tile.dataset.pv || '').indexOf(':'), kind = tile.dataset.pv.slice(0, at), id = tile.dataset.pv.slice(at + 1)
-    if (at < 1 || !id) return
+    if (at < 1 || !id || (kind !== 'pc' && !allowed())) return
     const from = Math.max(0, Number(tile.dataset.pvs) || 0)
     const box = document.createElement('span'); box.className = 'pv'; box.setAttribute('aria-hidden', 'true')
     const l = live = { tile, box, kind, from, timers: [], shown: false, heard: false }
@@ -140,11 +143,12 @@
   }
   const watchWarm = () => {
     const first = document.querySelector('[data-pv^="yt:"]')
-    if (!first || !('IntersectionObserver' in window)) return
+    if (!first || !allowed() || !('IntersectionObserver' in window)) return
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); if (!quiet()) warm() } }, { rootMargin: '600px 0px' })
     io.observe(first)
   }
   setTimeout(watchWarm, 800)
+  document.addEventListener('tml-cookies', () => { if (!warmed) watchWarm() })
 
   const tileOf = (el) => el && el.closest ? el.closest('[data-pv]') : null
   // a click opens the film itself: the piece steps aside

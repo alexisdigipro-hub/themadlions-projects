@@ -1027,6 +1027,7 @@ body:has(.player.open) .totop, body:has(.btsall.open) .totop { opacity: 0; point
 </div>
 
 <script src="works.js"></script>
+<script src="cookies.js" data-ask></script>
 <script src="preview.js" defer></script>
 <script>
 // the enquiry goes straight into THEMADLIONS Hub (table site_leads; anyone may add one, only administrators read them)
@@ -1477,6 +1478,10 @@ function play(w) {
   player.classList.add('open'); player.classList.remove('photo')
   document.body.style.overflow = 'hidden'
   if (w.k === 'pc') { playPcloud(w); return }
+  // YouTube and Vimeo wait for the visitor's yes, or for a press on this one film (cookies.js)
+  TMLCookies.film(frame, w.k === 'yt' ? 'YouTube' : 'Vimeo', () => playEmbed(w))
+}
+function playEmbed(w) {
   const src = w.k === 'yt'
     // youtube.com with the page as referrer (Alex, 18 Oct: the no-cookie player showed "An error occurred" for some films)
     ? `https://www.youtube.com/embed/${w.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(location.origin)}`
@@ -1608,10 +1613,10 @@ addEventListener('scroll', onScroll, { passive: true })
 /* reading and writing the database straight through its REST door, with the public key */
 const api = (path, opts = {}) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(opts.headers || {}) } })
 
-/* statistics: anonymous events (a page opened, a film played, a Buy pressed, the form sent); a random id
-   kept in this browser tells visitors apart without knowing who they are */
-let visitor = ''
-try { visitor = localStorage.getItem('tml_site_vid') || ''; if (!visitor) { visitor = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('tml_site_vid', visitor) } } catch (e) {}
+/* statistics: anonymous events (a page opened, a film played, a Buy pressed, the form sent); a random
+   number of this opening of the page, kept nowhere: an id stored for counting would need consent like a cookie (26 Dec 2026) */
+const visitor = Math.random().toString(36).slice(2) + Date.now().toString(36)
+try { localStorage.removeItem('tml_site_vid') } catch (e) {}
 const preview = /[?&](theme|nostats)=/.test(location.search)
 function track(kind, ref) {
   if (preview) return
@@ -1628,10 +1633,12 @@ function track(kind, ref) {
 const HERO_VIDEO = { kind: 'yt', id: 'kpIHiBkN5Og' }
 let heroVideo = HERO_VIDEO
 try { const c = localStorage.getItem('tml_site_hero_video'); if (c) heroVideo = JSON.parse(c) } catch (e) {}
+document.addEventListener('tml-cookies', () => setHeroVideo(heroVideo))
 function setHeroVideo(v) {
   const reel = document.getElementById('reel'), old = reel.querySelector('.bgv')
   if (old) old.remove()
   if (!v || !v.id || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (v.kind !== 'pc' && !TMLCookies.ok()) return // the still stays until the visitor accepts (cookies.js)
   const box = document.createElement('div')
   box.className = 'bgv' + (v.gray ? ' gray' : '')
   const show = () => box.classList.add('on')
