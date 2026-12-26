@@ -6,6 +6,13 @@ Read this first when continuing the work in a new conversation.
 
 
 
+## Where we stopped (26 Dec 2026: the Lab on three shelves)
+- Alex: "I still don't like it; separate the active ones from the beta, and the apps from the ones with a site, roartransfer.com". Finished, in his words: RoarTransfer, RoarMail, RoarMe (roarme.app), RoarRef.
+- lab/index.html: **Ready** (`.lcs.ready`, two across, each with a line saying what it is and a button to its own place: roartransfer.com, roarme.app, RoarMail's download, RoarRef), **In beta** (`.lcs.beta`, three across: RoarWriter, RoarList, Roardino App, RoarKit, RoarMorph, RoarPlay, Roar3D, RoarPhotos, RoarLoop), **Coming soon** (`.lcs.soon`: RoarMask). To move an app, move its card to the other shelf and change the word in its story (`exp.ready` / `exp.beta`). Studio's Lab order now moves an app only inside its own shelf. The "Experiment 01" numbers are gone from the stories.
+- Home page (EN and el/): the four ready ones come first in the Lab's posters, RoarRef no longer says beta. fresh.js: ready ones first in the apps menu, RoarRef added. RoarMail's page no longer says a Mac App Store copy is on its way (Alex took it out on 4 Dec).
+- Open, asked on 26 Dec: how roarstars.com (branch `roarstars` of themadlions-site) and the Lab share the apps. Not in the Lab though online: Roardino (roardino.com, noindex), RoarCast (lab/roarcast/), RoarFx Editing (roarstars.com).
+- No SQL.
+
 ## Where we stopped (25 Dec 2026: the Lab as a wall of drawings, RoarTransfer Studio out of it)
 - Alex: "take RoarTransfer Studio out of the Lab" (it lives inside roartransfer.com, no need to name it as a separate one) and, on the cards, "not so packed, fresher, let them look different".
 - **Studio out**: the Lab (card, article, texts, order, JSON-LD), the home page's Lab posters (EN and el/), fresh.js's apps menu, Studio's Lab order and page visits, site-seo.mjs, sitemap, llms. lab/roarstudio/ still existed: it is now only a redirect to https://roartransfer.com/studio/, its pictures deleted (in git). Studio (admin) keeps its private tiles with the app's Admin link. site_settings.lab_order still names it, which the page ignores.
